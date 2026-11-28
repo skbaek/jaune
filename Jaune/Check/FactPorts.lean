@@ -6,6 +6,7 @@ import Jaune.MessageCall.MessageExecution
 import Jaune.MessageCall.AccountWriteFacts
 import Jaune.Run.PrepareFacts
 import Jaune.SignedWord
+import Jaune.FrameRun.Sized
 
 /-! Axiom audit for the jsn-u97 fact ports (the KECCAK256 reference digest, the STATICCALL run
 effects and native entry, and the message-execution entry and outcome forms over the checked
@@ -86,3 +87,29 @@ frame): each module's constants reach only the three standard axioms. -/
 #expect_axioms Jaune.U256.toInt_signextend [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U256.toInt_sdiv [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U256.toInt_smod [Classical.choice, Quot.sound, propext]
+
+-- Frame sizes bounded by gas (stack entry jaune-frame-size-bounds): calldata of every entered
+-- frame and the output of every child result below 2^63 bytes, beside the 2^256 and 2^160 bounds.
+#union_axioms_of_modules Jaune.FrameRun.Sized
+#expect_axioms Jaune.Precompile.pragueModexpGasCost_two_pow_63_le [Quot.sound, propext]
+#expect_axioms Jaune.Precompile.eip198ModexpGasCost_two_pow_63_le [Quot.sound, propext]
+#expect_axioms Jaune.Precompile.modexp_ok_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Precompile.run_ok_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.step_spawn_calldata_length_le_memory_size [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.step_spawn_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.enter_native_ok_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.step_spawn_result_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Frame.Run.visits_block [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Frame.Run.visits_memoryPotential_le [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Frame.Run.visits_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Frame.Run.frames_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Frame.Run.spine_childResult_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Frame.Run.visits_spine_childResult_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Frame.Run.calls_result_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.TopLevel.run_root_calldata [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Transaction.run_root_calldata_length_lt [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.BlockRun.roots_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.KeptHistory.roots_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.KeptHistory.frames_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.KeptHistory.frames_spine_childResult_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.KeptHistory.calls_result_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
