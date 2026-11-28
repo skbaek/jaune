@@ -420,6 +420,39 @@ theorem run_ok_output_length_lt_two_pow_160
     | have := p256verify_ok_output_length_le h; omega
     | cases h
 
+/-! ### The `2 ^ 63` bounds
+
+A frame's gas is below `2 ^ 63` (the block gas limit cap), so the same argument bounds every
+precompile reply by `2 ^ 63` bytes: identity's reply is its input, MODEXP's is at most its
+modulus header, which each fork's price or length guard keeps below `2 ^ 63`. -/
+
+/-- The Prague MODEXP schedule prices a modulus header of `2 ^ 63` bytes or more at `2 ^ 63` gas
+or more. -/
+theorem pragueModexpGasCost_two_pow_63_le {baseLength modulusLength expLength expHead : Nat}
+    (hmod : 2 ^ 63 ≤ modulusLength) :
+    2 ^ 63 ≤ modexpGasCost .eip2565 pragueModexpRules baseLength modulusLength expLength expHead := by
+  sorry
+
+/-- The EIP-198 MODEXP schedule prices a modulus header of `2 ^ 63` bytes or more at `2 ^ 63` gas
+or more. -/
+theorem eip198ModexpGasCost_two_pow_63_le {baseLength modulusLength expLength expHead : Nat}
+    (hmod : 2 ^ 63 ≤ modulusLength) :
+    2 ^ 63 ≤ modexpGasCost .eip198 eip198ModexpRules baseLength modulusLength expLength expHead := by
+  sorry
+
+/-- Under a gas grant below `2 ^ 63`, a successful MODEXP reply is shorter than `2 ^ 63` bytes on
+every fork. -/
+theorem modexp_ok_output_length_lt_two_pow_63 {input : PrecompileInput} {cost : Nat} {output : Bytes}
+    (h : modexp input = .ok cost output) (hgas : input.gasLeft < 2 ^ 63) :
+    output.length < 2 ^ 63 := by
+  sorry
+
+/-- Under calldata and a gas grant below `2 ^ 63`, every successful precompile reply is shorter
+than `2 ^ 63` bytes. -/
+theorem run_ok_output_length_lt_two_pow_63 {input : PrecompileInput} {adr : Address} {cost : Nat}
+    {output : Bytes} (h : run input adr = .ok cost output) (hdata : input.calldata.length < 2 ^ 63)
+    (hgas : input.gasLeft < 2 ^ 63) : output.length < 2 ^ 63 := by
+  sorry
 
 end Precompile
 
