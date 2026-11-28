@@ -431,28 +431,118 @@ or more. -/
 theorem pragueModexpGasCost_two_pow_63_le {baseLength modulusLength expLength expHead : Nat}
     (hmod : 2 ^ 63 ≤ modulusLength) :
     2 ^ 63 ≤ modexpGasCost .eip2565 pragueModexpRules baseLength modulusLength expLength expHead := by
-  sorry
+  let words := ceilDiv (max baseLength modulusLength) 8
+  have hX : 2 ^ 63 ≤ max baseLength modulusLength := Nat.le_trans hmod (Nat.le_max_right _ _)
+  have hceil : max baseLength modulusLength ≤ 8 * words := by
+    simp only [words, ceilDiv]
+    split <;> omega
+  have hw : 2 ^ 60 ≤ words := by
+    have hp : (2 : Nat) ^ 63 = 8 * 2 ^ 60 := by decide
+    omega
+  have hsq : (2 ^ 60) ^ 2 ≤ words ^ 2 := Nat.pow_le_pow_left hw 2
+  have hiter : 1 ≤ modexpIterations pragueModexpRules expLength expHead := by
+    unfold modexpIterations
+    exact Nat.le_max_right _ _
+  have hmul : words ^ 2 ≤ words ^ 2 * modexpIterations pragueModexpRules expLength expHead := by
+    simpa only [mul_one] using Nat.mul_le_mul_left (words ^ 2) hiter
+  have hbig : 3 * 2 ^ 63 ≤ (2 ^ 60) ^ 2 := by decide
+  have hcost : 2 ^ 63 ≤ (words ^ 2 * modexpIterations pragueModexpRules expLength expHead) / 3 := by
+    omega
+  simp only [modexpGasCost, modexpComplexity, pragueModexpRules, Nat.one_mul]
+  exact Nat.le_trans hcost (Nat.le_max_right _ _)
 
 /-- The EIP-198 MODEXP schedule prices a modulus header of `2 ^ 63` bytes or more at `2 ^ 63` gas
 or more. -/
 theorem eip198ModexpGasCost_two_pow_63_le {baseLength modulusLength expLength expHead : Nat}
     (hmod : 2 ^ 63 ≤ modulusLength) :
     2 ^ 63 ≤ modexpGasCost .eip198 eip198ModexpRules baseLength modulusLength expLength expHead := by
-  sorry
+  have hX : 2 ^ 63 ≤ max baseLength modulusLength := Nat.le_trans hmod (Nat.le_max_right _ _)
+  have hthird : eip198Complexity baseLength modulusLength =
+      (max baseLength modulusLength) ^ 2 / 16 + 480 * (max baseLength modulusLength) - 199680 := by
+    have h64 : ¬ max baseLength modulusLength ≤ 64 := by omega
+    have h1024 : ¬ max baseLength modulusLength ≤ 1024 := by omega
+    simp only [eip198Complexity, h64, h1024, ite_false]
+  have hdiv : (2 ^ 63) ^ 2 / 16 ≤ (max baseLength modulusLength) ^ 2 / 16 :=
+    Nat.div_le_div_right (Nat.pow_le_pow_left hX 2)
+  have hbig : 20 * 2 ^ 63 + 199680 ≤ (2 ^ 63) ^ 2 / 16 := by decide
+  have hcomplex : 20 * 2 ^ 63 ≤ eip198Complexity baseLength modulusLength := by
+    rw [hthird]
+    omega
+  have hiter : 1 ≤ modexpIterations eip198ModexpRules expLength expHead := by
+    unfold modexpIterations
+    exact Nat.le_max_right _ _
+  have hmul : eip198Complexity baseLength modulusLength ≤
+      eip198Complexity baseLength modulusLength * modexpIterations eip198ModexpRules expLength expHead := by
+    simpa only [mul_one] using Nat.mul_le_mul_left _ hiter
+  have hcost : 2 ^ 63 ≤ (eip198Complexity baseLength modulusLength *
+      modexpIterations eip198ModexpRules expLength expHead) / 20 := by
+    omega
+  simp only [modexpGasCost, modexpComplexity, eip198ModexpRules]
+  exact Nat.le_trans hcost (Nat.le_max_right _ _)
 
 /-- Under a gas grant below `2 ^ 63`, a successful MODEXP reply is shorter than `2 ^ 63` bytes on
 every fork. -/
 theorem modexp_ok_output_length_lt_two_pow_63 {input : PrecompileInput} {cost : Nat} {output : Bytes}
     (h : modexp input = .ok cost output) (hgas : input.gasLeft < 2 ^ 63) :
     output.length < 2 ^ 63 := by
-  sorry
+  have hlen := modexp_ok_output_length_le h
+  have hprice := modexp_ok_selected_cost h
+  rcases initialized_modexp_rules input with ⟨hc, hm⟩ | ⟨hc, hm⟩ | ⟨hc, hm⟩
+  · rw [hc, hm] at hprice
+    by_contra hnot
+    have hmod : 2 ^ 63 ≤ Bytes.sliceToNat input.calldata 64 32 := by omega
+    have hlarge := pragueModexpGasCost_two_pow_63_le
+      (baseLength := Bytes.sliceToNat input.calldata 0 32)
+      (expLength := Bytes.sliceToNat input.calldata 32 32)
+      (expHead := Bytes.sliceToNat input.calldata
+        (96 + Bytes.sliceToNat input.calldata 0 32)
+        (min 32 (Bytes.sliceToNat input.calldata 32 32))) hmod
+    omega
+  · have hbound := osaka_modexp_modulus_le
+      (Bytes.sliceToNat input.calldata 0 32)
+      (Bytes.sliceToNat input.calldata 32 32)
+      (Bytes.sliceToNat input.calldata 64 32) (by
+        rw [← hm]
+        exact modexp_ok_lengthsInBounds h)
+    omega
+  · rw [hc, hm] at hprice
+    by_contra hnot
+    have hmod : 2 ^ 63 ≤ Bytes.sliceToNat input.calldata 64 32 := by omega
+    have hlarge := eip198ModexpGasCost_two_pow_63_le
+      (baseLength := Bytes.sliceToNat input.calldata 0 32)
+      (expLength := Bytes.sliceToNat input.calldata 32 32)
+      (expHead := Bytes.sliceToNat input.calldata
+        (96 + Bytes.sliceToNat input.calldata 0 32)
+        (min 32 (Bytes.sliceToNat input.calldata 32 32))) hmod
+    omega
 
 /-- Under calldata and a gas grant below `2 ^ 63`, every successful precompile reply is shorter
 than `2 ^ 63` bytes. -/
 theorem run_ok_output_length_lt_two_pow_63 {input : PrecompileInput} {adr : Address} {cost : Nat}
     {output : Bytes} (h : run input adr = .ok cost output) (hdata : input.calldata.length < 2 ^ 63)
     (hgas : input.gasLeft < 2 ^ 63) : output.length < 2 ^ 63 := by
-  sorry
+  unfold run at h
+  split at h
+  all_goals first
+    | have := ecrecover_ok_output_length_le h; omega
+    | have := sha256_ok_output_length h; omega
+    | have := ripemd160_ok_output_length h; omega
+    | have hout := (identity_ok_output_and_cost h).1; rw [hout]; exact hdata
+    | exact modexp_ok_output_length_lt_two_pow_63 h hgas
+    | have := ecAdd_ok_output_length h; omega
+    | have := ecMul_ok_output_length h; omega
+    | have := ecPairingCheck_ok_output_length h; omega
+    | have := blake2f_ok_output_length h; omega
+    | have := pointEvaluation_ok_output_length h; omega
+    | have := bls12G1Add_ok_output_length h; omega
+    | have := bls12G1Msm_ok_output_length h; omega
+    | have := bls12G2Add_ok_output_length h; omega
+    | have := bls12G2Msm_ok_output_length h; omega
+    | have := bls12PairingCheck_ok_output_length h; omega
+    | have := bls12MapFpToG1_ok_output_length h; omega
+    | have := bls12MapFp2ToG2_ok_output_length h; omega
+    | have := p256verify_ok_output_length_le h; omega
+    | cases h
 
 end Precompile
 
