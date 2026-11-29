@@ -173,6 +173,8 @@
   "Jaune.Run.RunBlockFacts": "proof",
   "Jaune.Run.BlockRecord": "specification",
   "Jaune.Run.BlockRecordFacts": "proof",
+  "Jaune.Run.RunBlockChecked": "proof",
+  "Jaune.Run.BodyPhases": "proof",
   "Jaune.MessageCall.Records": "specification",
   "Jaune.MessageCall.WorldCanonical": "specification",
   "Jaune.MessageCall.Measures": "specification",

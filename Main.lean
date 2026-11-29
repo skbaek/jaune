@@ -6,6 +6,7 @@ import Jaune.FixtureTransition
 import Jaune.BLSGuards
 import Jaune.T8n
 import Jaune.Adapter.IO
+import Jaune.Run.RunBlockChecked
 
 open Jaune
 
@@ -770,6 +771,275 @@ theorem evaluateFixtureBlockObserved_erases (spec : NetworkSpec) (chainId : UInt
   · split
     · rfl
     · split <;> rfl
+
+/-! ### The evaluator runs `BlockChain.runBlock`
+
+Goal `jaune-adequacy-and-names-v1`, A2: on a decoded block whose parent the store holds,
+`evaluateFixtureBlockObserved` accepts exactly when the block-size check of EIP-7934 passes and
+`BlockChain.runBlock` succeeds, under the configuration the fixture's label names
+(`fixtureChainConfig`), with the same post-chain. Both scheduled lanes are covered: a static
+label through `ChainConfig.single`, a transition label through its schedule. The chain-identity
+premise is the store's invariant (`ChainStore.OnChain`): genesis carries the fixture's chain
+identity and every accepted child keeps its parent's. Proof-only: nothing below runs. -/
+
+/-- The chain configuration a fixture's network label runs its blocks under: the label's one
+fork from genesis, or its transition schedule, with the fixture's chain identity. -/
+def fixtureChainConfig (spec : NetworkSpec) (chainId : UInt64) : ChainConfig :=
+  match spec with
+  | .static f => ChainConfig.single chainId f
+  | .transition t => t.chainConfig chainId
+
+/-- Every snapshot in the store carries the chain identity `chainId`. -/
+def Jaune.ChainStore.OnChain (store : ChainStore) (chainId : UInt64) : Prop :=
+  ∀ hash chain, store.find? hash = some chain → chain.val.chainId = chainId
+
+theorem Jaune.ChainStore.OnChain.insert {store : ChainStore} {chainId : UInt64}
+    {chain : CheckedBlockChain} (hstore : store.OnChain chainId)
+    (hchain : chain.val.chainId = chainId) : (store.insert chain).OnChain chainId := by
+  intro hash found hfound
+  unfold ChainStore.insert ChainStore.find? at hfound
+  rw [Std.TreeMap.get?_eq_getElem?, Std.TreeMap.getElem?_insert] at hfound
+  split at hfound
+  · cases hfound
+    exact hchain
+  · exact hstore hash found hfound
+
+theorem Jaune.ChainStore.onChain_init {genesis : CheckedBlockChain} {chainId : UInt64}
+    (hgenesis : genesis.val.chainId = chainId) : (ChainStore.init genesis).OnChain chainId := by
+  have hempty : (⟨Std.TreeMap.empty⟩ : ChainStore).OnChain chainId := by
+    intro hash found hfound
+    simp [ChainStore.find?] at hfound
+  exact hempty.insert hgenesis
+
+/-- The runner's genesis snapshot carries the fixture's chain identity. -/
+theorem Jaune.ChainStore.onChain_init_ofGenesis {cb : CanonicalBlock} {state : State}
+    {chainId : UInt64} {hnum hcanon hroot} :
+    (ChainStore.init (CheckedBlockChain.ofGenesis cb state chainId hnum hcanon hroot)).OnChain
+      chainId :=
+  ChainStore.onChain_init rfl
+
+theorem Jaune.ChainStore.OnChain.findParent {store : ChainStore} {chainId : UInt64}
+    {hash : Hash32} {parent : CheckedBlockChain} (hstore : store.OnChain chainId)
+    (h : store.findParent hash = .ok parent) : parent.val.chainId = chainId := by
+  unfold ChainStore.findParent at h
+  split at h
+  · rename_i found hfound
+    cases h
+    exact hstore hash _ hfound
+  · split at h <;> cases h
+
+private theorem forkAt_validate {cfg : ChainConfig} {number timestamp : Nat} {f : Fork}
+    (h : cfg.forkAt number timestamp = .ok f) : cfg.validate = .ok () := by
+  unfold ChainConfig.forkAt at h
+  cases hv : cfg.validate with
+  | error e => simp [hv, Except.mapError, bind, Except.bind] at h
+  | ok u => rfl
+
+/-- On a transition label, with the parent on the fixture's chain, the evaluator's fork is
+the schedule's fork for the header. -/
+theorem fixtureImportFork_transition_eq_ok_iff {t : ForkTransition} {chainId : UInt64}
+    {parent : CheckedBlockChain} {header : Header} {f : Fork}
+    (hchain : parent.val.chainId = chainId) :
+    fixtureImportFork (.transition t) chainId parent header = .ok f ↔
+      (t.chainConfig chainId).forkAt header.number header.timestamp = .ok f := by
+  have hid : (t.chainConfig chainId).checkChainId parent.val = .ok () := by
+    simp [ChainConfig.checkChainId, ForkTransition.chainConfig, hchain]
+  unfold fixtureImportFork
+  constructor
+  · intro h
+    cases hv : (t.chainConfig chainId).validate with
+    | error e => simp [hv, Except.mapError, bind, Except.bind] at h
+    | ok u =>
+      cases hf : (t.chainConfig chainId).forkAt header.number header.timestamp with
+      | error e => simp [hv, hid, hf, Except.mapError, bind, Except.bind] at h
+      | ok g => simpa [hv, hid, hf, Except.mapError, bind, Except.bind] using h
+  · intro hf
+    simp [forkAt_validate hf, hid, hf, Except.mapError, bind, Except.bind]
+
+/-- A2: on a decoded block whose parent the store holds, on the fixture's chain, the
+evaluator accepts with post-chain `post` exactly when the block-size check passes under the
+block's fork and `BlockChain.runBlock` succeeds with `post`. -/
+theorem evaluateFixtureBlockObserved_accepts_iff {spec : NetworkSpec} {chainId : UInt64}
+    {store : ChainStore} {blockRlp : Bytes} {block canon : Block} {hash : U256}
+    {parent : CheckedBlockChain} {post : BlockChain}
+    (hdecode : decodeFixtureBlockBody spec chainId blockRlp = .ok (.ok block))
+    (hnorm : rlpToBlock block.toRlpItem.toBytes = .ok ⟨canon, hash⟩)
+    (hparent : store.findParent canon.header.parentHash = .ok parent)
+    (hchain : parent.val.chainId = chainId) :
+    (∃ child, (evaluateFixtureBlockObserved spec chainId store blockRlp).outcome = .ok (.inl child) ∧
+        child.val = post) ↔
+      ∃ f, (fixtureChainConfig spec chainId).forkAt canon.header.number canon.header.timestamp =
+          .ok f ∧
+        checkBlockRlpSize f.ruleSet.block block.toRlpItem.toBytes.length = .ok () ∧
+        BlockChain.runBlock (fixtureChainConfig spec chainId) parent.val canon = .ok post := by
+  unfold evaluateFixtureBlockObserved
+  simp only [hdecode]
+  split
+  · rename_i herr
+    rw [hnorm] at herr
+    cases herr
+  · rename_i canon' hash' hnorm'
+    rw [hnorm] at hnorm'
+    cases hnorm'
+    simp only [hparent]
+    cases spec with
+    | static f =>
+      have hlib := addBlockToChainChecked_accepts_iff (fork := f) (post := post)
+        (cb := CanonicalBlock.ofDecode hnorm) hchain
+      rw [show (CanonicalBlock.ofDecode hnorm).rawSize = block.toRlpItem.toBytes.length from rfl,
+        show (CanonicalBlock.ofDecode hnorm).block = canon from rfl] at hlib
+      simp only [fixtureImportFork, fixtureChainConfig, ChainConfig.single_forkAt,
+        Except.ok.injEq, exists_eq_left']
+      split
+      · rename_i failure him
+        rw [him] at hlib
+        simp only [reduceCtorEq, false_iff] at hlib
+        simpa using hlib
+      · rename_i rejection him
+        rw [him] at hlib
+        simp only [Except.ok.injEq, reduceCtorEq, false_iff] at hlib
+        simpa using hlib
+      · rename_i post' him
+        rw [him] at hlib
+        simp only [Except.ok.injEq, Sum.inl.injEq] at hlib
+        rw [← hlib]
+        constructor
+        · rintro ⟨c, hc, hv⟩
+          cases hc
+          exact hv
+        · rintro rfl
+          exact ⟨_, rfl, rfl⟩
+    | transition t =>
+      simp only [fixtureChainConfig]
+      cases hfi : fixtureImportFork (.transition t) chainId parent canon.header with
+      | error failure =>
+        simp only [reduceCtorEq, false_and, exists_false, false_iff, not_exists, not_and]
+        intro f hf
+        rw [← fixtureImportFork_transition_eq_ok_iff hchain, hfi] at hf
+        cases hf
+      | ok f =>
+        have hf := (fixtureImportFork_transition_eq_ok_iff hchain).mp hfi
+        have hid : (t.chainConfig chainId).checkChainId parent.val = .ok () := by
+          simp [ChainConfig.checkChainId, ForkTransition.chainConfig, hchain]
+        have hlib := addBlockToChainScheduledChecked_accepts_iff (post := post)
+          (cb := CanonicalBlock.ofDecode hnorm) hid hf
+        rw [show (CanonicalBlock.ofDecode hnorm).rawSize = block.toRlpItem.toBytes.length from rfl,
+          show (CanonicalBlock.ofDecode hnorm).block = canon from rfl] at hlib
+        have hrhs : (∃ g, (t.chainConfig chainId).forkAt canon.header.number
+              canon.header.timestamp = .ok g ∧
+            checkBlockRlpSize g.ruleSet.block block.toRlpItem.toBytes.length = .ok () ∧
+            BlockChain.runBlock (t.chainConfig chainId) parent.val canon = .ok post) ↔
+            checkBlockRlpSize f.ruleSet.block block.toRlpItem.toBytes.length = .ok () ∧
+              BlockChain.runBlock (t.chainConfig chainId) parent.val canon = .ok post := by
+          constructor
+          · rintro ⟨g, hg, hs, hr⟩
+            rw [hf] at hg
+            cases hg
+            exact ⟨hs, hr⟩
+          · rintro ⟨hs, hr⟩
+            exact ⟨f, hf, hs, hr⟩
+        rw [hrhs]
+        dsimp only
+        split
+        · rename_i failure him
+          rw [him] at hlib
+          simp only [reduceCtorEq, false_iff] at hlib
+          simpa using hlib
+        · rename_i rejection him
+          rw [him] at hlib
+          simp only [Except.ok.injEq, reduceCtorEq, false_iff] at hlib
+          simpa using hlib
+        · rename_i post' him
+          rw [him] at hlib
+          simp only [Except.ok.injEq, Sum.inl.injEq] at hlib
+          rw [← hlib]
+          constructor
+          · rintro ⟨c, hc, hv⟩
+            cases hc
+            exact hv
+          · rintro rfl
+            exact ⟨_, rfl, rfl⟩
+
+/-- An accepted block was decoded, normalised and given a stored parent. -/
+theorem evaluateFixtureBlockObserved_accepted {spec : NetworkSpec} {chainId : UInt64}
+    {store : ChainStore} {blockRlp : Bytes} {child : CheckedBlockChain}
+    (h : (evaluateFixtureBlockObserved spec chainId store blockRlp).outcome = .ok (.inl child)) :
+    ∃ (block canon : Block) (hash : U256) (parent : CheckedBlockChain),
+      decodeFixtureBlockBody spec chainId blockRlp = .ok (.ok block) ∧
+      rlpToBlock block.toRlpItem.toBytes = .ok ⟨canon, hash⟩ ∧
+      store.findParent canon.header.parentHash = .ok parent := by
+  unfold evaluateFixtureBlockObserved at h
+  split at h
+  · cases h
+  · cases h
+  · rename_i block hdecode
+    split at h
+    · cases h
+    · rename_i canon hash hnorm
+      split at h
+      · cases h
+      · rename_i parent hparent
+        exact ⟨block, canon, hash, parent, hdecode, hnorm, hparent⟩
+
+/-- The store invariant: an accepted child of a store on the fixture's chain is on that chain,
+so the store the runner folds stays on it, and every parent the evaluator selects carries the
+fixture's chain identity. -/
+theorem Jaune.ChainStore.OnChain.evaluate {spec : NetworkSpec} {chainId : UInt64}
+    {store : ChainStore} {blockRlp : Bytes} {child : CheckedBlockChain}
+    (hstore : store.OnChain chainId)
+    (h : (evaluateFixtureBlockObserved spec chainId store blockRlp).outcome = .ok (.inl child)) :
+    child.val.chainId = chainId ∧ (store.addResult (.inl child)).OnChain chainId := by
+  obtain ⟨block, canon, hash, parent, hdecode, hnorm, hparent⟩ :=
+    evaluateFixtureBlockObserved_accepted h
+  have hchain := hstore.findParent hparent
+  obtain ⟨f, _, _, hrun⟩ := (evaluateFixtureBlockObserved_accepts_iff (post := child.val)
+    hdecode hnorm hparent hchain).mp ⟨child, h, rfl⟩
+  obtain ⟨_, _, _, _, _, hid⟩ := BlockChain.runBlock_eq_ok hrun
+  have hc : child.val.chainId = chainId := hid.trans hchain
+  exact ⟨hc, hstore.insert hc⟩
+
+/-- A2 on the runner's store: with the store on the fixture's chain (which `ChainStore.init`
+of the runner's genesis is, and every accepted block keeps), the evaluator accepts a decoded
+block with a stored parent exactly when the block-size check passes and `runBlock` succeeds. -/
+theorem evaluateFixtureBlockObserved_accepts_iff_of_onChain {spec : NetworkSpec}
+    {chainId : UInt64} {store : ChainStore} {blockRlp : Bytes} {block canon : Block}
+    {hash : U256} {parent : CheckedBlockChain} {post : BlockChain}
+    (hstore : store.OnChain chainId)
+    (hdecode : decodeFixtureBlockBody spec chainId blockRlp = .ok (.ok block))
+    (hnorm : rlpToBlock block.toRlpItem.toBytes = .ok ⟨canon, hash⟩)
+    (hparent : store.findParent canon.header.parentHash = .ok parent) :
+    (∃ child, (evaluateFixtureBlockObserved spec chainId store blockRlp).outcome = .ok (.inl child) ∧
+        child.val = post) ↔
+      ∃ f, (fixtureChainConfig spec chainId).forkAt canon.header.number canon.header.timestamp =
+          .ok f ∧
+        checkBlockRlpSize f.ruleSet.block block.toRlpItem.toBytes.length = .ok () ∧
+        BlockChain.runBlock (fixtureChainConfig spec chainId) parent.val canon = .ok post :=
+  evaluateFixtureBlockObserved_accepts_iff hdecode hnorm hparent (hstore.findParent hparent)
+
+/-- The exact-TTD lane runs `BlockChain.runBlock` too, one direction: every accepted block of
+a valid ledger passed the block-size check and was run by `runBlock` from its stored parent,
+under the single-fork configuration of the fork the ledger's phase selected, with the
+genesis chain identity. The fork is chosen by total difficulty, which no `ChainConfig`
+schedule expresses, so this lane has no schedule-level `iff`. -/
+theorem Jaune.FixtureTerminalTotalDifficulty.accepted_runBlock
+    {genesis : CheckedBlockChain} {store : FixtureTerminalTotalDifficulty.Store} {raw : Bytes}
+    (hvalid : FixtureTerminalTotalDifficulty.Valid genesis store)
+    (result : FixtureTerminalTotalDifficulty.Accepted store raw) :
+    ∃ (parent : FixtureTerminalTotalDifficulty.Entry) (f : Fork) (cb : CanonicalBlock),
+      store.find? result.child.tip.header.parentHash = some parent ∧
+      cb.block = result.child.tip ∧
+      checkBlockRlpSize f.ruleSet.block cb.rawSize = .ok () ∧
+      BlockChain.runBlock (ChainConfig.single genesis.val.chainId f) parent.chain.val cb.block =
+        .ok result.child.val := by
+  obtain ⟨header, parent, _, _, canon, _, _, _, normalized, accepted, _, found, _, _, _,
+    hheader, hchild, htip⟩ := FixtureTerminalTotalDifficulty.accepted_selected_decode_import result
+  have hid := FixtureTerminalTotalDifficulty.origin_chainId (hvalid.2 _ _ found).2
+  obtain ⟨hs, hr⟩ := (addBlockToChainChecked_accepts_iff hid).mp accepted
+  refine ⟨parent, _, CanonicalBlock.ofDecode normalized, ?_, htip.symm, hs, ?_⟩
+  · rw [htip, hheader]
+    exact found
+  · rw [hchild]
+    exact hr
 
 /-- Score one failed block evaluation against the fixture's expected set.
 

@@ -105,6 +105,8 @@ import Jaune.Run.RunBlock
 import Jaune.Run.RunBlockFacts
 import Jaune.Run.BlockRecord
 import Jaune.Run.BlockRecordFacts
+import Jaune.Run.RunBlockChecked
+import Jaune.Run.BodyPhases
 import Jaune.MessageCall.Records
 import Jaune.MessageCall.WorldCanonical
 import Jaune.MessageCall.Measures
