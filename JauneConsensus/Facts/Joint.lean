@@ -72,8 +72,7 @@ theorem engineVerdict_ok_iff {cfg : ChainConfig} {cf : ConsensusFork} {exec : Bl
         f.consensusFork? = some cf ∧
         checkBlockRlpSize f.ruleSet.block (payloadToBlock req).toRlpItem.toBytes.length = .ok () ∧
         BlockChain.runBlockAt cfg f exec (payloadToBlock req) = .ok (.ok post) ∧
-        ∃ st bout, applyBody (initBlockContext f exec (payloadToBlock req).header) exec.state
-            (payloadToBlock req).transactions (payloadToBlock req).ommers (payloadToBlock req).withdrawals =
+        ∃ st bout, (Block.runBody f exec (payloadToBlock req)).map Body.Prefix.output =
             .ok (st, bout) ∧
           bout.requests = req.executionRequests := by
   constructor
@@ -136,9 +135,7 @@ theorem engineVerdict_ok_iff {cfg : ChainConfig} {cf : ConsensusFork} {exec : Bl
               | ok post' =>
                 simp only [hs, pure_bind] at h
                 obtain ⟨p, hp, h⟩ := Except.bind_eq_ok h
-                have hbody : applyBody (initBlockContext f exec (payloadToBlock req).header) exec.state
-                    (payloadToBlock req).transactions (payloadToBlock req).ommers
-                    (payloadToBlock req).withdrawals = .ok p :=
+                have hbody : (Block.runBody f exec (payloadToBlock req)).map Body.Prefix.output = .ok p :=
                   Except.mapError_eq_ok_iff.mp hp
                 obtain ⟨st, bout⟩ := p
                 dsimp only at h
@@ -178,8 +175,7 @@ theorem engineVerdict_ok_iff {cfg : ChainConfig} {cf : ConsensusFork} {exec : Bl
 theorem engineVerdict_requests {cfg : ChainConfig} {cf : ConsensusFork} {exec : BlockChain}
     {req : NewPayloadRequest P} {post : BlockChain}
     (h : engineVerdict cfg cf exec req = .ok post) :
-    ∃ f p, applyBody (initBlockContext f exec (payloadToBlock req).header) exec.state
-      (payloadToBlock req).transactions (payloadToBlock req).ommers (payloadToBlock req).withdrawals = .ok p ∧
+    ∃ f p, (Block.runBody f exec (payloadToBlock req)).map Body.Prefix.output = .ok p ∧
       p.2.requests = req.executionRequests := by
   rw [engineVerdict_ok_iff] at h
   obtain ⟨_, _, _, _, f, _, _, _, _, st, bout, hbody, hreq⟩ := h
@@ -190,9 +186,7 @@ theorem engineVerdict_rejects_of_requests_ne {cfg : ChainConfig} {cf : Consensus
     {req : NewPayloadRequest P} {f : Jaune.Fork} {st : State} {bout : BlockOutput}
     (hfork : cfg.forkAt (payloadToBlock req).header.number
       (payloadToBlock req).header.timestamp = .ok f)
-    (hbody : applyBody (initBlockContext f exec (payloadToBlock req).header) exec.state
-      (payloadToBlock req).transactions
-      (payloadToBlock req).ommers (payloadToBlock req).withdrawals = .ok (st, bout))
+    (hbody : (Block.runBody f exec (payloadToBlock req)).map Body.Prefix.output = .ok (st, bout))
     (hne : bout.requests ≠ req.executionRequests) :
     ∃ e, engineVerdict cfg cf exec req = .error e := by
   cases hverdict : engineVerdict cfg cf exec req with

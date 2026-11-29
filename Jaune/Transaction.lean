@@ -500,13 +500,6 @@ private theorem validateOmmersWith_mapError {ε : Type}
   split <;> simp only [bind, transition_mapError_bind, transition_mapError_id,
     validateOmmerHeadersTyped_mapError]
 
-/-- The static transition uses one explicitly named fork for both the block
-and every ommer. It does not consult an activation schedule. -/
-def stateTransitionTyped (f : Fork) (ch : BlockChain) (block : Block) :
-  Except TransitionError BlockChain :=
-  BlockChain.runBlockWith id f ch block
-    (fun _ => checkBlockOmmers f.ruleSet ch block.header block.ommers)
-
 /-- Scheduled ommer validation uses the ommer's own number and timestamp,
 then validates against its actual retained parent. Lookup failures and candidate
 failures remain distinct constructors. -/
@@ -574,8 +567,9 @@ under a constant schedule. No ommer lookup can fail on that schedule. -/
 theorem BlockChain.runBlockAt_single (chainId : UInt64) (f : Fork)
     (ch : BlockChain) (block : Block) :
     BlockChain.runBlockAt (ChainConfig.single chainId f) f ch block =
-      .ok (stateTransitionTyped f ch block) := by
-  unfold BlockChain.runBlockAt stateTransitionTyped
+      .ok (BlockChain.runBlockWith id f ch block
+        (fun _ => checkBlockOmmers f.ruleSet ch block.header block.ommers)) := by
+  unfold BlockChain.runBlockAt
   simp only [checkBlockOmmersScheduledTyped_single]
   rw [BlockChain.runBlockWith_mapError]
   cases BlockChain.runBlockWith id f ch block
@@ -585,8 +579,9 @@ theorem BlockChain.runBlockAt_single (chainId : UInt64) (f : Fork)
 results for any schedule: the containing list prohibition runs first. -/
 theorem BlockChain.runBlockAt_of_pow_none (cfg : ChainConfig) (f : Fork)
     (ch : BlockChain) (block : Block) (hp : f.ruleSet.proofOfWork = none) :
-    BlockChain.runBlockAt cfg f ch block = .ok (stateTransitionTyped f ch block) := by
-  unfold BlockChain.runBlockAt stateTransitionTyped
+    BlockChain.runBlockAt cfg f ch block = .ok (BlockChain.runBlockWith id f ch block
+        (fun _ => checkBlockOmmers f.ruleSet ch block.header block.ommers)) := by
+  unfold BlockChain.runBlockAt
   have ho : checkBlockOmmersScheduledTyped cfg f.ruleSet ch block.header block.ommers =
       (checkBlockOmmers f.ruleSet ch block.header block.ommers).mapError Sum.inr := by
     simp only [checkBlockOmmersScheduledTyped, checkBlockOmmers, hp, transition_mapError_comp]
@@ -606,29 +601,6 @@ theorem BlockChain.runBlockAt_eq_ok_iff {cfg : ChainConfig} {f : Fork}
       (fun _ => checkBlockOmmersScheduledTyped cfg f.ruleSet ch block.header block.ommers) with
   | error e => cases e <;> simp [splitScheduled]
   | ok a => simp [splitScheduled]
-
-/-- Legacy renderer adapter over `stateTransitionE`, byte-identical on every
-input, and the entry point for static fixture suites, which state their fork
-rather than deriving it.
-
-Named `stateTransitionWith` and taking a `ForkRules` until goal
-`jaune-forks-by-construction-v1`. Once a machine carries a `Fork`, the
-rules-taking adapter and this one had the same domain, so the duplicate layer
-was retired into this name rather than kept as a synonym; there is no longer a
-rules-taking entry point that could be handed a record no fork realises. The
-`UnsupportedForkError` vocabulary remains where `Fork.rules` renders an
-absent record. Earlier historical waves used that route for pre-Berlin
-forks; this candidate resolves their records too. -/
-def stateTransitionAt (f : Fork) (ch : BlockChain) (block : Block) :
-  Except String BlockChain :=
-  (stateTransitionTyped f ch block).mapError TransitionError.render
-
-/-- The adapter adds rendering and nothing else. -/
-theorem stateTransitionAt_eq_ok_iff {f : Fork} {ch ch' : BlockChain}
-    {block : Block} :
-    stateTransitionAt f ch block = .ok ch'
-      ↔ stateTransitionTyped f ch block = .ok ch' :=
-  Except.mapError_eq_ok_iff
 
 /-- Whether a configuration's declared chain identity agrees with a snapshot's.
 
@@ -736,7 +708,7 @@ def Rlp.Item.toExceptBlock : Rlp.Item → Except DecodeError Block
 /-- Strict block-decoder soundness: a decoded block is structurally canonical
 componentwise. Note what this deliberately does *not* say about a byte-string
 transaction slot -- it stays opaque here, and is decoded at the existing point
-inside `applyBody`, so the staged typed-transaction rule (design report §7) is
+inside `Body.runStreaming`, so the staged typed-transaction rule (design report §7) is
 preserved and no error precedence moves. -/
 theorem Rlp.Item.toExceptBlock_rlpCanonical {blt : Rlp.Item} {b : Block}
     (h : blt.toExceptBlock = .ok b) : b.RlpCanonical := by
@@ -1028,7 +1000,7 @@ def CheckedWithdrawal.ofDecode {blt : Rlp.Item} {w : Withdrawal}
 
 Its decoded side carries a wire-well-formed *legacy* transaction; its opaque
 side carries typed envelope bytes, which stay undecoded until the existing
-decode point inside `applyBody`, so no error precedence moves. There is no
+decode point inside `Body.runStreaming`, so no error precedence moves. There is no
 third shape: a decoded *typed* transaction can never be a slot, because a
 typed transaction's canonical block encoding is its envelope byte followed by
 its payload rather than the legacy list. Admitting one is precisely the
@@ -1110,7 +1082,7 @@ theorem CanonicalBlock.toChecked_val (cb : CanonicalBlock) :
 /-- P0.3's trust bypass, discharged rather than relocated.
 
 `decodeTx rules (.inr tx) = .ok tx` still holds -- revalidating a
-decoder-produced legacy transaction late in `applyBody` is exactly what the
+decoder-produced legacy transaction late in `Body.runStreaming` is exactly what the
 plan forbids -- but
 on the checked path it is no longer an *assumption*. Every decoded slot of a
 canonical outer block is a wire-well-formed legacy transaction, so what
@@ -1415,17 +1387,6 @@ theorem BlockChain.runCanonical_ok_iff {cfg : ChainConfig} {fork : Fork}
           simp [runCanonical, hsize, hrun, Except.mapError, bind, Except.bind, he,
             pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
 
-/-- Every successful `stateTransitionAt` copies the input snapshot's chain
-identity into its output unconditionally -- the shared fact both configured
-entry points' preservation theorems reduce to. -/
-theorem stateTransitionAt_preserves_chainId
-    {f : Fork} {ch : BlockChain} {block : Block} {ch' : BlockChain}
-    (h : stateTransitionAt f ch block = .ok ch') :
-    ch'.chainId = ch.chainId := by
-  rw [stateTransitionAt_eq_ok_iff] at h
-  unfold stateTransitionTyped at h
-  exact BlockChain.runBlockWith_preserves_chainId h
-
 --------------- CANONICALITY THROUGH EXECUTION (P0.4, STEP 4) ---------------
 
 -- Checkpoint 3: canonicality through message-call processing, transaction
@@ -1435,22 +1396,12 @@ theorem stateTransitionAt_preserves_chainId
 
 /-! ### The prepared top-level state -/
 
-/-- **Raw successful block transition preserves canonicality.** The output
-chain's execution state is the body's final state, and its original state is
-the input chain's. -/
-theorem stateTransitionAt_canonical {f : Fork} {ch : BlockChain}
-    (h : ch.Canonical) {block : Block} {ch'}
-    (hp : stateTransitionAt f ch block = .ok ch') : ch'.Canonical := by
-  rw [stateTransitionAt_eq_ok_iff] at hp
-  unfold stateTransitionTyped at hp
-  exact BlockChain.runBlockWith_canonical h hp
-
 --------------- THE CHECKED TRANSITION (P0.2, STEP 6) ---------------
 
 -- What the raw transition already establishes, read back out of it. Nothing
 -- here re-executes or recomputes anything: `validateHeader` has already
 -- compared the child's parent hash and number against the parent header, and
--- `stateTransitionChecks` has already compared the computed post-state root
+-- block execution has already compared the computed post-state root
 -- against the child header's. Those two comparisons are exactly the halves of
 -- a checked snapshot's witness the transition does not otherwise carry, so
 -- the checked core constructs its output from them rather than paying for a
@@ -1539,33 +1490,6 @@ theorem validateHeader_firstFee_gasLimit {rules : ForkRules} {chain : BlockChain
   simpa only [checkFirstFeeGasLimit, hb, hp, Option.isNone_none, Bool.and_self,
     ↓reduceIte] using hg
 
-/-- The block checks establish the computed post-state root against the child
-header's own -- which is exactly the tip/root agreement the resulting snapshot
-needs, already paid for. -/
-theorem stateTransitionChecks_stateRoot {bout : BlockOutput} {header : Header}
-    {transactionsRoot blockStateRoot receiptRoot : Hash32} {blockLogsBloom : Bytes}
-    {withdrawalsRoot : Hash32} {requestsHash : Option Hash32}
-    (h : stateTransitionChecks bout header transactionsRoot blockStateRoot
-      receiptRoot blockLogsBloom withdrawalsRoot requestsHash = .ok ()) :
-    blockStateRoot = header.stateRoot := by
-  unfold stateTransitionChecks at h
-  dsimp only at h
-  by_cases h1 : max bout.blockGasUsed bout.blockStateGasUsed ≠ header.gasUsed
-  · rw [ite_eq_left h1] at h
-    obtain ⟨_, hb, _⟩ := Except.bind_eq_ok h
-    exact absurd hb (by simp)
-  rw [ite_eq_right h1] at h
-  by_cases h2 : transactionsRoot ≠ header.transactionsRoot
-  · rw [ite_eq_left h2] at h
-    obtain ⟨_, hb, _⟩ := Except.bind_eq_ok h
-    exact absurd hb (by simp)
-  rw [ite_eq_right h2] at h
-  by_cases h3 : blockStateRoot ≠ header.stateRoot
-  · rw [ite_eq_left h3] at h
-    obtain ⟨_, hb, _⟩ := Except.bind_eq_ok h
-    exact absurd hb (by simp)
-  · simpa using h3
-
 /-- The checked output witness is derived from checks already performed by
 the common algorithm, with no second root computation. -/
 theorem BlockChain.validContext_of_scheduled {cfg : ChainConfig} {f : Fork}
@@ -1580,18 +1504,6 @@ theorem BlockChain.validContext_of_scheduled {cfg : ChainConfig} {f : Fork}
   · rw [hblocks]; exact advanceWindow_getLast? _ _
   · exact BlockChain.windowValid_advanceWindow cc.windowValid
       cc.tip_is_last ⟨hnum, hph⟩ cb.rlpCanonical.1 hblocks
-
-/-- Inversion of a successful raw transition: header validation passed, the
-result's blocks are the parent's with this block appended, and its state is
-the one the child header commits to. -/
-theorem stateTransitionAt_eq_ok {f : Fork} {ch ch' : BlockChain}
-    {block : Block} (h : stateTransitionAt f ch block = .ok ch') :
-    validateHeader f.ruleSet ch block.header = .ok () ∧
-      ch'.window = advanceWindow ch.window block ∧
-      ch'.state.root = block.header.stateRoot := by
-  rw [stateTransitionAt_eq_ok_iff] at h
-  unfold stateTransitionTyped at h
-  exact BlockChain.runBlockWith_eq_ok h
 
 /-- Any snapshot a checked value carries passes the checker, so a raw client
 that checks first and a checked client that never rechecks agree on which
@@ -1669,13 +1581,6 @@ theorem parent_baseFee_none_iff {rules₀ : ForkRules} {parent : Header}
   cases parent.baseFeePerGas <;> simp only [Option.isSome_none, Option.isSome_some,
     reduceCtorEq]
 
-/-- A successful step leaves the new block as the chain's last block. -/
-theorem stateTransitionTyped_getLast {f : Fork} {ch ch' : BlockChain} {block : Block}
-    (h : stateTransitionTyped f ch block = .ok ch') :
-    ch'.window.getLast? = some block := by
-  have hb := (stateTransitionAt_eq_ok (stateTransitionAt_eq_ok_iff.mpr h)).2.1
-  rw [hb, advanceWindow_getLast?]
-
 /-- Header-shape coherence of the chain head with its scheduled fork. -/
 def ChainConfig.ShapeCoherent (cfg : ChainConfig) (ch : BlockChain) : Prop :=
   ∀ b, ch.window.getLast? = some b →
@@ -1726,14 +1631,6 @@ theorem validateHeader_succ {rules : ForkRules} {ch : BlockChain} {header : Head
     obtain ⟨_, hb, _⟩ := Except.bind_eq_ok hv
     cases hb
   · omega
-
-/-- A successful block step extends the chain by one block number and a later timestamp. -/
-theorem stateTransitionTyped_header_succ {f : Fork} {ch ch' : BlockChain} {block : Block}
-    (h : stateTransitionTyped f ch block = .ok ch') :
-    ∃ parent, ch.window.getLast? = some parent ∧
-      block.header.number = parent.header.number + 1 ∧
-      parent.header.timestamp < block.header.timestamp := by
-  exact validateHeader_succ (BlockChain.runBlockWith_header h)
 
 /-- Schedule shape coherence identifies the fee activation by rule flags,
 including schedules which skip forks. The actual parent and successful shared

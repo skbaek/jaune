@@ -391,20 +391,6 @@ theorem Body.runStreaming_legacyGasAccounting {block : BlockContext} {state : St
   exact Body.fold_legacyGasAccounting hnone _ (Jaune.Body.Prefix.init state) _
     BlockOutput.init_legacyGasAccounting h
 
-/-- **Legacy gas accounting in the block body.** A successful body under rules without state
-gas keeps the legacy block-counter relation: every step does. -/
-theorem applyBody_legacyGasAccounting {block : BlockContext} {state : State}
-    (hnone : block.rules.stateGas = none)
-    {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal} {p}
-    (hp : applyBody block state txs ommers wds = .ok p) : p.2.LegacyGasAccounting := by
-  unfold applyBody at hp
-  cases h : Body.runStreaming block state txs ommers wds with
-  | error e => simp [h, Functor.map, Except.map] at hp
-  | ok q =>
-    simp only [h, Functor.map, Except.map, Except.ok.injEq] at hp
-    subst hp
-    exact Body.runStreaming_legacyGasAccounting hnone h
-
 /-- Every operation except the access-list build and its limit check reads only the summary
 for its operation record and the next summary. -/
 theorem Body.stepRecorded_summary (block : BlockContext) {p p' : Jaune.Body.Prefix} {op : BodyOperation}

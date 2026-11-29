@@ -16,7 +16,7 @@ interpreter.
 * Canonicality: native preparation keeps the entry world canonical and the transaction record
   unchanged, so a settled top-level message (`TopLevel.runNative_canonical`, over
   `Frame.runTop_canonical`), a signed transaction, the system calls, every body operation, the
-  importer, `applyBody` and the block transition leave a canonical state.
+  block body and the block transition leave a canonical state.
 -/
 
 namespace Jaune
@@ -517,18 +517,6 @@ theorem Block.runBody_canonical {block : BlockContext} {state : State} (h : stat
   unfold Body.runStreaming at hp
   obtain ⟨decoded, _, hp⟩ := Except.bind_eq_ok hp
   exact Body.fold_canonical block _ h hp
-
-/-- **A successful block body leaves a canonical state.** -/
-theorem applyBody_canonical {block : BlockContext} {state : State} (h : state.Canonical)
-    {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal} {p}
-    (hp : applyBody block state txs ommers wds = .ok p) : State.Canonical p.1 := by
-  unfold applyBody at hp
-  cases hq : Body.runStreaming block state txs ommers wds with
-  | error e => rw [hq] at hp; cases hp
-  | ok q =>
-    rw [hq] at hp
-    cases hp
-    exact Block.runBody_canonical h hq
 
 /-- **Canonicality depends on the common execution body**, not on the ommer check or the error
 carrier. -/

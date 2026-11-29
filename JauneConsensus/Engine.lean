@@ -29,7 +29,7 @@ The engine is the specs' definitional composition, not a model of the Engine API
 
 The execution side is entered exactly as Blanc's configured histories enter it
 (`ChainConfig.checkChainId`, `ChainConfig.forkAt`, `stateTransitionScheduledE`, and
-`applyBody` for the produced requests), so each accepted payload is one configured block
+`Block.runBody` for the produced requests), so each accepted payload is one configured block
 transition with its body run.
 -/
 
@@ -221,8 +221,7 @@ def engineVerdict (cfg : ChainConfig) (cf : ConsensusFork) (exec : BlockChain)
     | .error e => throw (.forkLookup e)
     | .ok (.error e) => throw (.transition e)
     | .ok (.ok post) => pure post
-  let (_, bout) ← (applyBody (initBlockContext f exec blk.header) exec.state
-    blk.transactions blk.ommers blk.withdrawals).mapError .body
+  let (_, bout) ← ((Block.runBody f exec blk).map Body.Prefix.output).mapError .body
   if bout.requests != req.executionRequests then throw .requestsMismatch
   pure post
 

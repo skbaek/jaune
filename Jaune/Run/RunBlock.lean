@@ -72,7 +72,8 @@ transition. -/
 theorem runBlock_single (chainId : UInt64) (fork : Fork) (parent : BlockChain) (block : Block) :
     runBlock (ChainConfig.single chainId fork) parent block =
       if chainId = parent.chainId then
-        (stateTransitionTyped fork parent block).mapError RunError.block
+        (BlockChain.runBlockWith id fork parent block
+          (fun _ => checkBlockOmmers fork.ruleSet parent block.header block.ommers)).mapError RunError.block
       else
         .error (.rules (.context (.chainIdMismatch chainId parent.chainId))) := by
   unfold runBlock
@@ -249,11 +250,13 @@ theorem stateTransitionUsing_fork_mono_static_of_pow_none
     (h : BlockChain.runBlock cfg ch block = .ok ch') :
     ∃ f, cfg.forkAt block.header.number block.header.timestamp = .ok f ∧
       f₀.index ≤ f.index ∧
-      (f.ruleSet.proofOfWork = none → stateTransitionTyped f ch block = .ok ch') := by
+      (f.ruleSet.proofOfWork = none →
+        BlockChain.runBlockAt (ChainConfig.single ch.chainId f) f ch block = .ok (.ok ch')) := by
   obtain ⟨f, hf, hm, hs⟩ := stateTransitionUsing_fork_mono hlast h₀ h
   refine ⟨f, hf, hm, ?_⟩
   intro hp
   rw [BlockChain.runBlockAt_of_pow_none cfg f ch block hp] at hs
-  exact Except.ok.inj hs
+  rw [BlockChain.runBlockAt_single]
+  exact hs
 
 end Jaune

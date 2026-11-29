@@ -1631,7 +1631,7 @@ theorem UInt64.toNat_toU256_high (x : UInt64) :
 item into a decoded legacy transaction and a byte-string item into opaque
 typed-envelope bytes, so the two sides carry genuinely different obligations:
 the decoded side must be a well-formed legacy transaction, while typed bytes
-stay opaque until the existing decode point inside `applyBody`. Eagerly
+stay opaque until the existing decode point inside `Body.runStreaming`. Eagerly
 decoding them here would change which error wins (fixed decision 5). -/
 def TransactionEntry.WireWellFormed : Bytes ⊕ Transaction → Prop
   | .inl _ => True

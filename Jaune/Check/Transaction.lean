@@ -775,8 +775,9 @@ private def guardRunWire (cfg : ChainConfig) (parent : BlockChain) (raw : Bytes)
   match f.rules with
   | .error _ => false
   | .ok rules =>
-    match stateTransitionTyped f guardEmptyChain (guardBlockAtRules rules 0) with
-    | .error (.internal _) => true
+    match BlockChain.runBlockAt (ChainConfig.single guardEmptyChain.chainId f) f guardEmptyChain
+        (guardBlockAtRules rules 0) with
+    | .ok (.error (.internal _)) => true
     | _ => false)
 
 -- The complement, at the same entry point and on the same chain, is empty:
@@ -1460,8 +1461,8 @@ private def guardCheckedChain : BlockChain :=
   (fun cc => (ConfiguredChain.of? ⟨1, []⟩ cc).isSome) = some false
 
 -- Constructor-level matchers for the transition and import boundary guards.
-private def transitionBlobVerdict {α : Type} : Except TransitionError α → Bool
-  | .error (.block (.excessBlobGas _)) => true
+private def transitionBlobVerdict {α : Type} : Except RulesLookupError (Except TransitionError α) → Bool
+  | .ok (.error (.block (.excessBlobGas _))) => true
   | _ => false
 
 /-- The verdict of a typed import, with the accepted chain erased: exactly the
@@ -1483,14 +1484,13 @@ private def errorText? {α : Type} : Except String α → Option String
 /-- The rule set an explicit fork or a schedule selects, applied through the
 typed transition core: what the fork-selection boundary guards compare. -/
 private def transitionAtTyped (f : Fork) (ch : BlockChain) (block : Block) :
-    Except TransitionError BlockChain :=
-  stateTransitionTyped f ch block
+    Except RulesLookupError (Except TransitionError BlockChain) :=
+  BlockChain.runBlockAt (ChainConfig.single ch.chainId f) f ch block
 
 private def transitionUsingTyped (cfg : ChainConfig) (ch : BlockChain)
-    (block : Block) : Except TransitionError BlockChain :=
-  match cfg.forkAt block.header.number block.header.timestamp with
-  | .error _ => .error (.internal (.assertion .none))
-  | .ok f => stateTransitionTyped f ch block
+    (block : Block) : Except RulesLookupError (Except TransitionError BlockChain) := do
+  let f ← cfg.forkAt block.header.number block.header.timestamp
+  transitionAtTyped f ch block
 
 -- The explicit API applies the fork it is given, and only that fork accepts
 -- its own expected value.
@@ -1777,7 +1777,7 @@ private def typedEnvelopeBytes? (bs : Bytes) : Option Bytes :=
 -- and the frame merge against the pinned snapshot's shared read sets. The
 -- pipeline's index assignment -- 0 for the two pre-execution system calls,
 -- `i + 1` for the `i`-th transaction, `n + 1` for withdrawals and each request
--- call -- is what `applyBody` and `processTransaction` pass; the builder below
+-- call -- is what `Body.runStreaming` and `processTransaction` pass; the builder below
 -- is shown to file each incorporation under the index it is given, and the
 -- Glamsterdam corpus's multi-transaction blocks are the end-to-end evidence.
 

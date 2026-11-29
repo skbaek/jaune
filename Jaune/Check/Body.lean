@@ -244,7 +244,7 @@ private def bodyRewards (pow : ProofOfWorkRules) (number : Nat) (coinbase : Addr
 private def bodyPowContext : BlockContext :=
   initBlockContext .byzantium bodyPowChain (bodyPowBlockWith [bodyPowOmmer])
 
-#guard (match applyBody bodyPowContext bodyPowChain.state [] [bodyPowOmmer] [] with
+#guard (match (Body.runStreaming bodyPowContext bodyPowChain.state [] [bodyPowOmmer] []).map Body.Prefix.output with
   | .ok ⟨st, bout⟩ =>
       st.balance bodyPowCoinbase == (3093750000000000000 : Nat).toU256 &&
       st.balance bodyOmmerCoinbase == (2625000000000000000 : Nat).toU256 &&
@@ -264,20 +264,20 @@ private def bodySystemCallState : State :=
 private def bodySystemCallContext (block : BlockContext) : BlockContext :=
   { block with blockHashes := [] }
 
-#guard (match applyBody (bodySystemCallContext bodyPowContext) bodySystemCallState [] [bodyPowOmmer] [] with
+#guard (match (Body.runStreaming (bodySystemCallContext bodyPowContext) bodySystemCallState [] [bodyPowOmmer] []).map Body.Prefix.output with
   | .ok ⟨st, _⟩ => (st.get beaconRootsAddress).storage.isEmpty &&
       (st.get historyStorageAddress).storage.isEmpty
   | .error _ => false)
-#guard (match applyBody (bodySystemCallContext (initBlockContext .cancun bodyPowChain bodyTestHeader))
-    bodySystemCallState [] [] [] with
+#guard (match (Body.runStreaming (bodySystemCallContext (initBlockContext .cancun bodyPowChain bodyTestHeader))
+    bodySystemCallState [] [] []).map Body.Prefix.output with
   | .ok ⟨st, _⟩ => !(st.get beaconRootsAddress).storage.isEmpty &&
       (st.get historyStorageAddress).storage.isEmpty
   | .error _ => false)
 
 -- Under Prague's rules the same body runs every step: the request pass calls the request
 -- contracts, which this chain has not deployed.
-#guard (match applyBody (initBlockContext .prague bodyPowChain (bodyPowBlockWith []))
-    bodyPowChain.state [] [bodyPowOmmer] [] with
+#guard (match (Body.runStreaming (initBlockContext .prague bodyPowChain (bodyPowBlockWith []))
+    bodyPowChain.state [] [bodyPowOmmer] []).map Body.Prefix.output with
   | .error (.block (.systemContractEmpty _)) => true
   | _ => false)
 

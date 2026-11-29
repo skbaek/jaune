@@ -232,14 +232,3 @@ def runStreaming (block : BlockContext) (state : State) (txs : List (Bytes ⊕ J
   (operations block decoded ommers wds).foldlM (step block) (Jaune.Body.Prefix.init state)
 end Jaune.Body
 end
-
-section
-open Jaune
-namespace Jaune
-/-- The importer's body with the result type of `apply_body`: the final prefix's state and
-block output. -/
-def applyBody (block : BlockContext) (state : State) (txs : List (Bytes ⊕ Jaune.Transaction))
-    (ommers : List Header) (wds : List Withdrawal) : Except TransitionError (State × BlockOutput) :=
-  Jaune.Body.Prefix.output <$> Jaune.Body.runStreaming block state txs ommers wds
-end Jaune
-end

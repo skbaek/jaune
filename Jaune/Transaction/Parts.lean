@@ -393,13 +393,13 @@ def RawImportFailure.render : RawImportFailure → String
 layer splits it into a candidate verdict and an operational failure.
 
 This is the working carrier of the transition body -- `validateHeader`, the
-ommers check, `applyBody` with its transaction pipeline, and the
+ommers check, `Body.runStreaming` with its transaction pipeline, and the
 post-transition checks all construct or propagate one of these -- so it is a
 plain union rather than a channelled sum; `TransitionError.split` below is the
 single place each arm is assigned to the outer or the inner import channel,
 per the Step-1 producer/channel matrix. -/
 inductive TransitionError : Type
-  /-- Strict decode of a typed transaction envelope inside `applyBody` failed.
+  /-- Strict decode of a typed transaction envelope inside `Body.runStreaming` failed.
   Deliberate channel decision (design report §8): every strict decode reason
   is a candidate verdict -- the audited fixture ordering scores them as block
   exceptions -- so this arm splits to `BlockRejection.decode`. -/
@@ -722,7 +722,7 @@ structure BlockOutput : Type where
   under `rules.bal = some _`; untouched otherwise. Defaulted so that every
   `BlockOutput` literal keeps elaborating. -/
   blockAccessListBuilder : BlockAccessListBuilder := {}
-  /-- EIP-7928: the built list, set once by `applyBody` after the requests. -/
+  /-- EIP-7928: the built list, set once by `Body.runStreaming` after the requests. -/
   blockAccessList : BlockAccessList := []
 
 /-- The legacy block-accounting relation promised by fixed decision 8: sender
@@ -2073,47 +2073,6 @@ def validateHeader (rules : ForkRules) (chain : BlockChain) (header : Header) :
          {if header.slotNumber.isSome then "present" else "absent"}, \
          but these rules \
          {if rules.header.slotNumber then "require" else "do not define"} it"
-
-def stateTransitionChecks (bout : BlockOutput) (header : Header)
-    (transactionsRoot blockStateRoot receiptRoot : Hash32)
-    (blockLogsBloom : Bytes) (withdrawalsRoot : Hash32) (requestsHash : Option Hash32) :
-    Except BlockValidationError Unit := do
-  let totalBlockGasUsed := max bout.blockGasUsed bout.blockStateGasUsed
-  if totalBlockGasUsed ≠ header.gasUsed then
-    .error <| .gasUsedMismatch <| .text
-      s!"computed block gas used = {totalBlockGasUsed} ≠ \
-         header block gas used = {header.gasUsed}"
-  if transactionsRoot ≠ header.transactionsRoot then
-    .error <| .transactionsRoot <| .text
-      s!"computed transactions root = {transactionsRoot} \
-         ≠ header transactions root = {header.transactionsRoot}"
-  if blockStateRoot ≠ header.stateRoot then
-    .error <| .stateRoot <| .text
-      s!"computed state root = {blockStateRoot} ≠ \
-         header state root = {header.stateRoot}"
-  if receiptRoot ≠ header.receiptsRoot then
-    .error <| .receiptsRoot <| .text
-      s!"computed receipts root = {receiptRoot} ≠ \
-         header receipts root = {header.receiptsRoot}"
-  if blockLogsBloom ≠ header.logsBloom then
-    .error <| .logBloom <| .text
-      s!"computed logs bloom ≠ header logs bloom"
-  -- Compared only where the header carries the field; `validateHeader` has
-  -- already tied its presence to the rules.
-  if header.withdrawalsRoot.any (· != withdrawalsRoot) then
-    .error <| .withdrawalsRoot <| .text
-      s!"computed withdrawals root = {withdrawalsRoot} ≠ \
-         header withdrawals root = {header.withdrawalsRoot.getD 0}"
-  if header.blobGasUsed.any (· != bout.blobGasUsed) then
-    .error <| .blobGasUsed <| .text
-      s!"computed blob gas used = {bout.blobGasUsed} ≠ \
-         header blob gas used = {header.blobGasUsed.getD 0}"
-  -- `requestsHash` is `none` exactly under rules without the field (before
-  -- Prague), where the header must not carry one either.
-  if requestsHash ≠ header.requestsHash then
-    .error <| .requestsHash <| .text
-      s!"computed requests hash = {requestsHash.getD 0} ≠ \
-         header requests hash = {header.requestsHash}"
 
 /-- EIP-7928: the header's `blockAccessListHash` against the computed list, the
 last of the pinned `execute_block` comparisons -- after `requestsHash` -- and
