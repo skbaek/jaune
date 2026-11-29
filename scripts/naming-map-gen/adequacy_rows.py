@@ -114,6 +114,13 @@ def build(decls):
           'stated beside the function it characterises (5.3 rule 5).')
     R.add('Jaune.Frame.Run.exec_of_prefix', 'Jaune.Frame.Run.run_eq_of_prefix', 'declaration', S,
           '5.3 r1, r2', 'W2-1', 'A run prefix `r ~> s` gives `Frame.run r = Frame.run s`.')
+    BLOCK_RUN = 'User approval: jaune-block-run-adequacy-names-20261130. '
+    R.add('Jaune.Block.Run.roots_exec', 'Jaune.Block.Run.roots_run_entered', 'declaration', D,
+          'A4; 5.3 r2', 'W2-1', BLOCK_RUN + 'Each root has the run equation and an entered start.')
+    R.add('Jaune.Block.Run.frames_exec', 'Jaune.Block.Run.frames_run_entered', 'declaration', D,
+          'A4; 5.3 r2', 'W2-1', BLOCK_RUN + 'Each frame has the run equation and an entered start.')
+    R.add('Jaune.Block.Run.kept_exec', 'Jaune.Block.Run.kept_run_eq', 'declaration', D,
+          'A4; 5.3 r2', 'W2-1', BLOCK_RUN + 'Each kept frame has the run equation.')
     R.add('Jaune.MessageExecution.runTop_eq_settle_exec_of_enter',
           'Jaune.MessageExecution.runTop_eq_settle_run_of_enter', 'declaration', F, '5.3 r2', 'W2-1',
           'Named for `Frame.run`.')

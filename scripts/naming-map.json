@@ -22936,6 +22936,33 @@
       "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r1, r2; batch: W2-1"
     },
     {
+      "old": "Jaune.Block.Run.roots_exec",
+      "new": "Jaune.Block.Run.roots_run_entered",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/BlockRecordFacts.lean:176: User approval: jaune-block-run-adequacy-names-20261130. Each root has the run equation and an entered start. Goal jaune-adequacy-and-names-v1 A4 + 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: A4 + 5.3 r2; batch: W2-1"
+    },
+    {
+      "old": "Jaune.Block.Run.frames_exec",
+      "new": "Jaune.Block.Run.frames_run_entered",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/BlockRecordFacts.lean:183: User approval: jaune-block-run-adequacy-names-20261130. Each frame has the run equation and an entered start. Goal jaune-adequacy-and-names-v1 A4 + 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: A4 + 5.3 r2; batch: W2-1"
+    },
+    {
+      "old": "Jaune.Block.Run.kept_exec",
+      "new": "Jaune.Block.Run.kept_run_eq",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/BlockRecordFacts.lean:189: User approval: jaune-block-run-adequacy-names-20261130. Each kept frame has the run equation. Goal jaune-adequacy-and-names-v1 A4 + 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: A4 + 5.3 r2; batch: W2-1"
+    },
+    {
       "old": "Jaune.MessageExecution.runTop_eq_settle_exec_of_enter",
       "new": "Jaune.MessageExecution.runTop_eq_settle_run_of_enter",
       "kind": "declaration",
