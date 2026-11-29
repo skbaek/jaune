@@ -171,6 +171,8 @@
   "Jaune.Run.Import": "specification",
   "Jaune.Run.RunBlock": "specification",
   "Jaune.Run.RunBlockFacts": "proof",
+  "Jaune.Run.BlockRecord": "specification",
+  "Jaune.Run.BlockRecordFacts": "proof",
   "Jaune.MessageCall.Records": "specification",
   "Jaune.MessageCall.WorldCanonical": "specification",
   "Jaune.MessageCall.Measures": "specification",
