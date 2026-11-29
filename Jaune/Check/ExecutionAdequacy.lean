@@ -103,7 +103,6 @@ example (hist : History) {root : Root} (hr : root ∈ hist.roots) :
 end Jaune
 
 #expect_axioms evaluateFixtureBlockObserved_accepts_iff_of_onChain [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.Frame.run_iff [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Frame.runTop_eq [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Block.runBodyRecorded_final [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Block.Run.iff [Classical.choice, Quot.sound, propext]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that the destination axiom rows and the assurance manifest agree.
 
-Fails when a `#expect_axioms` row in the manifest's axiom file has no manifest
+Fails when a `#expect_axioms` row in the manifest's axiom files has no manifest
 entry, when a manifest entry has no row, when a row's expected set differs from
 its entry's, when either side repeats a declaration, or when a public rule of a
 coverage module has no row. It reads source only; the Lean build decides whether
@@ -11,11 +11,15 @@ whole-library audit to import every Jaune source module transitively.
 import importlib.util
 import json
 from pathlib import Path
+import os
 import re
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "scripts" / "assurance-manifest.json"
+ADEQUACY_AXIOMS = "Jaune/Check/ExecutionAdequacy.lean"
+STANDARD_AXIOMS = ["Classical.choice", "Quot.sound", "propext"]
 FIELDS = ("declaration", "expected_axioms", "origin", "original_check",
           "property", "destination_check", "downstream_check")
 
@@ -109,12 +113,20 @@ def check_union_coverage(root=ROOT, prefix="Jaune", union="JauneUnionAxioms.lean
     return len(reached)
 
 
-def check(root=ROOT):
-    manifest_path = root / "scripts" / "assurance-manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+def check(root=ROOT, manifest=None, *, require_adequacy=True):
+    if manifest is None:
+        manifest = json.loads((root / MANIFEST.relative_to(ROOT)).read_text(encoding="utf-8"))
     if manifest.get("schema") != "jaune-assurance-manifest/1":
         raise ValueError("unknown manifest schema")
-    audited = rows(root / manifest["axiom_file"])
+    files = [manifest["axiom_file"], *manifest.get("additional_axiom_files", [])]
+    if require_adequacy and ADEQUACY_AXIOMS not in files:
+        raise ValueError("execution adequacy axiom file is missing from the manifest")
+    audited = {}
+    for name in files:
+        for declaration, expected in rows(root / name).items():
+            if declaration in audited:
+                raise ValueError(f"duplicate #expect_axioms row across files: {declaration}")
+            audited[declaration] = expected
     entries = {}
     for entry in manifest["entries"]:
         missing = [f for f in FIELDS if f not in entry]
@@ -147,11 +159,52 @@ def check(root=ROOT):
     return len(audited), covered, len(manifest["coverage_modules"])
 
 
+def record_execution_adequacy(root=ROOT):
+    path = root / MANIFEST.relative_to(ROOT)
+    before = path.read_text(encoding="utf-8")
+    manifest = json.loads(before)
+    check(root, manifest, require_adequacy=False)
+    files = manifest.get("additional_axiom_files", [])
+    if ADEQUACY_AXIOMS in files:
+        return 0
+    if json.dumps(manifest, indent=2, ensure_ascii=False) + "\n" != before:
+        raise ValueError("manifest is not in its canonical form")
+    new_rows = rows(root / ADEQUACY_AXIOMS)
+    if not new_rows or any(axioms != STANDARD_AXIOMS for axioms in new_rows.values()):
+        raise ValueError("execution adequacy rows must each pin the three standard axioms")
+    manifest["additional_axiom_files"] = [*files, ADEQUACY_AXIOMS]
+    manifest["entries"].extend({
+        "declaration": name,
+        "expected_axioms": axioms,
+        "origin": "destination",
+        "decision": "jaune-adequacy-and-names-v1 A6",
+        "original_check": None,
+        "property": "axiom closure equals the standard set exactly",
+        "downstream_check": None,
+        "destination_check": f"{ADEQUACY_AXIOMS} `#expect_axioms`, built by JauneChecks and JauneUnionAxioms",
+    } for name, axioms in new_rows.items())
+    check(root, manifest)
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf-8", delete=False) as output:
+        pending = Path(output.name)
+        try:
+            output.write(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+            output.flush()
+            os.fchmod(output.fileno(), path.stat().st_mode & 0o777)
+            pending.replace(path)
+        finally:
+            pending.unlink(missing_ok=True)
+    return len(new_rows)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 1:
-        print("usage: scripts/check-assurance-manifest.py", file=sys.stderr)
+    options = sys.argv[1:]
+    if options not in ([], ["--record-execution-adequacy"]):
+        print("usage: scripts/check-assurance-manifest.py [--record-execution-adequacy]", file=sys.stderr)
         sys.exit(2)
     try:
+        if options:
+            added = record_execution_adequacy()
+            print(f"Recorded {added} new execution adequacy axiom rows")
         n, covered, modules = check()
         union_modules = check_union_coverage()
         consensus_modules = check_union_coverage(

@@ -1156,8 +1156,12 @@ Blanc `scripts/check.sh` row and `scripts/AxiomCheck.lean` line at a named
 commit), the property enforced, the destination check, and the downstream check
 retained. `python3 scripts/check-assurance-manifest.py` (CI, hygiene job) fails
 when a row is deleted, an entry is deleted, a set differs, or a public rule of a
-coverage module has no row; `scripts/tests/test_assurance_manifest.py` holds
-those three omissions as controls.
+coverage module has no row. The fixture and execution adequacy rows in
+`Jaune/Check/ExecutionAdequacy.lean` are required alongside the destination
+audit. `python3 -B scripts/check-assurance-manifest.py --record-execution-adequacy`
+records their standard axiom sets in the manifest. The controls in
+`scripts/tests/test_assurance_manifest.py` exercise omissions and duplicate
+rows across the audit files.
 
 The closure is computed by `Jaune.AxiomAudit.walkMany` in
 `scripts/AxiomAudit.lean`, a from-scratch walk over each reachable constant's

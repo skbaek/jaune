@@ -13,6 +13,7 @@ assert SPEC is not None and SPEC.loader is not None
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 FILES = ("scripts/assurance-manifest.json", "scripts/ExecutionAxioms.lean",
+         MODULE.ADEQUACY_AXIOMS,
          "Jaune/SymbolicPush.lean", "Jaune/SymbolicArithmetic.lean")
 
 
@@ -50,6 +51,27 @@ class AssuranceManifestTests(unittest.TestCase):
                                if e["declaration"] != "Jaune.Frame.Run.strongRec"]
         path.write_text(json.dumps(manifest), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "without manifest entry"):
+            MODULE.check(self.root)
+
+    def test_deleted_adequacy_row_fails(self):
+        self.edit(MODULE.ADEQUACY_AXIOMS, "#expect_axioms Jaune.History.iff ", "-- ")
+        with self.assertRaisesRegex(ValueError, "Jaune.History.iff"):
+            MODULE.check(self.root)
+
+    def test_execution_adequacy_file_is_required(self):
+        path = self.root / "scripts/assurance-manifest.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest["additional_axiom_files"].remove(MODULE.ADEQUACY_AXIOMS)
+        removed = MODULE.rows(self.root / MODULE.ADEQUACY_AXIOMS)
+        manifest["entries"] = [entry for entry in manifest["entries"] if entry["declaration"] not in removed]
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "execution adequacy axiom file is missing"):
+            MODULE.check(self.root)
+
+    def test_duplicate_across_audit_files_fails(self):
+        with (self.root / MODULE.ADEQUACY_AXIOMS).open("a", encoding="utf-8") as output:
+            output.write("#expect_axioms Jaune.Frame.run_iff [Classical.choice, Quot.sound, propext]\n")
+        with self.assertRaisesRegex(ValueError, "duplicate #expect_axioms row across files"):
             MODULE.check(self.root)
 
     def test_unaudited_rule_fails(self):

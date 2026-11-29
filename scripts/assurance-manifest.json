@@ -818,6 +818,163 @@
       "property": "axiom closure equals the standard set exactly",
       "downstream_check": null,
       "destination_check": "scripts/ExecutionAxioms.lean `#expect_axioms` (Jaune.AxiomAudit.walk), built by the default Assurance target"
+    },
+    {
+      "declaration": "evaluateFixtureBlockObserved_accepts_iff_of_onChain",
+      "expected_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "origin": "destination",
+      "decision": "jaune-adequacy-and-names-v1 A6",
+      "original_check": null,
+      "property": "axiom closure equals the standard set exactly",
+      "downstream_check": null,
+      "destination_check": "Jaune/Check/ExecutionAdequacy.lean `#expect_axioms`, built by JauneChecks and JauneUnionAxioms"
+    },
+    {
+      "declaration": "Jaune.Frame.runTop_eq",
+      "expected_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "origin": "destination",
+      "decision": "jaune-adequacy-and-names-v1 A6",
+      "original_check": null,
+      "property": "axiom closure equals the standard set exactly",
+      "downstream_check": null,
+      "destination_check": "Jaune/Check/ExecutionAdequacy.lean `#expect_axioms`, built by JauneChecks and JauneUnionAxioms"
+    },
+    {
+      "declaration": "Jaune.Block.runBodyRecorded_final",
+      "expected_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "origin": "destination",
+      "decision": "jaune-adequacy-and-names-v1 A6",
+      "original_check": null,
+      "property": "axiom closure equals the standard set exactly",
+      "downstream_check": null,
+      "destination_check": "Jaune/Check/ExecutionAdequacy.lean `#expect_axioms`, built by JauneChecks and JauneUnionAxioms"
+    },
+    {
+      "declaration": "Jaune.Block.Run.iff",
+      "expected_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "origin": "destination",
+      "decision": "jaune-adequacy-and-names-v1 A6",
+      "original_check": null,
+      "property": "axiom closure equals the standard set exactly",
+      "downstream_check": null,
+      "destination_check": "Jaune/Check/ExecutionAdequacy.lean `#expect_axioms`, built by JauneChecks and JauneUnionAxioms"
+    },
+    {
+      "declaration": "Jaune.IsHistory.iff",
+      "expected_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "origin": "destination",
+      "decision": "jaune-adequacy-and-names-v1 A6",
+      "original_check": null,
+      "property": "axiom closure equals the standard set exactly",
+      "downstream_check": null,
+      "destination_check": "Jaune/Check/ExecutionAdequacy.lean `#expect_axioms`, built by JauneChecks and JauneUnionAxioms"
+    },
+    {
+      "declaration": "Jaune.IsHistory.unique",
+      "expected_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "origin": "destination",
+      "decision": "jaune-adequacy-and-names-v1 A6",
+      "original_check": null,
+      "property": "axiom closure equals the standard set exactly",
+      "downstream_check": null,
+      "destination_check": "Jaune/Check/ExecutionAdequacy.lean `#expect_axioms`, built by JauneChecks and JauneUnionAxioms"
+    },
+    {
+      "declaration": "Jaune.History.iff",
+      "expected_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "origin": "destination",
+      "decision": "jaune-adequacy-and-names-v1 A6",
+      "original_check": null,
+      "property": "axiom closure equals the standard set exactly",
+      "downstream_check": null,
+      "destination_check": "Jaune/Check/ExecutionAdequacy.lean `#expect_axioms`, built by JauneChecks and JauneUnionAxioms"
+    },
+    {
+      "declaration": "Jaune.Block.Run.roots_run_entered",
+      "expected_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "origin": "destination",
+      "decision": "jaune-adequacy-and-names-v1 A6",
+      "original_check": null,
+      "property": "axiom closure equals the standard set exactly",
+      "downstream_check": null,
+      "destination_check": "Jaune/Check/ExecutionAdequacy.lean `#expect_axioms`, built by JauneChecks and JauneUnionAxioms"
+    },
+    {
+      "declaration": "Jaune.Block.Run.frames_run_entered",
+      "expected_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "origin": "destination",
+      "decision": "jaune-adequacy-and-names-v1 A6",
+      "original_check": null,
+      "property": "axiom closure equals the standard set exactly",
+      "downstream_check": null,
+      "destination_check": "Jaune/Check/ExecutionAdequacy.lean `#expect_axioms`, built by JauneChecks and JauneUnionAxioms"
+    },
+    {
+      "declaration": "Jaune.History.roots_run_entered",
+      "expected_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "origin": "destination",
+      "decision": "jaune-adequacy-and-names-v1 A6",
+      "original_check": null,
+      "property": "axiom closure equals the standard set exactly",
+      "downstream_check": null,
+      "destination_check": "Jaune/Check/ExecutionAdequacy.lean `#expect_axioms`, built by JauneChecks and JauneUnionAxioms"
+    },
+    {
+      "declaration": "Jaune.History.frames_run_entered",
+      "expected_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "origin": "destination",
+      "decision": "jaune-adequacy-and-names-v1 A6",
+      "original_check": null,
+      "property": "axiom closure equals the standard set exactly",
+      "downstream_check": null,
+      "destination_check": "Jaune/Check/ExecutionAdequacy.lean `#expect_axioms`, built by JauneChecks and JauneUnionAxioms"
     }
+  ],
+  "additional_axiom_files": [
+    "Jaune/Check/ExecutionAdequacy.lean"
   ]
 }
