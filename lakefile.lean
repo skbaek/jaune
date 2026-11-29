@@ -25,6 +25,10 @@ lean_lib «JauneChecks» where
 @[default_target]
 lean_lib «Examples» where
 
+/-- The adequacy checks import the fixture evaluator from this module. -/
+lean_lib «FixtureRunner» where
+  roots := #[`Main]
+
 @[default_target]
 lean_exe «jaune» where
   root := `Main
