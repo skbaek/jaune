@@ -198,15 +198,15 @@ theorem runFrame_erasure {r : Frame.Running} (result : CertifiedFrame r) :
 structure CertifiedTop (f : Frame) where
   run : Except Fault Frame.TopResult
   nextFrame : Nat
-  run_erases : run = f.runTopWithRoot
+  run_erases : run = f.runTop
 
 /-- The settled result delivered to a caller that does not need the entered root. -/
 def CertifiedTop.value {f : Frame} (result : CertifiedTop f) : Except Fault Jaune.Frame.Result :=
   result.run.map Frame.TopResult.result
 
 theorem CertifiedTop.erases {f : Frame} (result : CertifiedTop f) :
-    result.value = f.runTop := by
-  unfold CertifiedTop.value Frame.runTop
+    result.value = f.runTop.map Frame.TopResult.result := by
+  unfold CertifiedTop.value
   rw [result.run_erases]
 
 /-- The top-level frame boundary. A root precompile or failed transfer has no instruction
@@ -220,18 +220,18 @@ def runTop {m : Type → Type} [Monad m] (sink : Sink m) (f : Frame)
     sink (.entered context f (.done settled))
     sink (.settled context f settled)
     pure ⟨settled.map (fun value => ⟨none, value⟩), 1, by
-      simp only [Frame.runTopWithRoot, hentry]⟩
+      simp only [Frame.runTop, hentry]⟩
   | .run r =>
     sink (.entered context f (.run r))
     let result ← Trace.runFrame sink f.message r context 1
     let settled := result.value >>= settle f
     sink (.settled context f settled)
     pure ⟨settled.map (fun value => ⟨some r, value⟩), result.nextFrame, by
-      simp only [Frame.runTopWithRoot, hentry, settled, result.erases]⟩
+      simp only [Frame.runTop, hentry, settled, result.erases]⟩
 
 /-- Exact connection to the checked top-level frame's settled result. -/
 theorem runTop_erasure {f : Frame} (result : CertifiedTop f) :
-    result.value = Frame.runTop f := result.erases
+    result.value = (Frame.runTop f).map Frame.TopResult.result := result.erases
 
 structure CertifiedPrepared (preparation : TopLevel.Preparation) where
   run : Except Fault TopLevel.Result

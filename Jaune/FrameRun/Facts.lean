@@ -101,13 +101,12 @@ def TopLevel.Result.enteredRoot : TopLevel.Result → Option Root
 def TopLevel.Result.frames (run : TopLevel.Result) : List Frame.Run.Kept :=
   run.enteredRoot.toList.flatMap Root.frames
 
-theorem Frame.runTopWithRoot_settled {frame : Frame} {top : Frame.TopResult} {running : Frame.Running}
-    (accepted : frame.runTopWithRoot = .ok top) (entry : top.root = some running) :
+theorem Frame.runTop_settled {frame : Frame} {top : Frame.TopResult} {running : Frame.Running}
+    (accepted : frame.runTop = .ok top) (entry : top.root = some running) :
     (Root.ofEntry frame running).settled = .ok top.result := by
   have result := congrArg (Except.map Frame.TopResult.result) accepted
-  change frame.runTop = .ok top.result at result
   rw [Frame.runTop_eq] at result
-  have recorded := (Frame.runTopWithRoot_root accepted).symm.trans entry
+  have recorded := (Frame.runTop_root accepted).symm.trans entry
   cases started : enterWith frame frame.checkpoint with
   | done => rw [started] at recorded; cases recorded
   | run root =>
@@ -125,7 +124,7 @@ theorem TopLevel.run_root_settled {input : TopLevel.Input} {run : TopLevel.Resul
   | refused => rw [preparation] at accepted; cases accepted; cases entry
   | frame frame refund =>
     rw [preparation] at accepted
-    cases acceptedFrame : frame.runTopWithRoot with
+    cases acceptedFrame : frame.runTop with
     | error err => simp [TopLevel.Preparation.run, acceptedFrame, Except.map] at accepted
     | ok top =>
       simp only [TopLevel.Preparation.run, acceptedFrame, Except.map, Except.ok.injEq] at accepted
@@ -135,7 +134,7 @@ theorem TopLevel.run_root_settled {input : TopLevel.Input} {run : TopLevel.Resul
       | some running =>
         simp only [TopLevel.Result.enteredRoot, recorded, Option.map_some, Option.some.injEq] at entry
         subst root
-        exact ⟨top, refund, rfl, Frame.runTopWithRoot_settled acceptedFrame recorded⟩
+        exact ⟨top, refund, rfl, Frame.runTop_settled acceptedFrame recorded⟩
 
 /-- The roots of a successful message come from that run's sole possible code entry. -/
 def MessageRoots (input : TopLevel.Input) (run : TopLevel.Result) (roots : List Root) : Prop :=

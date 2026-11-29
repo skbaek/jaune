@@ -298,12 +298,12 @@ theorem run_root_entered {input : Input} {result : Result} {root : Root} (hi : i
   | frame message checkpoint refund =>
     obtain ⟨hdata, hfresh⟩ := prepare_fresh hi.1 hp
     simp only [Prepared.toPreparation, Preparation.run] at accepted
-    cases htop : Frame.runTopWithRoot ⟨message, checkpoint⟩ with
+    cases htop : Frame.runTop ⟨message, checkpoint⟩ with
     | error e => rw [htop] at accepted; cases accepted
     | ok top =>
       rw [htop] at accepted
       cases accepted
-      have hroot := Frame.runTopWithRoot_root htop
+      have hroot := Frame.runTop_root htop
       cases hr : top.root with
       | none => simp [Result.enteredRoot, hr] at entry
       | some running =>

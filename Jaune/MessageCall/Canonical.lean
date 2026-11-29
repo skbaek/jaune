@@ -636,7 +636,7 @@ theorem Frame.run_canonical {run : Frame.Running} (h : Frame.Running.Canonical r
 
 /-- Running an entire frame and selecting its committed world preserves canonicality. -/
 theorem Frame.runTop_canonical {f : Frame} (hf : f.Canonical) {r : Frame.Result}
-    (h : Frame.runTop f = .ok r) : (f.worldAfter r).Canonical := by
+    (h : (Frame.runTop f).map Frame.TopResult.result = .ok r) : (f.worldAfter r).Canonical := by
   have hr : r.Canonical := by
     rw [Frame.runTop_eq] at h
     have hi := enterWith_canonical hf f.checkpoint

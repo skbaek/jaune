@@ -56,7 +56,7 @@ private def totalGuardRaw (f : Frame) : Option (Except Fault Frame.Exit) :=
 code left (none when it did not run, halted or faulted). -/
 private def totalGuardSummary (f : Frame) :
     Option (Option SettledHalt × Option U256 × Bytes × Nat) :=
-  match Frame.runTop f with
+  match (Frame.runTop f).map Frame.TopResult.result with
   | .ok r =>
     let top := match totalGuardRaw f with
       | some (.ok (.finished _ s)) => s.stack.head?
@@ -68,7 +68,7 @@ private def totalGuardSummary (f : Frame) :
 -- out-of-gas result, because the seeded budget is provably sufficient.
 private def totalGuardArithmeticLoop : Bool :=
   let m := totalGuardMessage [0x5B, 0x60, 0x00, 0x56] 1000 8
-  match Frame.run (totalGuardRunning m), Frame.runTop (totalGuardFrame m) with
+  match Frame.run (totalGuardRunning m), (Frame.runTop (totalGuardFrame m)).map Frame.TopResult.result with
   | .ok (.halted reason _), .ok r =>
     reason == .outOfGas .none &&
       r.error? == some (.halt (.outOfGas .none)) &&
@@ -120,8 +120,8 @@ private def totalGuardPrecompileMessage (disabled : Bool) : Message :=
 
 private def totalGuardPrecompileDispatch : Bool :=
   match
-      Frame.runTop (totalGuardFrame (totalGuardPrecompileMessage false)),
-      Frame.runTop (totalGuardFrame (totalGuardPrecompileMessage true)) with
+      (Frame.runTop (totalGuardFrame (totalGuardPrecompileMessage false))).map Frame.TopResult.result,
+      (Frame.runTop (totalGuardFrame (totalGuardPrecompileMessage true))).map Frame.TopResult.result with
   | .ok viaPrecomp, .ok viaCode => viaPrecomp.gasMeasure == 7000 && viaCode.gasMeasure == 10000
   | _, _ => false
 
@@ -153,7 +153,7 @@ private def totalGuardRevert : Bool :=
       [ 0x60, 0x2A, 0x60, 0x00, 0x52,
         0x60, 0x20, 0x60, 0x00, 0xFD ]
       1000 8
-  match Frame.runTop (totalGuardFrame m) with
+  match (Frame.runTop (totalGuardFrame m)).map Frame.TopResult.result with
   | .ok r =>
     r.error? == some .revert &&
       r.output.length == 32 &&

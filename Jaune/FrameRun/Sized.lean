@@ -510,12 +510,12 @@ theorem TopLevel.run_root_calldata {input : TopLevel.Input} {result : TopLevel.R
   | frame message checkpoint refund =>
     obtain ⟨hdata, _⟩ := TopLevel.prepare_fresh hi.1 hp
     simp only [TopLevel.Prepared.toPreparation, TopLevel.Preparation.run] at accepted
-    cases htop : Frame.runTopWithRoot ⟨message, checkpoint⟩ with
+    cases htop : Frame.runTop ⟨message, checkpoint⟩ with
     | error e => rw [htop] at accepted; cases accepted
     | ok top =>
       rw [htop] at accepted
       cases accepted
-      have hroot := Frame.runTopWithRoot_root htop
+      have hroot := Frame.runTop_root htop
       cases hr : top.root with
       | none => simp [TopLevel.Result.enteredRoot, hr] at entry
       | some running =>

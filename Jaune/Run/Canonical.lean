@@ -348,14 +348,13 @@ theorem run_canonical {input : Input} (h : input.checkpoint.world.Canonical)
     cases reason <;> exact h.1
   | frame message s refund =>
     have ⟨hs, htx⟩ := prepare_canonical h hp
-    change (Frame.runTopWithRoot ⟨message, s⟩).map (Result.frame ⟨message, s⟩ refund) = .ok run at hr
-    cases accepted : Frame.runTopWithRoot ⟨message, s⟩ with
+    change (Frame.runTop ⟨message, s⟩).map (Result.frame ⟨message, s⟩ refund) = .ok run at hr
+    cases accepted : Frame.runTop ⟨message, s⟩ with
     | error => rw [accepted] at hr; cases hr
     | ok top =>
       rw [accepted] at hr
       cases hr
       have result := congrArg (Except.map Frame.TopResult.result) accepted
-      change Frame.runTop ⟨message, s⟩ = .ok top.result at result
       have hf : Frame.Canonical ⟨message, s⟩ := ⟨hs, by rw [show message.context.tx.originalState =
         input.message.context.tx.originalState from congrArg TransactionContext.originalState htx]; exact ho⟩
       have hw := Frame.runTop_canonical hf result
