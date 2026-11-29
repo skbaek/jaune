@@ -8,10 +8,10 @@ open Jaune
 
 /-- Jumps charge execution gas on every continuation. A rejected jump stays within
 the same upper bound as its input, including failures while popping its operands. -/
-theorem JumpOp.runCore_gas (pc : Nat) (ctx : CallContext) (s : Frame.State) (op : Jaune.JumpOp)
+theorem JumpOp.stepCore_gas (pc : Nat) (ctx : CallContext) (s : Frame.State) (op : Jaune.JumpOp)
     {n : Nat} (h : s.machine.gasMeasure ≤ n) :
     Walk (·.machine.gasMeasure ≤ n) (fun p => p.2.machine.gasMeasure < s.machine.gasMeasure)
-      (JumpOp.runCore pc ctx s op) := by
+      (JumpOp.stepCore pc ctx s op) := by
   cases op with
   | jumpdest =>
     apply Walk.bind (Frame.State.chargeGas_gas Gas.jumpdest h)
@@ -65,8 +65,8 @@ private theorem catchHalt_gas {n : Nat}
 
 private theorem return_gas (ctx : CallContext) (s : Frame.State) (isRevert : Bool) :
     ExitGas s.machine.gasMeasure
-      (HaltOp.run ctx s (if isRevert then .revert else .return_)) := by
-  cases isRevert <;> simp only [Bool.false_eq_true, ↓reduceIte, HaltOp.run] <;>
+      (HaltOp.step ctx s (if isRevert then .revert else .return_)) := by
+  cases isRevert <;> simp only [Bool.false_eq_true, ↓reduceIte, HaltOp.step] <;>
     apply catchHalt_gas <;>
     apply Walk.bind (Frame.State.popToNat_gas (Nat.le_refl _)) <;>
     rintro ⟨start, t⟩ ht <;>
@@ -104,10 +104,10 @@ private theorem subtractBalance_machine {s t : Frame.State} {a : Address} {v : U
   case some w => cases h; rfl
 
 private theorem selfdestruct_gas (ctx : CallContext) (s : Frame.State) :
-    ExitGas s.machine.gasMeasure (HaltOp.run ctx s .selfdestruct) := by
+    ExitGas s.machine.gasMeasure (HaltOp.step ctx s .selfdestruct) := by
   cases hs : ctx.block.rules.stateGas with
   | none =>
-    simp only [HaltOp.run, hs]
+    simp only [HaltOp.step, hs]
     apply catchHalt_gas
     apply Walk.bind (Frame.State.popToAddress_gas (Nat.le_refl _))
     rintro ⟨donee, t⟩ ht
@@ -134,7 +134,7 @@ private theorem selfdestruct_gas (ctx : CallContext) (s : Frame.State) :
               Frame.State.clearStorageWritesIfEmpty, Frame.State.withState, Frame.State.withWorld_machine,
               creditBeneficiary_machine, hwu] <;> omega
   | some state =>
-    simp only [HaltOp.run, hs]
+    simp only [HaltOp.step, hs]
     apply catchHalt_gas
     apply Walk.bind (Frame.State.assertDynamic_gas ctx (Nat.le_refl _))
     intro _ _
@@ -163,8 +163,8 @@ private theorem selfdestruct_gas (ctx : CallContext) (s : Frame.State) :
             Frame.State.withWorld_machine, hwv] <;> omega
 
 /-- Every exit from a halting instruction stays within the starting gas measure. -/
-theorem HaltOp.run_gas (ctx : CallContext) (s : Frame.State) (op : Jaune.HaltOp)
-    (exit : Frame.Exit) (h : HaltOp.run ctx s op = .ok exit) :
+theorem HaltOp.step_gas (ctx : CallContext) (s : Frame.State) (op : Jaune.HaltOp)
+    (exit : Frame.Exit) (h : HaltOp.step ctx s op = .ok exit) :
     exit.state.machine.gasMeasure ≤ s.machine.gasMeasure := by
   cases op with
   | stop => cases h; exact Nat.le_refl _

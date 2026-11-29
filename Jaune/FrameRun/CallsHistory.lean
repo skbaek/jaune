@@ -41,21 +41,21 @@ theorem Root.keptCalls_sublist (root : Root) : root.keptCalls.Sublist root.calls
   · exact Frame.Run.keptCalls_sublist _
   · exact List.nil_sublist _
 
-def TopLevel.Run.calls (run : TopLevel.Run) : List Frame.Run.Call :=
+def TopLevel.Result.calls (run : TopLevel.Result) : List Frame.Run.Call :=
   run.enteredRoot.toList.flatMap Root.calls
 
-def TopLevel.Run.keptCalls (run : TopLevel.Run) : List Frame.Run.Call :=
+def TopLevel.Result.keptCalls (run : TopLevel.Result) : List Frame.Run.Call :=
   run.enteredRoot.toList.flatMap Root.keptCalls
 
-def TransactionRun.calls (transaction : TransactionRun) : List Frame.Run.Call :=
+def Transaction.Result.calls (transaction : Transaction.Result) : List Frame.Run.Call :=
   transaction.message.calls
 
-def TransactionRun.keptCalls (transaction : TransactionRun) : List Frame.Run.Call :=
+def Transaction.Result.keptCalls (transaction : Transaction.Result) : List Frame.Run.Call :=
   transaction.message.keptCalls
 
-def BlockRun.calls (run : BlockRun) : List Frame.Run.Call := run.roots.flatMap Root.calls
+def Block.BodyRecord.calls (run : Block.BodyRecord) : List Frame.Run.Call := run.roots.flatMap Root.calls
 
-def BlockRun.keptCalls (run : BlockRun) : List Frame.Run.Call := run.roots.flatMap Root.keptCalls
+def Block.BodyRecord.keptCalls (run : Block.BodyRecord) : List Frame.Run.Call := run.roots.flatMap Root.keptCalls
 
 def BodyPhase.calls (phase : BodyPhase) : List Frame.Run.Call := phase.roots.flatMap Root.calls
 
@@ -67,38 +67,38 @@ def BodyRun.calls (run : BodyRun) : List Frame.Run.Call := run.roots.flatMap Roo
 def BodyRun.keptCalls (run : BodyRun) : List Frame.Run.Call := run.roots.flatMap Root.keptCalls
 
 /-- A block's recorded phases make exactly its calls and kept calls. -/
-theorem BlockRun.exists_bodyRoots_calls {fork parent block run}
-    (executed : BlockRun.run fork parent block = .ok run) :
+theorem Block.BodyRecord.exists_bodyRoots_calls {fork parent block run}
+    (executed : Block.runBodyRecorded fork parent block = .ok run) :
     ∃ body, BodyRoots run.context run.parent.state block.transactions block.ommers block.withdrawals
       run.final body ∧
       body.roots = run.roots ∧ body.calls = run.calls ∧ body.keptCalls = run.keptCalls := by
-  obtain ⟨body, roots, rootsEq, _⟩ := BlockRun.exists_bodyRoots executed
-  exact ⟨body, roots, rootsEq, by simp [BodyRun.calls, BlockRun.calls, rootsEq],
-    by simp [BodyRun.keptCalls, BlockRun.keptCalls, rootsEq]⟩
+  obtain ⟨body, roots, rootsEq, _⟩ := Block.BodyRecord.exists_bodyRoots executed
+  exact ⟨body, roots, rootsEq, by simp [BodyRun.calls, Block.BodyRecord.calls, rootsEq],
+    by simp [BodyRun.keptCalls, Block.BodyRecord.keptCalls, rootsEq]⟩
 
 def KeptBlock.calls (block : KeptBlock) : List Frame.Run.Call := block.run.calls
 
 def KeptBlock.keptCalls (block : KeptBlock) : List Frame.Run.Call := block.run.keptCalls
 
 /-- Every call of every top-level root of the history. No top-level frame is a call. -/
-def KeptHistory.calls (blocks : List KeptBlock) : List Frame.Run.Call := blocks.flatMap KeptBlock.calls
+def IsHistory.calls (blocks : List KeptBlock) : List Frame.Run.Call := blocks.flatMap KeptBlock.calls
 
 /-- The kept calls of every top-level root of the history, after each root's own settlement.
 No top-level frame is a call, and a kept call's own child may still have reverted. -/
-def KeptHistory.keptCalls (blocks : List KeptBlock) : List Frame.Run.Call :=
+def IsHistory.keptCalls (blocks : List KeptBlock) : List Frame.Run.Call :=
   blocks.flatMap KeptBlock.keptCalls
 
-theorem KeptHistory.calls_append (blocks : List KeptBlock) (last : KeptBlock) :
-    KeptHistory.calls (blocks ++ [last]) = KeptHistory.calls blocks ++ last.calls := by
-  simp [KeptHistory.calls]
+theorem IsHistory.calls_append (blocks : List KeptBlock) (last : KeptBlock) :
+    IsHistory.calls (blocks ++ [last]) = IsHistory.calls blocks ++ last.calls := by
+  simp [IsHistory.calls]
 
-theorem KeptHistory.keptCalls_append (blocks : List KeptBlock) (last : KeptBlock) :
-    KeptHistory.keptCalls (blocks ++ [last]) = KeptHistory.keptCalls blocks ++ last.keptCalls := by
-  simp [KeptHistory.keptCalls]
+theorem IsHistory.keptCalls_append (blocks : List KeptBlock) (last : KeptBlock) :
+    IsHistory.keptCalls (blocks ++ [last]) = IsHistory.keptCalls blocks ++ last.keptCalls := by
+  simp [IsHistory.keptCalls]
 
 /-- Every call of a kept history is a call of one of the history's entered roots. -/
-theorem KeptHistory.mem_calls {blocks : List KeptBlock} {c : Frame.Run.Call} :
-    c ∈ KeptHistory.calls blocks ↔ ∃ block ∈ blocks, ∃ root ∈ block.run.roots, c ∈ root.run.calls := by
-  simp [KeptHistory.calls, KeptBlock.calls, BlockRun.calls, Root.calls]
+theorem IsHistory.mem_calls {blocks : List KeptBlock} {c : Frame.Run.Call} :
+    c ∈ IsHistory.calls blocks ↔ ∃ block ∈ blocks, ∃ root ∈ block.run.roots, c ∈ root.run.calls := by
+  simp [IsHistory.calls, KeptBlock.calls, Block.BodyRecord.calls, Root.calls]
 
 end Jaune

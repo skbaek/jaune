@@ -20,9 +20,9 @@ open Jaune
 namespace MessageExecution
 
 /-- A frame entered into the interpreter settles the total execution selected by that entry. -/
-theorem runTop_eq_settle_exec_of_enter (f : Frame) (r : Frame.Running)
+theorem runTop_eq_settle_run_of_enter (f : Frame) (r : Frame.Running)
     (henter : enterWith f f.checkpoint = .run r) :
-    Frame.runTop f = exec r >>= settle f := by
+    Frame.runTop f = Frame.run r >>= settle f := by
   rw [Frame.runTop_eq, henter]
 
 /-- After a successful transfer, a frame whose code address is not a precompile under its

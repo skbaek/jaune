@@ -192,8 +192,8 @@ private theorem creditBeneficiary_memoryPotential (rules : ForkRules) (a : Addre
 
 private theorem selfdestruct_memory (ctx : CallContext) (s : Frame.State)
     (hn : ctx.block.rules.stateGas = none) :
-    exitMemory (Machine.memoryPotential s.machine) (HaltOp.run ctx s .selfdestruct) := by
-  simp only [HaltOp.run, hn]
+    exitMemory (Machine.memoryPotential s.machine) (HaltOp.step ctx s .selfdestruct) := by
+  simp only [HaltOp.step, hn]
   apply catchHalt_memory
   refine Walk.bind (Frame.State.popToAddress_memoryPotential (Nat.le_refl _)) ?_
   intro ⟨donee, s₁⟩ h₁
@@ -213,17 +213,17 @@ private theorem selfdestruct_memory (ctx : CallContext) (s : Frame.State)
         split <;> exact ⟨le_of_eq_of_le (creditBeneficiary_memoryPotential _ _ _ _) h₂, zeroOutputCost _⟩
       · exact ⟨le_of_eq_of_le (creditBeneficiary_memoryPotential _ _ _ _) h₂, zeroOutputCost _⟩
 
-theorem HaltOp.run_memory_accounting_output (ctx : CallContext) (s : Frame.State) (op : Jaune.HaltOp)
-    (hn : ctx.block.rules.stateGas = none) {e : Frame.Exit} (h : HaltOp.run ctx s op = .ok e) :
+theorem HaltOp.step_memory_accounting_output (ctx : CallContext) (s : Frame.State) (op : Jaune.HaltOp)
+    (hn : ctx.block.rules.stateGas = none) {e : Frame.Exit} (h : HaltOp.step ctx s op = .ok e) :
     Frame.Exit.MemoryAccounted (Machine.memoryPotential s.machine) e := by
-  suffices hp : exitMemory (Machine.memoryPotential s.machine) (HaltOp.run ctx s op) by
+  suffices hp : exitMemory (Machine.memoryPotential s.machine) (HaltOp.step ctx s op) by
     rw [h] at hp
     exact hp
   cases op with
   | stop => exact ⟨Nat.le_refl _, zeroOutputCost _⟩
   | selfdestruct => exact selfdestruct_memory ctx s hn
   | return_ | revert =>
-    unfold HaltOp.run
+    unfold HaltOp.step
     apply catchHalt_memory
     refine Walk.bind (Frame.State.popToNat_memoryPotential (Nat.le_refl _)) ?_
     intro ⟨start, s₁⟩ h₁
@@ -235,11 +235,11 @@ theorem HaltOp.run_memory_accounting_output (ctx : CallContext) (s : Frame.State
 
 
 /-- Jumps can only spend execution gas. Any halt along the way stays within the same potential. -/
-theorem JumpOp.runCore_memoryPotential (pc : Nat) (ctx : CallContext) (s : Frame.State) (op : Jaune.JumpOp) :
+theorem JumpOp.stepCore_memoryPotential (pc : Nat) (ctx : CallContext) (s : Frame.State) (op : Jaune.JumpOp) :
     Walk (fun t => Machine.memoryPotential t.machine ≤ Machine.memoryPotential s.machine)
       (fun p => Machine.memoryPotential p.2.machine ≤ Machine.memoryPotential s.machine)
-      (JumpOp.runCore pc ctx s op) := by
-  cases op <;> simp only [JumpOp.runCore]
+      (JumpOp.stepCore pc ctx s op) := by
+  cases op <;> simp only [JumpOp.stepCore]
   case jumpdest =>
     refine Walk.bind (Frame.State.chargeGas_memoryPotential _ (Nat.le_refl _)) ?_
     intro _ h; exact h

@@ -331,7 +331,7 @@ private theorem stepCached_fst (r : Frame.Running) (cache : Option CalldataCache
 /-- Cache-threaded driver. Its semantic component is proved below to be exactly
 `Checked.execFueled`; the extra component only retains a shareable physical representative of an
 exact calldata slice, threaded through a child's run into its caller's continuation. -/
-private def execFueledCachedCore :
+private def Frame.runFueledCachedCore :
     Frame.Running → Nat → Option CalldataCache → Fueled Fault Frame.Exit × Option CalldataCache
   | _, 0, cache => (Fueled.exhausted, cache)
   | r, fuel + 1, cache =>
@@ -339,13 +339,13 @@ private def execFueledCachedCore :
     match step with
     | .error fault => (Fueled.ofExcept (.error fault), cache)
     | .ok (.exit e) => (Fueled.ofExcept (.ok e), cache)
-    | .ok (.next pc s) => execFueledCachedCore ⟨pc, r.context, s⟩ fuel cache
+    | .ok (.next pc s) => Frame.runFueledCachedCore ⟨pc, r.context, s⟩ fuel cache
     | .ok (.spawn child pending pc) =>
       let ⟨settled, cache⟩ : Option (Except Fault Frame.Result) × Option CalldataCache :=
         match enter child with
         | .done result => (some result, cache)
         | .run childRunning =>
-          let ⟨childResult, cache⟩ := execFueledCachedCore childRunning fuel cache
+          let ⟨childResult, cache⟩ := Frame.runFueledCachedCore childRunning fuel cache
           ((childResult.run).map (· >>= settle child), cache)
       match settled with
       | none => (Fueled.exhausted, cache)
@@ -354,10 +354,10 @@ private def execFueledCachedCore :
         match resume r.context.block.rules pending child.checkpoint result with
         | .error fault => (Fueled.ofExcept (.error fault), cache)
         | .ok (.error (reason, s)) => (Fueled.ofExcept (.ok (.halted reason s)), cache)
-        | .ok (.ok s) => execFueledCachedCore ⟨pc, r.context, s⟩ fuel cache
+        | .ok (.ok s) => Frame.runFueledCachedCore ⟨pc, r.context, s⟩ fuel cache
 
-private theorem execFueledCachedCore_fst :
-    ∀ fuel r cache, (execFueledCachedCore r fuel cache).1 = execFueled r fuel := by
+private theorem Frame.runFueledCachedCore_fst :
+    ∀ fuel r cache, (Frame.runFueledCachedCore r fuel cache).1 = Frame.runFueled r fuel := by
   intro fuel
   induction fuel with
   | zero => intro r cache; rfl
@@ -365,7 +365,7 @@ private theorem execFueledCachedCore_fst :
     intro r cache
     rcases hstep : stepCached r cache with ⟨st, cache'⟩
     have hs : st = step r := by simpa [hstep] using stepCached_fst r cache
-    simp only [execFueledCachedCore, hstep, execFueled, ← hs]
+    simp only [Frame.runFueledCachedCore, hstep, Frame.runFueled, ← hs]
     rcases st with fault | (e | ⟨pc, s⟩ | ⟨child, pending, pc⟩)
     · rfl
     · rfl
@@ -384,12 +384,12 @@ private theorem execFueledCachedCore_fst :
           · exact ih _ cache'
       | run childRunning =>
         dsimp only
-        rcases hchild : execFueledCachedCore childRunning fuel cache' with ⟨childResult, cache''⟩
-        have hc : childResult = execFueled childRunning fuel := by
+        rcases hchild : Frame.runFueledCachedCore childRunning fuel cache' with ⟨childResult, cache''⟩
+        have hc : childResult = Frame.runFueled childRunning fuel := by
           simpa [hchild] using ih childRunning cache'
         subst hc
         dsimp only
-        cases (execFueled childRunning fuel).run with
+        cases (Frame.runFueled childRunning fuel).run with
         | none => rfl
         | some raw =>
           simp only [Option.map]
@@ -403,15 +403,15 @@ private theorem execFueledCachedCore_fst :
             · exact ih _ cache''
 
 /-- The cached driver. -/
-def execFueledCached (r : Frame.Running) (fuel : Nat) : Fueled Fault Frame.Exit :=
-  (execFueledCachedCore r fuel none).1
+def Frame.runFueledCached (r : Frame.Running) (fuel : Nat) : Fueled Fault Frame.Exit :=
+  (Frame.runFueledCachedCore r fuel none).1
 
 /-- The driver is its cached twin, and the compiled-code substitution: code compiled with this
 in scope runs `execFueledCached` wherever it calls `execFueled`. -/
-@[csimp] private theorem execFueled_eq_cached :
-    execFueled = execFueledCached := by
+@[csimp] private theorem Frame.runFueled_eq_cached :
+    Frame.runFueled = Frame.runFueledCached := by
   funext r fuel
   symm
-  exact execFueledCachedCore_fst fuel r none
+  exact Frame.runFueledCachedCore_fst fuel r none
 
 end Jaune

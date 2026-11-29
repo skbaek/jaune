@@ -149,7 +149,7 @@ def run (family : Family) (depth inputSize : Nat) :
   match enterWith frame frame.checkpoint with
   | .done _ => .error .frameSettlement
   | .run r =>
-    match exec r with
+    match Frame.run r with
     | .ok (.halted ..) | .ok (.reverted ..) => .error .settledHalt
     | .error _ => .error .frameSettlement
     | .ok (.finished _ s) =>

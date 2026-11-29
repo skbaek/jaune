@@ -64,9 +64,9 @@ structure Block.Run (cfg : ChainConfig) where
   parent : BlockChain
   block : Block
   post : BlockChain
-  body : BlockRun
+  body : Block.BodyRecord
   ran : BlockChain.runBlock cfg parent block = .ok post
-  body_eq : BlockRun.run (BlockChain.selectedFork ran) parent block = .ok body
+  body_eq : Block.runBodyRecorded (BlockChain.selectedFork ran) parent block = .ok body
 
 /-- The fork the schedule selected for the run's block. -/
 def Block.Run.fork {cfg : ChainConfig} (r : Block.Run cfg) : Fork :=

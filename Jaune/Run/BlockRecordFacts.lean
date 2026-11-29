@@ -42,18 +42,18 @@ theorem forkAt_eq (r : Block.Run cfg) :
     cfg.forkAt r.block.header.number r.block.header.timestamp = .ok r.fork :=
   BlockChain.forkAt_selectedFork r.ran
 
-theorem run_eq (r : Block.Run cfg) : BlockRun.run r.fork r.parent r.block = .ok r.body :=
+theorem run_eq (r : Block.Run cfg) : Block.runBodyRecorded r.fork r.parent r.block = .ok r.body :=
   r.body_eq
 
 /-- The body run records the record's fork, parent and block. -/
 theorem body_eq_fields (r : Block.Run cfg) :
     r.body.fork = r.fork ∧ r.body.parent = r.parent ∧ r.body.block = r.block :=
-  BlockRun.run_eq r.run_eq
+  Block.runBodyRecorded_eq r.run_eq
 
 /-- The body run's final prefix carries the post-state. -/
 theorem post_state (r : Block.Run cfg) : r.body.final.state = r.post.state := by
   obtain ⟨_, fork, hf, hs⟩ := BlockChain.runBlock_eq_ok_iff.mp r.ran
-  obtain ⟨run, hrun, hfinal⟩ := exists_blockRun (stateTransitionScheduledTyped_eq_ok_iff.mp hs)
+  obtain ⟨run, hrun, hfinal⟩ := Block.exists_runBodyRecorded (stateTransitionScheduledTyped_eq_ok_iff.mp hs)
   have hb := r.body_eq
   rw [BlockChain.selectedFork_eq r.ran hf] at hb
   rw [Except.ok.inj (hb.symm.trans hrun)]
@@ -67,7 +67,7 @@ theorem gasLimit_lt (r : Block.Run cfg) : r.block.header.gasLimit < 2 ^ 63 :=
   r.toKeptStep.gasLimit_lt
 
 /-- The record's block is strictly later than its parent's tip. -/
-theorem timestamp_lt (r : Block.Run cfg) {tip : Block} (htip : r.parent.blocks.getLast? = some tip) :
+theorem timestamp_lt (r : Block.Run cfg) {tip : Block} (htip : r.parent.window.getLast? = some tip) :
     tip.header.timestamp < r.block.header.timestamp :=
   BlockChain.runBlock_timestamp_lt htip r.ran
 
@@ -76,9 +76,9 @@ theorem timestamp_lt (r : Block.Run cfg) {tip : Block} (htip : r.parent.blocks.g
 /-- A successful block run has a body run under the fork the schedule selected. -/
 theorem exists_body {parent post : BlockChain} {block : Block}
     (h : BlockChain.runBlock cfg parent block = .ok post) :
-    ∃ body, BlockRun.run (BlockChain.selectedFork h) parent block = .ok body := by
+    ∃ body, Block.runBodyRecorded (BlockChain.selectedFork h) parent block = .ok body := by
   obtain ⟨_, fork, hf, hs⟩ := BlockChain.runBlock_eq_ok_iff.mp h
-  obtain ⟨run, hrun, _⟩ := exists_blockRun (stateTransitionScheduledTyped_eq_ok_iff.mp hs)
+  obtain ⟨run, hrun, _⟩ := Block.exists_runBodyRecorded (stateTransitionScheduledTyped_eq_ok_iff.mp hs)
   exact ⟨run, by rw [BlockChain.selectedFork_eq h hf]; exact hrun⟩
 
 /-- A3, block level, both directions: a record of a block the chain ran from `parent`
@@ -173,29 +173,29 @@ theorem exists_iff_kept {fork : Fork} {parent post : BlockChain} {block : Block}
 
 /-- Every top-level frame a record's body enters is a run of `exec` from its recorded
 entry state, and that state is entered; the record is the only premise. -/
-theorem roots_exec (r : Block.Run cfg) :
-    ∀ root ∈ r.body.roots, exec root.running = root.outcome ∧ root.running.Entered :=
-  fun root hr => ⟨(Frame.Run.exec_iff _ _).mp ⟨root.run⟩,
-    BlockRun.roots_entered r.run_eq r.gasLimit_lt root hr⟩
+theorem roots_run_entered (r : Block.Run cfg) :
+    ∀ root ∈ r.body.roots, Frame.run root.running = root.outcome ∧ root.running.Entered :=
+  fun root hr => ⟨(Frame.run_iff _ _).mp ⟨root.run⟩,
+    Block.BodyRecord.roots_entered r.run_eq r.gasLimit_lt root hr⟩
 
 /-- Every frame inside a top-level frame of a record's body is a run of `exec` from its
 recorded entry state, and that state is entered. -/
-theorem frames_exec (r : Block.Run cfg) {root : Root} (hr : root ∈ r.body.roots) :
-    ∀ n ∈ root.run.frames, exec n.start = n.exit ∧ n.start.Entered :=
-  fun n hn => ⟨(Frame.Run.exec_iff _ _).mp ⟨n.run⟩,
-    Frame.Run.frames_entered root.run (r.roots_exec root hr).2 hn⟩
+theorem frames_run_entered (r : Block.Run cfg) {root : Root} (hr : root ∈ r.body.roots) :
+    ∀ n ∈ root.run.frames, Frame.run n.start = n.exit ∧ n.start.Entered :=
+  fun n hn => ⟨(Frame.run_iff _ _).mp ⟨n.run⟩,
+    Frame.Run.frames_entered root.run (r.roots_run_entered root hr).2 hn⟩
 
 /-- Every kept frame of a record's body is a run of `exec` from its recorded start. -/
-theorem kept_exec (r : Block.Run cfg) : ∀ k ∈ r.body.frames, exec k.node.start = k.node.exit :=
-  fun k _ => (Frame.Run.exec_iff _ _).mp ⟨k.node.run⟩
+theorem kept_run_eq (r : Block.Run cfg) : ∀ k ∈ r.body.frames, Frame.run k.node.start = k.node.exit :=
+  fun k _ => (Frame.run_iff _ _).mp ⟨k.node.run⟩
 
 end Block.Run
 
 /-! ## Kept histories over records -/
 
 /-- Every kept history's blocks come from records. -/
-theorem KeptHistory.exists_runs {cfg : ChainConfig} {start now : BlockChain}
-    {blocks : List KeptBlock} (h : KeptHistory cfg start blocks now) :
+theorem IsHistory.exists_runs {cfg : ChainConfig} {start now : BlockChain}
+    {blocks : List KeptBlock} (h : IsHistory cfg start blocks now) :
     ∃ runs : List (Block.Run cfg), runs.map Block.Run.toKept = blocks := by
   induction h with
   | refl => exact ⟨[], rfl⟩
@@ -204,14 +204,14 @@ theorem KeptHistory.exists_runs {cfg : ChainConfig} {start now : BlockChain}
     exact ⟨runs ++ [Block.Run.ofKept last checked], by simp [hruns]⟩
 
 /-- A kept history extends by a record whose parent is its head. -/
-theorem KeptHistory.step_run {cfg : ChainConfig} {start : BlockChain}
-    {blocks : List KeptBlock} {r : Block.Run cfg} (h : KeptHistory cfg start blocks r.parent) :
-    KeptHistory cfg start (blocks ++ [r.toKept]) r.post :=
+theorem IsHistory.step_run {cfg : ChainConfig} {start : BlockChain}
+    {blocks : List KeptBlock} {r : Block.Run cfg} (h : IsHistory cfg start blocks r.parent) :
+    IsHistory cfg start (blocks ++ [r.toKept]) r.post :=
   .step h r.toKeptStep
 
 /-- A kept history is a successful fold of the block function over its blocks. -/
-theorem KeptHistory.runBlocks_eq {cfg : ChainConfig} {start now : BlockChain}
-    {blocks : List KeptBlock} (h : KeptHistory cfg start blocks now) :
+theorem IsHistory.runBlocks_eq {cfg : ChainConfig} {start now : BlockChain}
+    {blocks : List KeptBlock} (h : IsHistory cfg start blocks now) :
     BlockChain.runBlocks cfg start (blocks.map KeptBlock.block) = .ok now := by
   induction h with
   | refl => rfl
@@ -223,13 +223,13 @@ theorem KeptHistory.runBlocks_eq {cfg : ChainConfig} {start now : BlockChain}
 function's fold succeeds on them: the form `IsHistory`'s index swap is stated against. -/
 theorem keptHistory_runs_iff {cfg : ChainConfig} {start now : BlockChain} {blocks : List Block} :
     (∃ runs : List (Block.Run cfg), runs.map Block.Run.block = blocks ∧
-        KeptHistory cfg start (runs.map Block.Run.toKept) now) ↔
+        IsHistory cfg start (runs.map Block.Run.toKept) now) ↔
       BlockChain.runBlocks cfg start blocks = .ok now := by
   constructor
   · rintro ⟨runs, rfl, h⟩
     simpa [List.map_map, Function.comp_def] using h.runBlocks_eq
   · intro accepted
-    obtain ⟨suffix, hs, h⟩ := KeptHistory.of_fold (advance := BlockChain.runBlock cfg)
+    obtain ⟨suffix, hs, h⟩ := IsHistory.of_fold (advance := BlockChain.runBlock cfg)
       (fun hn => ⟨_, keptStep_iff_runBlock.mpr ⟨BlockChain.forkAt_selectedFork hn, hn⟩⟩)
       .refl blocks accepted
     rw [List.nil_append] at h

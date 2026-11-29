@@ -38,8 +38,8 @@ KECCAK256 row computes the whole reference bind chain (both pops, word and exten
 charge, the memory read with its extension, the digest and the push), with no fork, stack, gas,
 well-formedness or success premise. The checked counterpart of the original-run
 `Jaune.PlainOp.runCore_keccak256_eq_reference`; kept out of the simp set. -/
-theorem PlainOp.runCore_keccak256_eq_reference (pc : Nat) (ctx : CallContext) (s : Frame.State) :
-    PlainOp.runCore pc ctx s .keccak256 = s.liftMachine (fun m => do
+theorem PlainOp.stepCore_keccak256_eq_reference (pc : Nat) (ctx : CallContext) (s : Frame.State) :
+    PlainOp.stepCore pc ctx s .keccak256 = s.liftMachine (fun m => do
       let ⟨memoryStartIndex, m⟩ ← m.popToNat
       let ⟨size, m⟩ ← m.popToNat
       let words := ceilDiv size 32

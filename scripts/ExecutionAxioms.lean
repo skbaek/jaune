@@ -54,7 +54,7 @@ ordinary build fails on any mismatch.
 #expect_axioms Jaune.Frame.Run.callDone [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Frame.Run.callRanEnd [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Frame.Run.callRan [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.Frame.Run.exec_iff [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Frame.run_iff [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Frame.Run.strongRec [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Frame.Run.Node.strongRec [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Frame.Run.Node.parentNext_unique [Classical.choice, Quot.sound, propext]

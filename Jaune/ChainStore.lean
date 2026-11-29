@@ -47,7 +47,7 @@ open Jaune
 is (or would be) stored. `none` only for a chain with no blocks at all, which
 a checked snapshot can never be. -/
 def BlockChain.tipHash? (chain : BlockChain) : Option Hash32 :=
-  chain.blocks.getLast?.map fun b => (Header.toRlpItem b.header).toBytes.keccak
+  chain.window.getLast?.map fun b => (Header.toRlpItem b.header).toBytes.keccak
 
 /-- Invariant 1, now structural: a checked snapshot's derived key is the
 keccak of the tip header it is proved to end with. -/
@@ -183,7 +183,7 @@ private def syntheticBlockHash (b : Block) : Hash32 :=
   (Header.toRlpItem b.header).toBytes.keccak
 
 private def chainOf (blocks : List Block) : BlockChain :=
-  { blocks := blocks, state := .empty, chainId := 1 }
+  { window := blocks, state := .empty, chainId := 1 }
 
 /-- The checked snapshot of a synthetic chain. Every one of these passes the
 real checker: consecutive numbering, hash-linked headers, wire-representable
@@ -195,7 +195,7 @@ private def checkedOf (blocks : List Block) : Option CheckedBlockChain :=
 /-- The tag trail of a snapshot: enough to tell every synthetic snapshot from
 every other one in a decidable `#guard`. -/
 private def tagsOf (chain : BlockChain) : List Bytes :=
-  chain.blocks.map (fun b => b.header.extraData)
+  chain.window.map (fun b => b.header.extraData)
 
 private def genesisBlock : Block := syntheticBlock 0 0 [0x60]
 private def genesisHash : Hash32 := syntheticBlockHash genesisBlock

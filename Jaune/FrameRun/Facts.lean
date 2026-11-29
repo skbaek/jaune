@@ -16,7 +16,7 @@ same-frame continuation is reflexive, transitive and well-founded.
 namespace Jaune.Frame.Run
 
 /-- Restates `Checked.Exec.nonempty`. -/
-theorem nonempty (r : Frame.Running) : Nonempty (Frame.Run r (.exit (exec r))) := ⟨canonical r⟩
+theorem nonempty (r : Frame.Running) : Nonempty (Frame.Run r (.exit (Frame.run r))) := ⟨canonical r⟩
 
 /-- Restates `Checked.Exec.retainedNodes_eq_nil_of_failed`. -/
 theorem retainedNodes_eq_nil_of_failed {r out} (t : Frame.Run r (.exit out))
@@ -75,7 +75,7 @@ structure Root where
   run : Frame.Run running (.exit outcome)
 
 def Root.ofEntry (frame : Frame) (running : Frame.Running) : Root :=
-  ⟨frame, running, exec running, Frame.Run.canonical running⟩
+  ⟨frame, running, Frame.run running, Frame.Run.canonical running⟩
 
 def Root.settled (root : Root) : Except Fault Frame.Result :=
   root.outcome >>= settle root.frame
@@ -94,17 +94,17 @@ theorem Root.frames_of_success {root : Root}
   simp [Root.frames, success]
 
 /-- A refusal or a completion at entry, such as a precompile, contributes no code root. -/
-def TopLevel.Run.enteredRoot : TopLevel.Run → Option Root
+def TopLevel.Result.enteredRoot : TopLevel.Result → Option Root
   | .refused _ => none
   | .frame f _ top => top.root.map (Root.ofEntry f)
 
-def TopLevel.Run.frames (run : TopLevel.Run) : List Frame.Run.Kept :=
+def TopLevel.Result.frames (run : TopLevel.Result) : List Frame.Run.Kept :=
   run.enteredRoot.toList.flatMap Root.frames
 
-theorem Frame.runTopWithRoot_settled {frame : Frame} {top : Frame.TopRun} {running : Frame.Running}
+theorem Frame.runTopWithRoot_settled {frame : Frame} {top : Frame.TopResult} {running : Frame.Running}
     (accepted : frame.runTopWithRoot = .ok top) (entry : top.root = some running) :
     (Root.ofEntry frame running).settled = .ok top.result := by
-  have result := congrArg (Except.map Frame.TopRun.result) accepted
+  have result := congrArg (Except.map Frame.TopResult.result) accepted
   change frame.runTop = .ok top.result at result
   rw [Frame.runTop_eq] at result
   have recorded := (Frame.runTopWithRoot_root accepted).symm.trans entry
@@ -116,7 +116,7 @@ theorem Frame.runTopWithRoot_settled {frame : Frame} {top : Frame.TopRun} {runni
     exact result
 
 /-- An entered root settles to the result held by the successful message that supplied it. -/
-theorem TopLevel.run_root_settled {input : TopLevel.Input} {run : TopLevel.Run} {root : Root}
+theorem TopLevel.run_root_settled {input : TopLevel.Input} {run : TopLevel.Result} {root : Root}
     (accepted : TopLevel.run input = .ok run) (entry : run.enteredRoot = some root) :
     ∃ top refund, run = .frame root.frame refund top ∧ root.settled = .ok top.result := by
   unfold TopLevel.run at accepted
@@ -131,14 +131,14 @@ theorem TopLevel.run_root_settled {input : TopLevel.Input} {run : TopLevel.Run} 
       simp only [TopLevel.Preparation.run, acceptedFrame, Except.map, Except.ok.injEq] at accepted
       subst run
       cases recorded : top.root with
-      | none => simp [TopLevel.Run.enteredRoot, recorded] at entry
+      | none => simp [TopLevel.Result.enteredRoot, recorded] at entry
       | some running =>
-        simp only [TopLevel.Run.enteredRoot, recorded, Option.map_some, Option.some.injEq] at entry
+        simp only [TopLevel.Result.enteredRoot, recorded, Option.map_some, Option.some.injEq] at entry
         subst root
         exact ⟨top, refund, rfl, Frame.runTopWithRoot_settled acceptedFrame recorded⟩
 
 /-- The roots of a successful message come from that run's sole possible code entry. -/
-def MessageRoots (input : TopLevel.Input) (run : TopLevel.Run) (roots : List Root) : Prop :=
+def MessageRoots (input : TopLevel.Input) (run : TopLevel.Result) (roots : List Root) : Prop :=
   TopLevel.run input = .ok run ∧ roots = run.enteredRoot.toList
 
 theorem exists_messageRoots {input run} (accepted : TopLevel.run input = .ok run) :
@@ -149,7 +149,7 @@ theorem MessageRoots.atMostOne {input run roots} (h : MessageRoots input run roo
   obtain ⟨_, rfl⟩ := h
   cases run.enteredRoot <;> simp
 
-def TransactionRun.frames (transaction : TransactionRun) : List Frame.Run.Kept :=
+def Transaction.Result.frames (transaction : Transaction.Result) : List Frame.Run.Kept :=
   transaction.message.frames
 
 /-- The transaction's sender, final observations and roots come from the same run. -/
@@ -165,7 +165,7 @@ theorem Transaction.run_messageRoots {block start input tx index run output}
   obtain ⟨_, _, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨prepared, _, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨message, executed, settled⟩ := Except.bind_eq_ok accepted
-  unfold Transaction.settleRun at settled
+  unfold Transaction.settle at settled
   obtain ⟨_, _, settled⟩ := Except.bind_eq_ok settled
   cases settled
   exact ⟨Except.mapError_eq_ok_iff.mp executed, rfl⟩
@@ -182,21 +182,21 @@ theorem exists_transactionRoots {block start input tx index state output}
     obtain ⟨rfl, rfl⟩ := accepted
     exact ⟨run.sender, _, run, executed, rfl, rfl, Transaction.run_messageRoots executed⟩
 
-def BodyOperationRun.enteredRoot : BodyOperationRun → Option Root
+def Body.OperationResult.enteredRoot : Body.OperationResult → Option Root
   | .systemCall _ _ run | .requestCall _ _ _ run => run.message.enteredRoot
   | .transaction run => run.message.enteredRoot
   | .withdrawals .. | .depositRequests .. | .rewards .. | .buildAccessList .. | .checkAccessListLimit => none
 
-def BlockRun.roots (run : BlockRun) : List Root := run.operationRuns.filterMap BodyOperationRun.enteredRoot
+def Block.BodyRecord.roots (run : Block.BodyRecord) : List Root := run.operationResults.filterMap Body.OperationResult.enteredRoot
 
-def BlockRun.frames (run : BlockRun) : List Frame.Run.Kept := run.roots.flatMap Root.frames
+def Block.BodyRecord.frames (run : Block.BodyRecord) : List Frame.Run.Kept := run.roots.flatMap Root.frames
 
 /-- The sender refund and coinbase fee are credited before self-destruct settlement. The
 touched-account sweep runs on the resulting world. -/
-theorem Transaction.settleRun_state (admitted : Transaction.Admitted) (prepared : Transaction.Prepared)
-    (tx : Jaune.Transaction) (index : Nat) (message : TopLevel.Run)
-    {record : TransactionRun} {output : BlockOutput}
-    (accepted : settleRun admitted prepared tx index message = .ok (record, output)) :
+theorem Transaction.settle_state (admitted : Transaction.Admitted) (prepared : Transaction.Prepared)
+    (tx : Jaune.Transaction) (index : Nat) (message : TopLevel.Result)
+    {record : Transaction.Result} {output : BlockOutput}
+    (accepted : settle admitted prepared tx index message = .ok (record, output)) :
     let block := prepared.input.message.context.block
     let effects := message.settlement prepared.input
     let refund := record.gasSettlement.gasLeft * prepared.effectiveGasPrice
@@ -205,7 +205,7 @@ theorem Transaction.settleRun_state (admitted : Transaction.Admitted) (prepared 
       (settleSelfDestructs block.rules effects.accountsToDelete.toList
         ((effects.state.addBalance prepared.sender (Jaune.Nat.toU256 refund)).addBalance
           block.coinbase (Jaune.Nat.toU256 fee))) := by
-  unfold settleRun at accepted
+  unfold settle at accepted
   obtain ⟨_, _, accepted⟩ := Except.bind_eq_ok accepted
   cases accepted
   rfl
@@ -226,7 +226,7 @@ theorem Transaction.run_summary {block : BlockContext} {state : State} {b b' : B
       (fun (record, next) => (record, outputSummary next)) <$> run block state b' tx index := by
   simp only [outputSummary, Prod.mk.injEq] at summary
   obtain ⟨hg, hs, hc, hb, hr⟩ := summary
-  unfold run Transaction.admit Transaction.prepare Transaction.settleRun
+  unfold run Transaction.admit Transaction.prepare Transaction.settle
   simp only [map_bind, bind_assoc, Except.ok_bind', pure_bind]
   rw [checkTransaction_congr (b := {b with
     transactionsTrie := b.transactionsTrie.insert (Rlp.Item.bytes (Jaune.Nat.toBytes index)).toBytes tx})
@@ -240,7 +240,7 @@ theorem Transaction.run_summary {block : BlockContext} {state : State} {b b' : B
 /-- A signed transaction's block output: its gas settlement, its trie entries at its index and
 its logs, beside the rebuilt access-list builder. -/
 theorem Transaction.run_output {block : BlockContext} {state : State} {bout : BlockOutput}
-    {tx : Jaune.Transaction} {index : Nat} {run : TransactionRun} {out : BlockOutput}
+    {tx : Jaune.Transaction} {index : Nat} {run : Transaction.Result} {out : BlockOutput}
     (h : Transaction.run block state bout tx index = .ok (run, out)) :
     out = { bout.withGasSettlement run.gasSettlement run.blobGasUsed with
       transactionsTrie := bout.transactionsTrie.insert (rlpKey index) tx
@@ -266,7 +266,7 @@ theorem Transaction.run_output {block : BlockContext} {state : State} {bout : Bl
     unfold Transaction.prepare at hp
     obtain ⟨_, _, hp⟩ := Except.bind_eq_ok hp
     cases target : tx.type.to? <;> simp only [target, pure, Except.pure] at hp <;> cases hp <;> rfl
-  unfold Transaction.settleRun at hs
+  unfold Transaction.settle at hs
   obtain ⟨_, _, hs⟩ := Except.bind_eq_ok hs
   cases hs
   simp only [hpb, hab]
@@ -313,7 +313,7 @@ theorem Body.Prefix.Receipts.step_transaction {block : BlockContext} {p q : Jaun
 /-- Under rules without state gas, a signed transaction's settlement charges the block what it
 charges the sender, and no state gas. -/
 theorem Transaction.run_legacyGas {block : BlockContext} {state : State} {bout : BlockOutput}
-    {tx : Jaune.Transaction} {index : Nat} {run : TransactionRun} {out : BlockOutput}
+    {tx : Jaune.Transaction} {index : Nat} {run : Transaction.Result} {out : BlockOutput}
     (hnone : block.rules.stateGas = none)
     (h : Transaction.run block state bout tx index = .ok (run, out)) :
     run.gasSettlement.executionGasUsed = run.gasSettlement.gasUsed ∧
@@ -326,7 +326,7 @@ theorem Transaction.run_legacyGas {block : BlockContext} {state : State} {bout :
     unfold Transaction.prepare at hp
     obtain ⟨_, _, hp⟩ := Except.bind_eq_ok hp
     cases target : tx.type.to? <;> simp only [target, pure, Except.pure] at hp <;> cases hp <;> rfl
-  unfold Transaction.settleRun at hs
+  unfold Transaction.settle at hs
   obtain ⟨_, _, hs⟩ := Except.bind_eq_ok hs
   cases hs
   dsimp only
@@ -382,12 +382,12 @@ theorem Body.fold_legacyGasAccounting {block : BlockContext} (hnone : block.rule
     obtain ⟨p', hs, h⟩ := Except.bind_eq_ok h
     exact Body.fold_legacyGasAccounting hnone ops p' q (Body.step_legacyGasAccounting hnone hp hs) h
 
-theorem Body.importer_legacyGasAccounting {block : BlockContext} {state : State}
+theorem Block.runBody_legacyGasAccounting {block : BlockContext} {state : State}
     (hnone : block.rules.stateGas = none)
     {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal}
-    {q : Jaune.Body.Prefix} (h : Body.importer block state txs ommers wds = .ok q) :
+    {q : Jaune.Body.Prefix} (h : Block.runBody block state txs ommers wds = .ok q) :
     q.toBlockOutput.LegacyGasAccounting := by
-  unfold Body.importer at h
+  unfold Block.runBody at h
   obtain ⟨_, _, h⟩ := Except.bind_eq_ok h
   exact Body.fold_legacyGasAccounting hnone _ (Jaune.Body.Prefix.init state) _
     BlockOutput.init_legacyGasAccounting h
@@ -399,20 +399,20 @@ theorem applyBody_legacyGasAccounting {block : BlockContext} {state : State}
     {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal} {p}
     (hp : applyBody block state txs ommers wds = .ok p) : p.2.LegacyGasAccounting := by
   unfold applyBody at hp
-  cases h : Body.importer block state txs ommers wds with
+  cases h : Block.runBody block state txs ommers wds with
   | error e => simp [h, Functor.map, Except.map] at hp
   | ok q =>
     simp only [h, Functor.map, Except.map, Except.ok.injEq] at hp
     subst hp
-    exact Body.importer_legacyGasAccounting hnone h
+    exact Block.runBody_legacyGasAccounting hnone h
 
 /-- Every operation except the access-list build and its limit check reads only the summary
 for its operation record and the next summary. -/
-theorem Body.stepRun_summary (block : BlockContext) {p p' : Jaune.Body.Prefix} {op : BodyOperation}
+theorem Body.stepRecorded_summary (block : BlockContext) {p p' : Jaune.Body.Prefix} {op : BodyOperation}
     (noBuild : op ≠ .buildAccessList) (noLimit : op ≠ .checkAccessListLimit)
     (summary : p.summary = p'.summary) :
-    (stepRun block p op).map (fun (record, next) => (record, next.summary)) =
-      (stepRun block p' op).map (fun (record, next) => (record, next.summary)) := by
+    (stepRecorded block p op).map (fun (record, next) => (record, next.summary)) =
+      (stepRecorded block p' op).map (fun (record, next) => (record, next.summary)) := by
   have out : outputSummary p.toBlockOutput = outputSummary p'.toBlockOutput := congrArg Prod.snd summary
   have state : p.state = p'.state := congrArg Prod.fst summary
   simp only [Jaune.Body.Prefix.summary, outputSummary, Jaune.Body.Prefix.toBlockOutput, Prod.mk.injEq] at summary
@@ -422,61 +422,61 @@ theorem Body.stepRun_summary (block : BlockContext) {p p' : Jaune.Body.Prefix} {
   | checkAccessListLimit => exact absurd rfl noLimit
   | transaction tx index =>
     have same := Transaction.run_summary (block := block) (state := p'.state) tx index out
-    simp only [stepRun, stepWith, state]
+    simp only [stepRecorded, stepWith, state]
     revert same
     cases Transaction.run block p'.state p.toBlockOutput tx index <;>
       cases Transaction.run block p'.state p'.toBlockOutput tx index <;>
       intro same <;>
       simp_all [Except.map, bind, Except.bind, pure, Except.pure, Jaune.Body.Prefix.summary]
   | systemCall address data index =>
-    simp only [stepRun, stepWith, state]
+    simp only [stepRecorded, stepWith, state]
     cases data with
     | error => rfl
     | ok bytes =>
       simp only [bind, Except.bind]
-      cases processSystemRun block p'.state address (p'.state.getCode address) bytes with
+      cases SystemCall.run block p'.state address (p'.state.getCode address) bytes with
       | error => rfl
       | ok run =>
         simp only [Except.mapError, Except.map, pure, Except.pure, Jaune.Body.Prefix.summary, outputSummary,
           Jaune.Body.Prefix.toBlockOutput, hg, hs, hc, hb, hr]
   | withdrawals ws index =>
-    simp only [stepRun, stepWith, state, Except.map, pure, Except.pure, Jaune.Body.Prefix.summary,
+    simp only [stepRecorded, stepWith, state, Except.map, pure, Except.pure, Jaune.Body.Prefix.summary,
       outputSummary, Jaune.Body.Prefix.toBlockOutput, hg, hs, hc, hb, hr]
   | depositRequests =>
     have deposits : parseDepositRequests p.toBlockOutput = parseDepositRequests p'.toBlockOutput :=
       parseDepositRequests_congr hr
-    simp only [stepRun, stepWith, deposits]
+    simp only [stepRecorded, stepWith, deposits]
     cases parseDepositRequests p'.toBlockOutput with
     | error => rfl
     | ok bytes =>
       simp only [bind, Except.bind, Except.map, pure, Except.pure, Jaune.Body.Prefix.summary,
         outputSummary, Jaune.Body.Prefix.toBlockOutput, state, hg, hs, hc, hb, hr]
   | requestCall kind address index =>
-    simp only [stepRun, stepWith, state]
-    cases processCheckedSystemRun block p'.state address [] with
+    simp only [stepRecorded, stepWith, state]
+    cases SystemCall.runChecked block p'.state address [] with
     | error => rfl
     | ok run =>
       simp only [bind, Except.bind, Except.map, pure, Except.pure, Jaune.Body.Prefix.summary,
         outputSummary, Jaune.Body.Prefix.toBlockOutput, hg, hs, hc, hb, hr]
   | rewards coinbase minerReward credits =>
-    simp only [stepRun, stepWith, state, Except.map, pure, Except.pure, Jaune.Body.Prefix.summary,
+    simp only [stepRecorded, stepWith, state, Except.map, pure, Except.pure, Jaune.Body.Prefix.summary,
       outputSummary, Jaune.Body.Prefix.toBlockOutput, hg, hs, hc, hb, hr]
 
 /-- Starting summaries determine the recorded operations and the final summary when the
 schedule omits the two operations that read the accumulated access list. -/
-theorem Body.run_summary (block : BlockContext) (ops : List BodyOperation) (p p' : Jaune.Body.Prefix)
+theorem Body.runRecorded_summary (block : BlockContext) (ops : List BodyOperation) (p p' : Jaune.Body.Prefix)
     (schedule : ∀ op ∈ ops, op ≠ .buildAccessList ∧ op ≠ .checkAccessListLimit)
     (summary : p.summary = p'.summary) :
-    (run block p ops).map (fun (records, final) => (records, final.summary)) =
-      (run block p' ops).map (fun (records, final) => (records, final.summary)) := by
+    (runRecorded block p ops).map (fun (records, final) => (records, final.summary)) =
+      (runRecorded block p' ops).map (fun (records, final) => (records, final.summary)) := by
   induction ops generalizing p p' with
-  | nil => simp only [run, Except.map, summary]
+  | nil => simp only [runRecorded, Except.map, summary]
   | cons op ops ih =>
     obtain ⟨noBuild, noLimit⟩ := schedule op (List.mem_cons_self ..)
-    have same := stepRun_summary block noBuild noLimit summary
-    simp only [run]
-    generalize stepRun block p op = left at same ⊢
-    generalize stepRun block p' op = right at same ⊢
+    have same := stepRecorded_summary block noBuild noLimit summary
+    simp only [runRecorded]
+    generalize stepRecorded block p op = left at same ⊢
+    generalize stepRecorded block p' op = right at same ⊢
     rcases left with err | ⟨record, next⟩ <;> rcases right with err' | ⟨record', next'⟩ <;>
       simp only [Except.map, Except.ok.injEq, Except.error.injEq, Prod.mk.injEq] at same
     · cases same; rfl
@@ -485,8 +485,8 @@ theorem Body.run_summary (block : BlockContext) (ops : List BodyOperation) (p p'
     · obtain ⟨rfl, sameSummary⟩ := same
       have tail := ih next next' (fun op member => schedule op (List.mem_cons_of_mem _ member)) sameSummary
       simp only [bind, Except.bind]
-      generalize run block next ops = left at tail ⊢
-      generalize run block next' ops = right at tail ⊢
+      generalize runRecorded block next ops = left at tail ⊢
+      generalize runRecorded block next' ops = right at tail ⊢
       rcases left with err | ⟨records, final⟩ <;> rcases right with err' | ⟨records', final'⟩ <;>
         simp only [Except.map, Except.ok.injEq, Except.error.injEq, Prod.mk.injEq] at tail
       · cases tail; rfl
@@ -496,57 +496,57 @@ theorem Body.run_summary (block : BlockContext) (ops : List BodyOperation) (p p'
         simp only [Except.map, pure, Except.pure, finalEq]
 
 /-- The streaming fold preserves the recording run's final prefix and its first failure. -/
-theorem Body.run_prefix (block : BlockContext) (p : Jaune.Body.Prefix) (ops : List BodyOperation) :
-    (run block p ops).map Prod.snd = ops.foldlM (step block) p := by
+theorem Body.runRecorded_final (block : BlockContext) (p : Jaune.Body.Prefix) (ops : List BodyOperation) :
+    (runRecorded block p ops).map Prod.snd = ops.foldlM (step block) p := by
   induction ops generalizing p with
   | nil => rfl
   | cons op ops ih =>
-    rw [run, List.foldlM_cons, ← stepRun_prefix]
-    rcases stepRun block p op with err | ⟨record, next⟩
+    rw [runRecorded, List.foldlM_cons, ← stepRecorded_next]
+    rcases stepRecorded block p op with err | ⟨record, next⟩
     · rfl
     · change _ = ops.foldlM (step block) next
       rw [← ih next]
       simp only [bind, Except.bind]
-      cases run block next ops <;> rfl
+      cases runRecorded block next ops <;> rfl
 
 /-- Run the second part of a schedule from the prefix that the first part produced. -/
-theorem Body.run_append (block : BlockContext) (p : Jaune.Body.Prefix) (xs ys : List BodyOperation) :
-    run block p (xs ++ ys) = (do
-      let (left, mid) ← run block p xs
-      let (right, final) ← run block mid ys
+theorem Body.runRecorded_append (block : BlockContext) (p : Jaune.Body.Prefix) (xs ys : List BodyOperation) :
+    runRecorded block p (xs ++ ys) = (do
+      let (left, mid) ← runRecorded block p xs
+      let (right, final) ← runRecorded block mid ys
       pure (left ++ right, final)) := by
   induction xs generalizing p with
   | nil =>
-    simp only [List.nil_append, run, bind, Except.bind]
-    cases run block p ys <;> rfl
+    simp only [List.nil_append, runRecorded, bind, Except.bind]
+    cases runRecorded block p ys <;> rfl
   | cons op xs ih =>
-    rw [List.cons_append, run, run]
-    rcases stepRun block p op with err | ⟨record, next⟩
+    rw [List.cons_append, runRecorded, runRecorded]
+    rcases stepRecorded block p op with err | ⟨record, next⟩
     · rfl
     · simp only [bind, Except.bind]
       rw [ih next]
-      rcases run block next xs with err | ⟨records, mid⟩
+      rcases runRecorded block next xs with err | ⟨records, mid⟩
       · rfl
       · simp only [bind, Except.bind, pure, Except.pure]
-        cases run block mid ys <;> rfl
+        cases runRecorded block mid ys <;> rfl
 
 /-- A recorded phase and the prefix consumed by the following phase. -/
 structure BodyPhase where
-  records : List BodyOperationRun
+  records : List Body.OperationResult
   final : Jaune.Body.Prefix
 
 def BodyPhase.Ran (phase : BodyPhase) (block : BlockContext) (start : Jaune.Body.Prefix)
-    (ops : List BodyOperation) : Prop := Body.run block start ops = .ok (phase.records, phase.final)
+    (ops : List BodyOperation) : Prop := Body.runRecorded block start ops = .ok (phase.records, phase.final)
 
-def BodyPhase.roots (phase : BodyPhase) : List Root := phase.records.filterMap BodyOperationRun.enteredRoot
+def BodyPhase.roots (phase : BodyPhase) : List Root := phase.records.filterMap Body.OperationResult.enteredRoot
 
 def BodyPhase.frames (phase : BodyPhase) : List Frame.Run.Kept := phase.roots.flatMap Root.frames
 
-theorem Body.run_split {block start opsLeft opsRight records final}
-    (accepted : run block start (opsLeft ++ opsRight) = .ok (records, final)) :
+theorem Body.runRecorded_split {block start opsLeft opsRight records final}
+    (accepted : runRecorded block start (opsLeft ++ opsRight) = .ok (records, final)) :
     ∃ left right : BodyPhase, left.Ran block start opsLeft ∧ right.Ran block left.final opsRight ∧
       records = left.records ++ right.records ∧ final = right.final := by
-  rw [run_append] at accepted
+  rw [runRecorded_append] at accepted
   obtain ⟨⟨left, mid⟩, hleft, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨⟨right, finalRight⟩, hright, accepted⟩ := Except.bind_eq_ok accepted
   cases accepted
@@ -555,8 +555,8 @@ theorem Body.run_split {block start opsLeft opsRight records final}
 theorem BodyPhase.exists_of_fold {block start ops final}
     (accepted : ops.foldlM (Body.step block) start = .ok final) :
     ∃ phase : BodyPhase, phase.Ran block start ops ∧ phase.final = final := by
-  rw [← Body.run_prefix] at accepted
-  cases execution : Body.run block start ops with
+  rw [← Body.runRecorded_final] at accepted
+  cases execution : Body.runRecorded block start ops with
   | error => rw [execution] at accepted; cases accepted
   | ok pair =>
     rw [execution] at accepted
@@ -584,10 +584,10 @@ structure BodyRun where
   requests : BodyPhase
   finish : BodyPhase
 
-def BodyRun.records (run : BodyRun) : List BodyOperationRun :=
+def BodyRun.records (run : BodyRun) : List Body.OperationResult :=
   run.pre.records ++ run.transactions.records ++ run.withdrawals.records ++ run.requests.records ++ run.finish.records
 
-def BodyRun.roots (run : BodyRun) : List Root := run.records.filterMap BodyOperationRun.enteredRoot
+def BodyRun.roots (run : BodyRun) : List Root := run.records.filterMap Body.OperationResult.enteredRoot
 
 def BodyRun.frames (run : BodyRun) : List Frame.Run.Kept := run.roots.flatMap Root.frames
 
@@ -605,65 +605,65 @@ structure BodyRoots (block : BlockContext) (state : State) (txs : List (Bytes �
 
 theorem BodyRoots.of_run {block state txs decoded ommers wds records final}
     (decodedAll : txs.mapM (decodeTransaction block.rules) = .ok decoded)
-    (executed : Body.run block (.init state) (Body.operations block decoded ommers wds) =
+    (executed : Body.runRecorded block (.init state) (Body.operations block decoded ommers wds) =
       .ok (records, final)) : ∃ run, BodyRoots block state txs ommers wds final run ∧ run.records = records := by
   rw [Body.operations, Body.postExecutionOperations, List.append_assoc] at executed
-  obtain ⟨pre, afterPre, hp, afterPreRun, recordsEq, finalEq⟩ := Body.run_split executed
-  obtain ⟨txs, afterTxs, ht, afterTxsRun, txRecords, preFinal⟩ := Body.run_split afterPreRun
-  obtain ⟨wds, afterWds, hw, afterWdsRun, wdRecords, txFinal⟩ := Body.run_split afterTxsRun
-  obtain ⟨requests, finish, hq, hf, requestRecords, wdFinal⟩ := Body.run_split afterWdsRun
+  obtain ⟨pre, afterPre, hp, afterPreRun, recordsEq, finalEq⟩ := Body.runRecorded_split executed
+  obtain ⟨txs, afterTxs, ht, afterTxsRun, txRecords, preFinal⟩ := Body.runRecorded_split afterPreRun
+  obtain ⟨wds, afterWds, hw, afterWdsRun, wdRecords, txFinal⟩ := Body.runRecorded_split afterTxsRun
+  obtain ⟨requests, finish, hq, hf, requestRecords, wdFinal⟩ := Body.runRecorded_split afterWdsRun
   exact ⟨⟨decoded, pre, txs, wds, requests, finish⟩,
     ⟨decodedAll, hp, ht, hw, hq, hf, (finalEq.trans (preFinal.trans (txFinal.trans wdFinal))).symm⟩,
     by simp only [BodyRun.records, recordsEq, txRecords, wdRecords, requestRecords, List.append_assoc]⟩
 
 /-- The actual streaming importer is represented by the five ordered Checked phases. -/
 theorem exists_bodyRoots {block state txs ommers wds final}
-    (accepted : Body.importer block state txs ommers wds = .ok final) :
+    (accepted : Block.runBody block state txs ommers wds = .ok final) :
     ∃ run, BodyRoots block state txs ommers wds final run := by
-  unfold Body.importer at accepted
+  unfold Block.runBody at accepted
   obtain ⟨decoded, hd, folded⟩ := Except.bind_eq_ok accepted
   obtain ⟨phase, executed, last⟩ := BodyPhase.exists_of_fold folded
   obtain ⟨run, body, _⟩ := BodyRoots.of_run hd executed
   exact ⟨run, last ▸ body⟩
 
 /-- A block's recorded phases retain exactly its ordered roots and kept frames. -/
-theorem BlockRun.exists_bodyRoots {fork parent block run}
-    (executed : BlockRun.run fork parent block = .ok run) :
+theorem Block.BodyRecord.exists_bodyRoots {fork parent block run}
+    (executed : Block.runBodyRecorded fork parent block = .ok run) :
     ∃ body, BodyRoots run.context run.parent.state block.transactions block.ommers block.withdrawals
       run.final body ∧
       body.roots = run.roots ∧ body.frames = run.frames := by
-  unfold BlockRun.run at executed
+  unfold Block.runBodyRecorded at executed
   obtain ⟨decoded, hd, executed⟩ := Except.bind_eq_ok executed
   obtain ⟨⟨ops, final⟩, hr, executed⟩ := Except.bind_eq_ok executed
   cases executed
   obtain ⟨body, roots, records⟩ := BodyRoots.of_run hd hr
-  exact ⟨body, roots, congrArg (List.filterMap BodyOperationRun.enteredRoot) records,
-    congrArg (fun xs => (xs.filterMap BodyOperationRun.enteredRoot).flatMap Root.frames) records⟩
+  exact ⟨body, roots, congrArg (List.filterMap Body.OperationResult.enteredRoot) records,
+    congrArg (fun xs => (xs.filterMap Body.OperationResult.enteredRoot).flatMap Root.frames) records⟩
 
-theorem BlockRun.run_prefix (fork : Fork) (parent : BlockChain) (block : Block) :
-    (BlockRun.run fork parent block).map BlockRun.final =
-      Body.importer (initBlockContext fork parent block.header) parent.state block.transactions block.ommers
+theorem Block.runBodyRecorded_final (fork : Fork) (parent : BlockChain) (block : Block) :
+    (Block.runBodyRecorded fork parent block).map Block.BodyRecord.final =
+      Block.runBody (initBlockContext fork parent block.header) parent.state block.transactions block.ommers
         block.withdrawals := by
-  unfold BlockRun.run Body.importer
+  unfold Block.runBodyRecorded Block.runBody
   dsimp only
   cases block.transactions.mapM (decodeTransaction (initBlockContext fork parent block.header).rules) with
   | error => rfl
   | ok decoded =>
     simp only [bind, Except.bind]
-    rw [← Body.run_prefix]
-    cases Body.run (initBlockContext fork parent block.header) (.init parent.state)
+    rw [← Body.runRecorded_final]
+    cases Body.runRecorded (initBlockContext fork parent block.header) (.init parent.state)
       (Body.operations (initBlockContext fork parent block.header) decoded block.ommers block.withdrawals) <;> rfl
 
 /-- An accepted block has a Checked run whose final prefix supplied the accepted post-state. -/
-theorem exists_blockRun {ε : Type} {embed : TransitionError → ε} {fork : Fork}
+theorem Block.exists_runBodyRecorded {ε : Type} {embed : TransitionError → ε} {fork : Fork}
     {parent post : BlockChain} {block : Block} {ommers : Unit → Except ε Unit}
     (accepted : stateTransitionCoreTyped embed fork parent block ommers = .ok post) :
-    ∃ run, BlockRun.run fork parent block = .ok run ∧ run.final.state = post.state := by
+    ∃ run, Block.runBodyRecorded fork parent block = .ok run ∧ run.final.state = post.state := by
   unfold stateTransitionCoreTyped at accepted
   obtain ⟨_, _, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨_, _, accepted⟩ := Except.bind_eq_ok accepted
-  rw [← BlockRun.run_prefix] at accepted
-  cases executed : BlockRun.run fork parent block with
+  rw [← Block.runBodyRecorded_final] at accepted
+  cases executed : Block.runBodyRecorded fork parent block with
   | error => rw [executed] at accepted; cases accepted
   | ok run =>
     rw [executed] at accepted
@@ -678,8 +678,8 @@ structure KeptBlock where
   parent : BlockChain
   block : Block
   post : BlockChain
-  run : BlockRun
-  executed : BlockRun.run fork parent block = .ok run
+  run : Block.BodyRecord
+  executed : Block.runBodyRecorded fork parent block = .ok run
   finalState : run.final.state = post.state
 
 def KeptBlock.frames (block : KeptBlock) : List Frame.Run.Kept := block.run.frames
@@ -692,38 +692,38 @@ structure KeptStep (cfg : ChainConfig) (fork : Fork) (parent : BlockChain) (bloc
   accepted : stateTransitionCoreTyped (Sum.inr (α := RulesLookupError)) fork parent block
     (fun _ => checkBlockOmmersScheduledTyped cfg fork.ruleSet parent block.header block.ommers) = .ok post
 
-inductive KeptHistory (cfg : ChainConfig) (start : BlockChain) : List KeptBlock → BlockChain → Prop
-  | refl : KeptHistory cfg start [] start
+inductive IsHistory (cfg : ChainConfig) (start : BlockChain) : List KeptBlock → BlockChain → Prop
+  | refl : IsHistory cfg start [] start
   | step {blocks : List KeptBlock} {last : KeptBlock} :
-    KeptHistory cfg start blocks last.parent →
+    IsHistory cfg start blocks last.parent →
     KeptStep cfg last.fork last.parent last.block last.post →
-    KeptHistory cfg start (blocks ++ [last]) last.post
+    IsHistory cfg start (blocks ++ [last]) last.post
 
-def KeptHistory.frames (blocks : List KeptBlock) : List Frame.Run.Kept := blocks.flatMap KeptBlock.frames
+def IsHistory.frames (blocks : List KeptBlock) : List Frame.Run.Kept := blocks.flatMap KeptBlock.frames
 
-theorem KeptHistory.frames_step (blocks : List KeptBlock) (last : KeptBlock) :
-    KeptHistory.frames (blocks ++ [last]) = KeptHistory.frames blocks ++ last.frames := by
-  simp [KeptHistory.frames]
+theorem IsHistory.frames_step (blocks : List KeptBlock) (last : KeptBlock) :
+    IsHistory.frames (blocks ++ [last]) = IsHistory.frames blocks ++ last.frames := by
+  simp [IsHistory.frames]
 
 theorem KeptStep.exists_block {cfg : ChainConfig} {fork parent block post}
     (checked : KeptStep cfg fork parent block post) :
     ∃ kept : KeptBlock, kept.fork = fork ∧ kept.parent = parent ∧ kept.block = block ∧ kept.post = post := by
-  obtain ⟨run, executed, final⟩ := exists_blockRun checked.accepted
+  obtain ⟨run, executed, final⟩ := Block.exists_runBodyRecorded checked.accepted
   exact ⟨⟨fork, parent, block, post, run, executed, final⟩, rfl, rfl, rfl, rfl⟩
 
-theorem KeptHistory.exists_concat {cfg : ChainConfig} {start parent post fork block blocks}
-    (history : KeptHistory cfg start blocks parent) (checked : KeptStep cfg fork parent block post) :
-    ∃ kept, kept.block = block ∧ KeptHistory cfg start (blocks ++ [kept]) post := by
-  obtain ⟨run, executed, final⟩ := exists_blockRun checked.accepted
+theorem IsHistory.exists_concat {cfg : ChainConfig} {start parent post fork block blocks}
+    (history : IsHistory cfg start blocks parent) (checked : KeptStep cfg fork parent block post) :
+    ∃ kept, kept.block = block ∧ IsHistory cfg start (blocks ++ [kept]) post := by
+  obtain ⟨run, executed, final⟩ := Block.exists_runBodyRecorded checked.accepted
   exact ⟨⟨fork, parent, block, post, run, executed, final⟩, rfl, .step history checked⟩
 
 /-- A successful sequence of configured steps provides all blocks in input order, across forks. -/
-theorem KeptHistory.of_fold {ε : Type} {cfg : ChainConfig} {start current post : BlockChain}
+theorem IsHistory.of_fold {ε : Type} {cfg : ChainConfig} {start current post : BlockChain}
     {blocks : List KeptBlock} {advance : BlockChain → Block → Except ε BlockChain}
     (checked : ∀ {parent block next}, advance parent block = .ok next → ∃ fork, KeptStep cfg fork parent block next)
-    (prior : KeptHistory cfg start blocks current) (inputs : List Block)
+    (prior : IsHistory cfg start blocks current) (inputs : List Block)
     (accepted : inputs.foldlM advance current = .ok post) :
-    ∃ suffix, suffix.map KeptBlock.block = inputs ∧ KeptHistory cfg start (blocks ++ suffix) post := by
+    ∃ suffix, suffix.map KeptBlock.block = inputs ∧ IsHistory cfg start (blocks ++ suffix) post := by
   induction inputs generalizing current blocks with
   | nil =>
     cases accepted

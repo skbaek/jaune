@@ -29,4 +29,4 @@ each module's constants reach only the three standard axioms. -/
 #union_axioms_of_modules Jaune.FrameRun.Decompose
 #union_axioms_of_modules Jaune.FrameRun.SettlementViews
 #union_axioms_of_modules Jaune.FrameRun.Order
-#expect_axioms Jaune.Frame.Run.exec_iff [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Frame.run_iff [Classical.choice, Quot.sound, propext]

@@ -309,11 +309,11 @@ private theorem pointEvaluation_ok_output_length {input : PrecompileInput} {cost
   all_goals try cases h
   all_goals simp only [List.length_append, U256.length_toBytes]
 
-private theorem executePairingCheckInner_ok_output_length {data : Bytes}
+private theorem altBn128PairingCheckInner_ok_output_length {data : Bytes}
     {charged reported : Nat} {output : Bytes}
-    (h : executePairingCheckInner data charged = .ok (reported, output)) :
+    (h : altBn128PairingCheckInner data charged = .ok (reported, output)) :
     output.length = 32 := by
-  unfold executePairingCheckInner at h
+  unfold altBn128PairingCheckInner at h
   dsimp only at h
   repeat split at h
   all_goals try cases h
@@ -324,11 +324,11 @@ private theorem executePairingCheckInner_ok_output_length {data : Bytes}
     all_goals cases h
     all_goals simp only [U256.length_toBytes]
 
-private theorem executeBls12PairingInner_ok_output_length {data : Bytes}
+private theorem bls12PairingCheckInner_ok_output_length {data : Bytes}
     {charged reported : Nat} {output : Bytes}
-    (h : executeBls12PairingInner data charged = .ok (reported, output)) :
+    (h : bls12PairingCheckInner data charged = .ok (reported, output)) :
     output.length = 32 := by
-  unfold executeBls12PairingInner at h
+  unfold bls12PairingCheckInner at h
   dsimp only at h
   simp only [bind, Except.bind, pure, Except.pure] at h
   split at h
@@ -344,7 +344,7 @@ private theorem ecPairingCheck_ok_output_length {input : PrecompileInput}
   dsimp only at h
   repeat split at h
   all_goals try cases h
-  all_goals exact executePairingCheckInner_ok_output_length ‹_›
+  all_goals exact altBn128PairingCheckInner_ok_output_length ‹_›
 
 private theorem bls12PairingCheck_ok_output_length {input : PrecompileInput}
     {cost : Nat} {output : Bytes}
@@ -354,7 +354,7 @@ private theorem bls12PairingCheck_ok_output_length {input : PrecompileInput}
   repeat split at h
   all_goals repeat split at h
   all_goals try cases h
-  all_goals exact executeBls12PairingInner_ok_output_length ‹_›
+  all_goals exact bls12PairingCheckInner_ok_output_length ‹_›
 
 private theorem eight_byte_chunks_length (xs : List UInt64) :
     (List.flatten (xs.map fun n => (Jaune.UInt64.toBytes n).reverse.takeD 8 (0x00 : UInt8))).length =

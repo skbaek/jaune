@@ -41,11 +41,12 @@ def Block.Links (prev next : Block) : Prop :=
 instance (prev next : Block) : Decidable (Block.Links prev next) := by
   unfold Block.Links; infer_instance
 
-/-- The retained window a snapshot's execution actually reads, oldest-first:
-the 255 newest blocks. `appendBlock` keeps exactly that many, so for a chain
-built by state transitions this is the whole block list. -/
-def BlockChain.retained (chain : BlockChain) : List Block :=
-  (chain.blocks.reverse.take 255).reverse
+/-- The oldest-first suffix read by `BLOCKHASH` when executing the next block.
+It contains the newest 255 blocks, or fewer on a shorter chain. For a `BlockChain.WindowValid`
+snapshot, their header hashes give the newest available values served. When a full
+window has a preceding block, the oldest block's `parentHash` supplies its hash. -/
+def BlockChain.servedWindow (chain : BlockChain) : List Block :=
+  (chain.window.reverse.take 255).reverse
 
 /-- A snapshot's retained history is valid when its blocks are consecutively
 numbered and hash-linked, their headers are wire-representable, and it covers
@@ -53,31 +54,31 @@ enough ancestry for the `BLOCKHASH` window: either 255 blocks are retained, or
 the chain still begins at block zero. The last clause is the design report's
 "retention of at least `min 255 n`" written in terms of the oldest retained
 header, which is the form the window proof consumes. -/
-def BlockChain.RetainedHistoryValid (chain : BlockChain) : Prop :=
-  chain.blocks.IsChain Block.Links ∧
-  (∀ b ∈ chain.blocks, b.header.WireWellFormed) ∧
-  (255 ≤ chain.blocks.length ∨ ∀ b ∈ chain.blocks.head?, b.header.number = 0)
+def BlockChain.WindowValid (chain : BlockChain) : Prop :=
+  chain.window.IsChain Block.Links ∧
+  (∀ b ∈ chain.window, b.header.WireWellFormed) ∧
+  (255 ≤ chain.window.length ∨ ∀ b ∈ chain.window.head?, b.header.number = 0)
 
-instance (chain : BlockChain) : Decidable (chain.RetainedHistoryValid) := by
-  unfold BlockChain.RetainedHistoryValid; infer_instance
+instance (chain : BlockChain) : Decidable (chain.WindowValid) := by
+  unfold BlockChain.WindowValid; infer_instance
 
 /-- The shape of the hash list, stated once so no later proof has to unfold
 the `match`: the retained blocks' `parentHash` fields, oldest-first, followed
 by the tip's own recomputed header hash. -/
 theorem getLast256BlockHashes_eq {chain : BlockChain} {b : Block} {bs : List Block}
-    (hN : chain.blocks.reverse.take 255 = b :: bs) :
+    (hN : chain.window.reverse.take 255 = b :: bs) :
     BlockChain.recentBlockHashes chain
-      = chain.retained.map (fun x => x.header.parentHash) ++ [b.header.hash] := by
-  unfold BlockChain.recentBlockHashes BlockChain.retained
+      = chain.servedWindow.map (fun x => x.header.parentHash) ++ [b.header.hash] := by
+  unfold BlockChain.recentBlockHashes BlockChain.servedWindow
   rw [hN]
   simp [Header.hash, List.map_reverse]
 
 /-- Below the tip, every entry is a retained block's `parentHash` field. -/
 theorem getLast256BlockHashes_getD_lt {chain : BlockChain} {b : Block}
-    {bs : List Block} (hN : chain.blocks.reverse.take 255 = b :: bs) {j : Nat}
-    (hj : j < chain.retained.length) :
+    {bs : List Block} (hN : chain.window.reverse.take 255 = b :: bs) {j : Nat}
+    (hj : j < chain.servedWindow.length) :
     (BlockChain.recentBlockHashes chain).getD j 0
-      = chain.retained[j].header.parentHash := by
+      = chain.servedWindow[j].header.parentHash := by
   rw [getLast256BlockHashes_eq hN, List.getD,
     List.getElem?_append_left (by simpa using hj),
     List.getElem?_eq_getElem (by simpa using hj)]
@@ -85,8 +86,8 @@ theorem getLast256BlockHashes_getD_lt {chain : BlockChain} {b : Block}
 
 /-- The last entry is the tip's own recomputed header hash. -/
 theorem getLast256BlockHashes_getD_last {chain : BlockChain} {b : Block}
-    {bs : List Block} (hN : chain.blocks.reverse.take 255 = b :: bs) :
-    (BlockChain.recentBlockHashes chain).getD chain.retained.length 0 = b.header.hash := by
+    {bs : List Block} (hN : chain.window.reverse.take 255 = b :: bs) :
+    (BlockChain.recentBlockHashes chain).getD chain.servedWindow.length 0 = b.header.hash := by
   rw [getLast256BlockHashes_eq hN, List.getD,
     List.getElem?_append_right (by simp)]
   simp
@@ -132,8 +133,8 @@ theorem Block.take_reverse_suffix (l : List Block) (n : Nat) :
   simpa using List.reverse_prefix.mp (by simpa using h)
 
 /-- The retained window is a suffix of the block list. -/
-theorem BlockChain.retained_suffix (chain : BlockChain) :
-    chain.retained <:+ chain.blocks :=
+theorem BlockChain.servedWindow_suffix (chain : BlockChain) :
+    chain.servedWindow <:+ chain.window :=
   Block.take_reverse_suffix _ _
 
 /-- A nonempty list's newest-first window is headed by its last element. -/
@@ -153,20 +154,20 @@ theorem Block.take_reverse_eq_cons {l : List Block} {x : Block} {n : Nat}
 
 /-- A nonempty chain's retained window is headed, newest-first, by its tip. -/
 theorem BlockChain.take_reverse_eq_cons {chain : BlockChain} {tip : Block}
-    (h : chain.blocks.getLast? = some tip) :
-    ∃ bs, chain.blocks.reverse.take 255 = tip :: bs :=
+    (h : chain.window.getLast? = some tip) :
+    ∃ bs, chain.window.reverse.take 255 = tip :: bs :=
   Block.take_reverse_eq_cons (by omega) h
 
-theorem BlockChain.retained_length (chain : BlockChain) :
-    chain.retained.length = min 255 chain.blocks.length := by
-  unfold BlockChain.retained
+theorem BlockChain.servedWindow_length (chain : BlockChain) :
+    chain.servedWindow.length = min 255 chain.window.length := by
+  unfold BlockChain.servedWindow
   simp
 
 /-- Below the retention bound nothing is dropped, so the oldest retained block
 is the chain's own first block. -/
-theorem BlockChain.retained_eq_blocks {chain : BlockChain}
-    (h : chain.blocks.length ≤ 255) : chain.retained = chain.blocks := by
-  unfold BlockChain.retained
+theorem BlockChain.servedWindow_eq_window {chain : BlockChain}
+    (h : chain.window.length ≤ 255) : chain.servedWindow = chain.window := by
+  unfold BlockChain.servedWindow
   rw [List.take_of_length_le (by simpa using h)]
   simp
 
@@ -186,91 +187,91 @@ the window's lower end is exactly the oldest retained block's parent, and
 below the retention bound the chain still starts at block zero, so no admitted
 height falls off the list and the index never truncates. -/
 theorem getLast256BlockHashes_window {chain : BlockChain}
-    (hv : chain.RetainedHistoryValid) {tip : Block}
-    (htip : chain.blocks.getLast? = some tip) {number blockNumber : Nat}
+    (hv : chain.WindowValid) {tip : Block}
+    (htip : chain.window.getLast? = some tip) {number blockNumber : Nat}
     (hnum : number = tip.header.number + 1)
     (hlo : blockNumber < number) (hhi : number ≤ blockNumber + 256) :
-    (∃ b ∈ chain.retained, b.header.number = blockNumber ∧
+    (∃ b ∈ chain.servedWindow, b.header.number = blockNumber ∧
         (BlockChain.recentBlockHashes chain).getD
           ((BlockChain.recentBlockHashes chain).length - (number - blockNumber)) 0
             = b.header.hash) ∨
-      (∃ oldest ∈ chain.retained.head?, blockNumber + 1 = oldest.header.number ∧
+      (∃ oldest ∈ chain.servedWindow.head?, blockNumber + 1 = oldest.header.number ∧
         (BlockChain.recentBlockHashes chain).getD
           ((BlockChain.recentBlockHashes chain).length - (number - blockNumber)) 0
             = oldest.header.parentHash) := by
   obtain ⟨bs, hN⟩ := BlockChain.take_reverse_eq_cons htip
   have hEq := getLast256BlockHashes_eq hN
-  have hRdef : chain.retained = (tip :: bs).reverse := by
-    unfold BlockChain.retained; rw [hN]
-  have hm : chain.retained.length = bs.length + 1 := by rw [hRdef]; simp
-  have h0 : 0 < chain.retained.length := by omega
-  have hchain : chain.retained.IsChain Block.Links :=
-    hv.1.suffix chain.retained_suffix
-  have hlast? : chain.retained.getLast? = some tip := by
+  have hRdef : chain.servedWindow = (tip :: bs).reverse := by
+    unfold BlockChain.servedWindow; rw [hN]
+  have hm : chain.servedWindow.length = bs.length + 1 := by rw [hRdef]; simp
+  have h0 : 0 < chain.servedWindow.length := by omega
+  have hchain : chain.servedWindow.IsChain Block.Links :=
+    hv.1.suffix chain.servedWindow_suffix
+  have hlast? : chain.servedWindow.getLast? = some tip := by
     rw [hRdef, List.getLast?_reverse]; rfl
-  have hlast : chain.retained[chain.retained.length - 1] = tip := by
+  have hlast : chain.servedWindow[chain.servedWindow.length - 1] = tip := by
     rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at hlast?
     exact Option.some.inj hlast?
   have htipnum : tip.header.number
-      = chain.retained[0].header.number + (chain.retained.length - 1) := by
+      = chain.servedWindow[0].header.number + (chain.servedWindow.length - 1) := by
     have hnum0 :=
-      Block.isChain_number hchain (i := chain.retained.length - 1) (by omega) h0
+      Block.isChain_number hchain (i := chain.servedWindow.length - 1) (by omega) h0
     rw [hlast] at hnum0
     exact hnum0
-  have hhead : chain.retained.head? = some chain.retained[0] := by
+  have hhead : chain.servedWindow.head? = some chain.servedWindow[0] := by
     rw [List.head?_eq_getElem?, List.getElem?_eq_getElem h0]
-  have hlen1 : (BlockChain.recentBlockHashes chain).length = chain.retained.length + 1 := by
+  have hlen1 : (BlockChain.recentBlockHashes chain).length = chain.servedWindow.length + 1 := by
     rw [getLast256BlockHashes_eq hN]; simp
   -- Coverage: no admitted height falls below the oldest retained block's own
   -- parent. With a full window that is the arithmetic of 255 retained blocks;
   -- below it, the chain still starts at block zero.
-  have hcov : chain.retained[0].header.number ≤ blockNumber + 1 := by
-    rcases Nat.lt_or_ge chain.blocks.length 255 with hlen | hlen
-    · have hret : chain.retained = chain.blocks :=
-        chain.retained_eq_blocks (by omega)
-      have hzero := hv.2.2.resolve_left (by omega) chain.retained[0]
+  have hcov : chain.servedWindow[0].header.number ≤ blockNumber + 1 := by
+    rcases Nat.lt_or_ge chain.window.length 255 with hlen | hlen
+    · have hret : chain.servedWindow = chain.window :=
+        chain.servedWindow_eq_window (by omega)
+      have hzero := hv.2.2.resolve_left (by omega) chain.servedWindow[0]
         (by rw [← hret]; exact hhead)
       omega
-    · have h255 : chain.retained.length = 255 := by
-        rw [chain.retained_length]; omega
+    · have h255 : chain.servedWindow.length = 255 := by
+        rw [chain.servedWindow_length]; omega
       omega
-  rcases Nat.lt_or_ge blockNumber chain.retained[0].header.number with hc | hc
+  rcases Nat.lt_or_ge blockNumber chain.servedWindow[0].header.number with hc | hc
   · -- The truncated boundary: the entry is the oldest retained block's own
     -- authenticated `parentHash`, and it is the only such entry.
     right
-    refine ⟨chain.retained[0], hhead, by omega, ?_⟩
+    refine ⟨chain.servedWindow[0], hhead, by omega, ?_⟩
     have hidx : (BlockChain.recentBlockHashes chain).length - (number - blockNumber) = 0 := by
       omega
     rw [hidx, getLast256BlockHashes_getD_lt hN h0]
   · -- A height the window still retains a block for.
     left
-    obtain ⟨k, hk⟩ : ∃ k, blockNumber = chain.retained[0].header.number + k :=
-      ⟨blockNumber - chain.retained[0].header.number, by omega⟩
+    obtain ⟨k, hk⟩ : ∃ k, blockNumber = chain.servedWindow[0].header.number + k :=
+      ⟨blockNumber - chain.servedWindow[0].header.number, by omega⟩
     have hidx : (BlockChain.recentBlockHashes chain).length - (number - blockNumber)
         = k + 1 := by omega
-    rcases Nat.lt_or_ge (k + 1) chain.retained.length with hlt | hge
-    · refine ⟨chain.retained[k], List.getElem_mem (by omega), ?_, ?_⟩
+    rcases Nat.lt_or_ge (k + 1) chain.servedWindow.length with hlt | hge
+    · refine ⟨chain.servedWindow[k], List.getElem_mem (by omega), ?_, ?_⟩
       · have := Block.isChain_number hchain (i := k) (by omega) h0
         omega
       · rw [hidx, getLast256BlockHashes_getD_lt hN hlt,
           Block.isChain_parentHash hchain hlt]
-    · have hkeq : k + 1 = chain.retained.length := by omega
+    · have hkeq : k + 1 = chain.servedWindow.length := by omega
       refine ⟨tip, hlast ▸ List.getElem_mem (by omega), by omega, ?_⟩
       rw [hidx, hkeq, getLast256BlockHashes_getD_last hN]
 
 /-- The consumer form of the window theorem: whenever the requested height is
 one the retained history still holds a block for, `BLOCKHASH` returns that
 block's true header keccak -- never a stale, defaulted, or off-by-one entry. -/
-theorem getLast256BlockHashes_of_mem_retained {chain : BlockChain}
-    (hv : chain.RetainedHistoryValid) {tip b : Block}
-    (htip : chain.blocks.getLast? = some tip) (hb : b ∈ chain.retained)
+theorem getLast256BlockHashes_of_mem_servedWindow {chain : BlockChain}
+    (hv : chain.WindowValid) {tip b : Block}
+    (htip : chain.window.getLast? = some tip) (hb : b ∈ chain.servedWindow)
     {number : Nat} (hnum : number = tip.header.number + 1)
     (hlo : b.header.number < number) (hhi : number ≤ b.header.number + 256) :
     (BlockChain.recentBlockHashes chain).getD
       ((BlockChain.recentBlockHashes chain).length - (number - b.header.number)) 0
         = b.header.hash := by
-  have hchain : chain.retained.IsChain Block.Links :=
-    hv.1.suffix chain.retained_suffix
+  have hchain : chain.servedWindow.IsChain Block.Links :=
+    hv.1.suffix chain.servedWindow_suffix
   rcases getLast256BlockHashes_window hv htip hnum hlo hhi with
     ⟨b', hb', hnum', hval⟩ | ⟨oldest, hold, hnum', _⟩
   · rw [hval, Block.isChain_number_inj hchain hb' hb hnum']
@@ -278,15 +279,15 @@ theorem getLast256BlockHashes_of_mem_retained {chain : BlockChain}
     -- cannot be the height of one.
     exfalso
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hb
-    have h0 : 0 < chain.retained.length := by omega
-    have hhead : chain.retained.head? = some chain.retained[0] := by
+    have h0 : 0 < chain.servedWindow.length := by omega
+    have hhead : chain.servedWindow.head? = some chain.servedWindow[0] := by
       rw [List.head?_eq_getElem?, List.getElem?_eq_getElem h0]
     rw [hhead, Option.mem_def, Option.some.injEq] at hold
     subst hold
     have := Block.isChain_number hchain hi h0
     omega
 
-def stateTransitionOmmersCheck (ommers : List Header) :
+def checkNoOmmers (ommers : List Header) :
     Except BlockValidationError Unit := do
   if ¬ommers.isEmpty then do
     .error <| .ommersOverParis <| .text
@@ -309,7 +310,7 @@ def ommerParent (chain : BlockChain) (header ommer : Header) :
     .error <| .block <| .invalidOmmers <| .text
       s!"ommer number = {ommer.number} is not between 1 and \
       block number = {header.number}"
-  (chain.blocks.find? (·.header.number + 1 = ommer.number)).toExcept
+  (chain.window.find? (·.header.number + 1 = ommer.number)).toExcept
     (TransitionError.block <| .invalidOmmers <| .text
       s!"ommer number = {ommer.number} has no retained parent")
 
@@ -319,7 +320,7 @@ ommer's own header is returned as the cause of `invalidOmmerHeader`, not
 rendered here (3.2). -/
 def validateOmmerWithParent (rules : ForkRules) (chain : BlockChain)
     (ommer : Header) (parent : Block) : Except TransitionError Unit :=
-  match validateHeader rules { chain with blocks := [parent] } ommer with
+  match validateHeader rules { chain with window := [parent] } ommer with
   | .ok () => .ok ()
   | .error (.block e) => .error <| .block <| .invalidOmmerHeader e
   | .error e => .error e
@@ -343,10 +344,10 @@ def validateOmmerList (chain : BlockChain) (header : Header)
   let hashes := ommers.map Header.hash
   if hashes.eraseDups.length ≠ hashes.length then
     ommersFail "an ommer is listed twice"
-  let recent := (chain.blocks.reverse.take (maxOmmerDepth + 1)).map (·.header)
+  let recent := (chain.window.reverse.take (maxOmmerDepth + 1)).map (·.header)
   let recentHashes := recent.map Header.hash
   let recentOmmerHashes :=
-    ((chain.blocks.reverse.take (maxOmmerDepth + 1)).flatMap (·.ommers)).map Header.hash
+    ((chain.window.reverse.take (maxOmmerDepth + 1)).flatMap (·.ommers)).map Header.hash
   let blockHash := header.hash
   for ommer in ommers do
     let ommerHash := ommer.hash
@@ -388,24 +389,24 @@ def validateOmmers (rules : ForkRules) (chain : BlockChain) (header : Header)
 def checkBlockOmmers (rules : ForkRules) (chain : BlockChain) (header : Header)
     (ommers : List Header) : Except TransitionError Unit :=
   match rules.proofOfWork with
-  | none => Except.mapError TransitionError.block (stateTransitionOmmersCheck ommers)
+  | none => Except.mapError TransitionError.block (checkNoOmmers ommers)
   | some _ => validateOmmers rules chain header ommers
 
 /-- Retention, measured: the 254 newest blocks kept, oldest-first, then the
 new one. -/
-theorem appendBlock_eq (blks : List Block) (blk : Block) :
-    appendBlock blks blk = (blks.reverse.take 254).reverse ++ [blk] := by
-  unfold appendBlock
+theorem advanceWindow_eq (blks : List Block) (blk : Block) :
+    advanceWindow blks blk = (blks.reverse.take 254).reverse ++ [blk] := by
+  unfold advanceWindow
   simp
 
-theorem appendBlock_getLast? (blks : List Block) (blk : Block) :
-    (appendBlock blks blk).getLast? = some blk := by
-  rw [appendBlock_eq]
+theorem advanceWindow_getLast? (blks : List Block) (blk : Block) :
+    (advanceWindow blks blk).getLast? = some blk := by
+  rw [advanceWindow_eq]
   simp
 
-theorem appendBlock_ne_nil (blks : List Block) (blk : Block) :
-    appendBlock blks blk ≠ [] := by
-  rw [appendBlock_eq]
+theorem advanceWindow_ne_nil (blks : List Block) (blk : Block) :
+    advanceWindow blks blk ≠ [] := by
+  rw [advanceWindow_eq]
   simp
 
 /-- Retained-history validity is preserved by an append that links to the tip.
@@ -414,18 +415,18 @@ This is the whole reason the checked transition never has to re-derive
 ancestry: the child's `validateHeader` already established both halves of
 `Block.Links` against the parent header, and the canonical envelope already
 established the child header's wire well-formedness. -/
-theorem BlockChain.retainedHistoryValid_appendBlock {chain chain' : BlockChain}
+theorem BlockChain.windowValid_advanceWindow {chain chain' : BlockChain}
     {tip blk : Block}
-    (hv : chain.RetainedHistoryValid) (htip : chain.blocks.getLast? = some tip)
+    (hv : chain.WindowValid) (htip : chain.window.getLast? = some tip)
     (hlink : Block.Links tip blk) (hwire : blk.header.WireWellFormed)
-    (hb : chain'.blocks = appendBlock chain.blocks blk) :
-    chain'.RetainedHistoryValid := by
-  have hsuf : (chain.blocks.reverse.take 254).reverse <:+ chain.blocks :=
+    (hb : chain'.window = advanceWindow chain.window blk) :
+    chain'.WindowValid := by
+  have hsuf : (chain.window.reverse.take 254).reverse <:+ chain.window :=
     Block.take_reverse_suffix _ _
-  have hblocks : chain'.blocks = (chain.blocks.reverse.take 254).reverse ++ [blk] := by
-    rw [hb, appendBlock_eq]
+  have hblocks : chain'.window = (chain.window.reverse.take 254).reverse ++ [blk] := by
+    rw [hb, advanceWindow_eq]
   obtain ⟨kept, hkept⟩ := Block.take_reverse_eq_cons (n := 254) (by omega) htip
-  have hkeptlast : ((chain.blocks.reverse.take 254).reverse).getLast? = some tip := by
+  have hkeptlast : ((chain.window.reverse.take 254).reverse).getLast? = some tip := by
     rw [List.getLast?_reverse, hkept]; rfl
   refine ⟨?_, ?_, ?_⟩
   · rw [hblocks]
@@ -442,15 +443,15 @@ theorem BlockChain.retainedHistoryValid_appendBlock {chain chain' : BlockChain}
     · rw [List.mem_singleton.mp h]; exact hwire
   · -- Coverage: either the append filled the window, or the chain still
     -- begins where it began.
-    rcases Nat.lt_or_ge chain.blocks.length 254 with hlen | hlen
+    rcases Nat.lt_or_ge chain.window.length 254 with hlen | hlen
     · right
-      have hne : chain.blocks ≠ [] := by
+      have hne : chain.window ≠ [] := by
         intro h; rw [h] at htip; simp at htip
-      obtain ⟨x, xs, hcb⟩ : ∃ x xs, chain.blocks = x :: xs := by
-        cases hc : chain.blocks with
+      obtain ⟨x, xs, hcb⟩ : ∃ x xs, chain.window = x :: xs := by
+        cases hc : chain.window with
         | nil => exact absurd hc hne
         | cons y ys => exact ⟨y, ys, rfl⟩
-      have hall : (chain.blocks.reverse.take 254).reverse = chain.blocks := by
+      have hall : (chain.window.reverse.take 254).reverse = chain.window := by
         rw [List.take_of_length_le (by simpa using Nat.le_of_lt hlen)]
         simp
       have hzero := hv.2.2.resolve_left (by omega)
@@ -524,7 +525,7 @@ def checkBlockOmmersScheduledTyped (cfg : ChainConfig) (rules : ForkRules)
     (chain : BlockChain) (header : Header) (ommers : List Header) :
     Except (RulesLookupError ⊕ TransitionError) Unit :=
   match rules.proofOfWork with
-  | none => (stateTransitionOmmersCheck ommers).mapError (Sum.inr ∘ TransitionError.block)
+  | none => (checkNoOmmers ommers).mapError (Sum.inr ∘ TransitionError.block)
   | some _ => validateOmmersWith Sum.inr
       (validateOmmerHeaderScheduledTyped cfg chain header) chain header ommers
 
@@ -1173,7 +1174,7 @@ theorem CanonicalBlock.decodeTransaction_inr {cb : CanonicalBlock} {tx : Transac
 
 /-- The snapshot's world commits to its own tip header. -/
 def BlockChain.TipStateAgrees (chain : BlockChain) : Prop :=
-  ∀ tip ∈ chain.blocks.getLast?, chain.state.root = tip.header.stateRoot
+  ∀ tip ∈ chain.window.getLast?, chain.state.root = tip.header.stateRoot
 
 instance (chain : BlockChain) : Decidable chain.TipStateAgrees := by
   unfold BlockChain.TipStateAgrees; infer_instance
@@ -1185,8 +1186,8 @@ trie root. The conjunction is right-nested in exactly that order, so the
 derived decision procedure short-circuits in it -- and because nonemptiness
 comes first, tip/root agreement is never vacuously true on an empty chain. -/
 def BlockChain.ValidContext (chain : BlockChain) : Prop :=
-  chain.blocks ≠ [] ∧ chain.Canonical ∧
-    chain.RetainedHistoryValid ∧ chain.TipStateAgrees
+  chain.window ≠ [] ∧ chain.Canonical ∧
+    chain.WindowValid ∧ chain.TipStateAgrees
 
 instance (chain : BlockChain) : Decidable chain.ValidContext := by
   unfold BlockChain.ValidContext; infer_instance
@@ -1207,9 +1208,9 @@ structure CheckedBlockChain : Type where
   /-- Its tip block, named rather than projected. -/
   tip : Block
   /-- The tip really is the last block. -/
-  tip_is_last : val.blocks.getLast? = some tip
+  tip_is_last : val.window.getLast? = some tip
   /-- Its retained ancestry supports `BLOCKHASH`. -/
-  retainedHistory : val.RetainedHistoryValid
+  windowValid : val.WindowValid
   /-- Its world carries no noncanonical entry. -/
   canonicalState : val.state.Canonical
   /-- Its world is the one the tip header commits to. -/
@@ -1219,8 +1220,8 @@ structure CheckedBlockChain : Type where
 evidence, so a caller that already holds the witness -- a successful checked
 transition, for instance -- pays no trie root to package its result. -/
 def CheckedBlockChain.ofEvidence (chain : BlockChain) (tip : Block)
-    (htip : chain.blocks.getLast? = some tip)
-    (hhist : chain.RetainedHistoryValid) (hcanon : chain.state.Canonical)
+    (htip : chain.window.getLast? = some tip)
+    (hhist : chain.WindowValid) (hcanon : chain.state.Canonical)
     (hroot : chain.state.root = tip.header.stateRoot) : CheckedBlockChain :=
   ⟨chain, tip, htip, hhist, hcanon, hroot⟩
 
@@ -1237,7 +1238,7 @@ theorem CheckedBlockChain.ofEvidence_tip {chain : BlockChain} {tip : Block}
 /-- Package a snapshot whose context has already been decided. -/
 def CheckedBlockChain.ofValidContext {chain : BlockChain}
     (h : chain.ValidContext) : CheckedBlockChain :=
-  CheckedBlockChain.ofEvidence chain (chain.blocks.getLast h.1)
+  CheckedBlockChain.ofEvidence chain (chain.window.getLast h.1)
     (List.getLast?_eq_some_getLast h.1) h.2.2.1 h.2.1
     (h.2.2.2 _ (List.getLast?_eq_some_getLast h.1))
 
@@ -1267,7 +1268,7 @@ theorem BlockChain.check_eq_none {chain : BlockChain} (h : ¬ chain.ValidContext
 two routes in agree on what they mean. -/
 theorem CheckedBlockChain.validContext (cc : CheckedBlockChain) :
     cc.val.ValidContext := by
-  refine ⟨?_, cc.canonicalState, cc.retainedHistory, ?_⟩
+  refine ⟨?_, cc.canonicalState, cc.windowValid, ?_⟩
   · intro h
     have ht := cc.tip_is_last
     rw [h] at ht
@@ -1817,7 +1818,7 @@ theorem stateTransitionUsing_canonical {cfg : ChainConfig} {ch : BlockChain}
 /-- Header validation establishes both halves of `Block.Links` against the
 chain's tip. -/
 theorem validateHeader_links {rules : ForkRules} {chain : BlockChain}
-    {header : Header} {tip : Block} (htip : chain.blocks.getLast? = some tip)
+    {header : Header} {tip : Block} (htip : chain.window.getLast? = some tip)
     (h : validateHeader rules chain header = .ok ()) :
     header.parentHash = tip.header.hash ∧
       header.number = tip.header.number + 1 := by
@@ -1873,7 +1874,7 @@ theorem validateHeader_links {rules : ForkRules} {chain : BlockChain}
 check against the elastic limit of its actual retained parent. -/
 theorem validateHeader_firstFee_gasLimit {rules : ForkRules} {chain : BlockChain}
     {header : Header} {parent : Block}
-    (htip : chain.blocks.getLast? = some parent)
+    (htip : chain.window.getLast? = some parent)
     (h : validateHeader rules chain header = .ok ())
     (hb : header.baseFeePerGas.isSome = true) (hp : parent.header.baseFeePerGas = none) :
     checkGasLimit header.gasLimit (elasticityMultiplier * parent.header.gasLimit) = .ok () := by
@@ -1924,14 +1925,14 @@ the common algorithm, with no second root computation. -/
 theorem BlockChain.validContext_of_scheduled {cfg : ChainConfig} {f : Fork}
     {cc : CheckedBlockChain} {cb : CanonicalBlock} {ch' : BlockChain}
     (h : stateTransitionScheduledTyped cfg f cc.val cb.block = .ok (.ok ch')) :
-    ch'.blocks.getLast? = some cb.block ∧ ch'.RetainedHistoryValid ∧
+    ch'.window.getLast? = some cb.block ∧ ch'.WindowValid ∧
       ch'.state.Canonical ∧ ch'.state.root = cb.block.header.stateRoot := by
   have hc := stateTransitionScheduledTyped_eq_ok_iff.mp h
   obtain ⟨hvh, hblocks, hroot⟩ := stateTransitionCoreTyped_eq_ok hc
   obtain ⟨hph, hnum⟩ := validateHeader_links cc.tip_is_last hvh
   refine ⟨?_, ?_, stateTransitionCoreTyped_canonical cc.canonicalState hc, hroot⟩
-  · rw [hblocks]; exact appendBlock_getLast? _ _
-  · exact BlockChain.retainedHistoryValid_appendBlock cc.retainedHistory
+  · rw [hblocks]; exact advanceWindow_getLast? _ _
+  · exact BlockChain.windowValid_advanceWindow cc.windowValid
       cc.tip_is_last ⟨hnum, hph⟩ cb.rlpCanonical.1 hblocks
 
 /-- Inversion of a successful raw transition: header validation passed, the
@@ -1940,7 +1941,7 @@ the one the child header commits to. -/
 theorem stateTransitionAt_eq_ok {f : Fork} {ch ch' : BlockChain}
     {block : Block} (h : stateTransitionAt f ch block = .ok ch') :
     validateHeader f.ruleSet ch block.header = .ok () ∧
-      ch'.blocks = appendBlock ch.blocks block ∧
+      ch'.window = advanceWindow ch.window block ∧
       ch'.state.root = block.header.stateRoot := by
   rw [stateTransitionAt_eq_ok_iff] at h
   unfold stateTransitionTyped at h
@@ -1954,13 +1955,13 @@ comparison. No root is recomputed. -/
 theorem BlockChain.validContext_of_transition {f : Fork}
     {cc : CheckedBlockChain} {cb : CanonicalBlock} {ch' : BlockChain}
     (h : stateTransitionAt f cc.val cb.block = .ok ch') :
-    ch'.blocks.getLast? = some cb.block ∧ ch'.RetainedHistoryValid ∧
+    ch'.window.getLast? = some cb.block ∧ ch'.WindowValid ∧
       ch'.state.Canonical ∧ ch'.state.root = cb.block.header.stateRoot := by
   obtain ⟨hvh, hblocks, hroot⟩ := stateTransitionAt_eq_ok h
   obtain ⟨hph, hnum⟩ := validateHeader_links cc.tip_is_last hvh
   refine ⟨?_, ?_, stateTransitionAt_canonical (f := f) cc.canonicalState h, hroot⟩
-  · rw [hblocks]; exact appendBlock_getLast? _ _
-  · exact BlockChain.retainedHistoryValid_appendBlock cc.retainedHistory
+  · rw [hblocks]; exact advanceWindow_getLast? _ _
+  · exact BlockChain.windowValid_advanceWindow cc.windowValid
       cc.tip_is_last ⟨hnum, hph⟩ cb.rlpCanonical.1 hblocks
 
 --------------- CHECKED TRANSITION AND IMPORT CORES ---------------
@@ -2083,7 +2084,7 @@ theorem stateTransitionConfigured_eq (pc : ConfiguredChain) (cb : CanonicalBlock
 theorem ConfiguredChain.validContext_of_transition {pc : ConfiguredChain}
     {cb : CanonicalBlock} {r : Except TransitionError BlockChain} {ch' : BlockChain}
     (h : stateTransitionConfigured pc cb = .ok r) (hr : r = .ok ch') :
-    ch'.blocks.getLast? = some cb.block ∧ ch'.RetainedHistoryValid ∧
+    ch'.window.getLast? = some cb.block ∧ ch'.WindowValid ∧
       ch'.state.Canonical ∧ ch'.state.root = cb.block.header.stateRoot := by
   obtain ⟨f, _, hst⟩ := Except.bind_eq_ok h
   rw [hr] at hst
@@ -2240,13 +2241,13 @@ theorem stateTransitionUsing_single {chainId : UInt64} {f : Fork} {ch : BlockCha
 /-- A successful step leaves the new block as the chain's last block. -/
 theorem stateTransitionTyped_getLast {f : Fork} {ch ch' : BlockChain} {block : Block}
     (h : stateTransitionTyped f ch block = .ok ch') :
-    ch'.blocks.getLast? = some block := by
+    ch'.window.getLast? = some block := by
   have hb := (stateTransitionAt_eq_ok (stateTransitionAt_eq_ok_iff.mpr h)).2.1
-  rw [hb, appendBlock_getLast?]
+  rw [hb, advanceWindow_getLast?]
 
 /-- Header-shape coherence of the chain head with its scheduled fork. -/
 def ChainConfig.ShapeCoherent (cfg : ChainConfig) (ch : BlockChain) : Prop :=
-  ∀ b, ch.blocks.getLast? = some b →
+  ∀ b, ch.window.getLast? = some b →
     ∃ f, cfg.forkAt b.header.number b.header.timestamp = .ok f ∧
       checkHeaderShape f.ruleSet b.header = .ok ()
 
@@ -2257,7 +2258,7 @@ theorem stateTransitionUsing_shapeCoherent {cfg : ChainConfig} {ch ch' : BlockCh
   intro b hb
   have hc := stateTransitionScheduledTyped_eq_ok_iff.mp hrun
   have hblocks := (stateTransitionCoreTyped_eq_ok hc).2.1
-  rw [hblocks, appendBlock_getLast?] at hb
+  rw [hblocks, advanceWindow_getLast?] at hb
   cases hb
   refine ⟨f, hf, ?_⟩
   have hv := stateTransitionCoreTyped_header hc
@@ -2270,7 +2271,7 @@ theorem stateTransitionUsing_shapeCoherent {cfg : ChainConfig} {ch ch' : BlockCh
 of how the caller selected the rules. -/
 theorem validateHeader_succ {rules : ForkRules} {ch : BlockChain} {header : Header}
     (h : validateHeader rules ch header = .ok ()) :
-    ∃ parent, ch.blocks.getLast? = some parent ∧
+    ∃ parent, ch.window.getLast? = some parent ∧
       header.number = parent.header.number + 1 ∧
       parent.header.timestamp < header.timestamp := by
   have hv := h
@@ -2278,8 +2279,8 @@ theorem validateHeader_succ {rules : ForkRules} {ch : BlockChain} {header : Head
   unfold validateHeader at hv
   obtain ⟨_, _, hv⟩ := Except.bind_eq_ok hv
   obtain ⟨parent, hpar, hv⟩ := Except.bind_eq_ok hv
-  have hlast : ch.blocks.getLast? = some parent := by
-    cases hh : ch.blocks.getLast? with
+  have hlast : ch.window.getLast? = some parent := by
+    cases hh : ch.window.getLast? with
     | none => simp only [hh, Option.toExcept, reduceCtorEq] at hpar
     | some p =>
       simpa only [hh, Option.toExcept, Except.ok.injEq, Option.some.injEq] using hpar
@@ -2314,7 +2315,7 @@ theorem validateHeader_succ {rules : ForkRules} {ch : BlockChain} {header : Head
 /-- A successful block step extends the chain by one block number and a later timestamp. -/
 theorem stateTransitionTyped_header_succ {f : Fork} {ch ch' : BlockChain} {block : Block}
     (h : stateTransitionTyped f ch block = .ok ch') :
-    ∃ parent, ch.blocks.getLast? = some parent ∧
+    ∃ parent, ch.window.getLast? = some parent ∧
       block.header.number = parent.header.number + 1 ∧
       parent.header.timestamp < block.header.timestamp := by
   exact validateHeader_succ (stateTransitionCoreTyped_header h)
@@ -2322,7 +2323,7 @@ theorem stateTransitionTyped_header_succ {f : Fork} {ch ch' : BlockChain} {block
 /-- The configured fork is no earlier than the parent's scheduled fork. -/
 theorem stateTransitionUsing_fork_mono {cfg : ChainConfig} {ch ch' : BlockChain}
     {block parent : Block} {f₀ : Fork}
-    (hlast : ch.blocks.getLast? = some parent)
+    (hlast : ch.window.getLast? = some parent)
     (h₀ : cfg.forkAt parent.header.number parent.header.timestamp = .ok f₀)
     (h : stateTransitionUsing cfg ch block = .ok ch') :
     ∃ f, cfg.forkAt block.header.number block.header.timestamp = .ok f ∧
@@ -2339,7 +2340,7 @@ theorem stateTransitionUsing_fork_mono {cfg : ChainConfig} {ch ch' : BlockChain}
 is valid for any schedule; no uniformity premise is added to the frozen theorem. -/
 theorem stateTransitionUsing_fork_mono_static_of_pow_none
     {cfg : ChainConfig} {ch ch' : BlockChain} {block parent : Block} {f₀ : Fork}
-    (hlast : ch.blocks.getLast? = some parent)
+    (hlast : ch.window.getLast? = some parent)
     (h₀ : cfg.forkAt parent.header.number parent.header.timestamp = .ok f₀)
     (h : stateTransitionUsing cfg ch block = .ok ch') :
     ∃ f, cfg.forkAt block.header.number block.header.timestamp = .ok f ∧
@@ -2356,7 +2357,7 @@ including schedules which skip forks. The actual parent and successful shared
 validation supply the elastic gas-limit bound, with no hardcoded height. -/
 theorem stateTransitionScheduledTyped_firstFee_gasLimit
     {cfg : ChainConfig} {f f₀ : Fork} {ch ch' : BlockChain} {block parent : Block}
-    (hshape : cfg.ShapeCoherent ch) (hlast : ch.blocks.getLast? = some parent)
+    (hshape : cfg.ShapeCoherent ch) (hlast : ch.window.getLast? = some parent)
     (h₀ : cfg.forkAt parent.header.number parent.header.timestamp = .ok f₀)
     (hfee₀ : f₀.ruleSet.header.baseFee = false) (hfee : f.ruleSet.header.baseFee = true)
     (h : stateTransitionScheduledTyped cfg f ch block = .ok (.ok ch')) :

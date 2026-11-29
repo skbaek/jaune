@@ -37,7 +37,7 @@ theorem step_success (r : Frame.Running) (bytes : Bytes) (width : bytes.length �
     (hgate : bytes ≠ [] ∨ r.context.block.rules.opcodes.push0) :
     NextOp.step r (.push bytes width) = .next (r.pc + bytes.length + 1) (post bytes r.state) := by
   dsimp [cost] at gas
-  simp only [NextOp.step, Family.run]
+  simp only [NextOp.step, Family.step]
   unfold WordRow.step
   simp only [NextOp.pushRow, pushAvailable r bytes hgate, ↓reduceIte, Machine.popWords]
   simp [List.isEmpty_iff, pure, Except.pure, Frame.State.chargeGas, Frame.State.push, Frame.State.liftMachine, Machine.chargeGas,
@@ -50,7 +50,7 @@ theorem step_outOfGas (r : Frame.Running) (bytes : Bytes) (width : bytes.length 
     (hgate : bytes ≠ [] ∨ r.context.block.rules.opcodes.push0) :
     NextOp.step r (.push bytes width) = .exit (.halted (.outOfGas .none) r.state) := by
   dsimp [cost] at gas
-  simp only [NextOp.step, Family.run]
+  simp only [NextOp.step, Family.step]
   unfold WordRow.step
   simp only [NextOp.pushRow, pushAvailable r bytes hgate, ↓reduceIte, Machine.popWords]
   simp [List.isEmpty_iff, pure, Except.pure, Frame.State.chargeGas, Frame.State.liftMachine, Machine.chargeGas, safeSub,
@@ -64,7 +64,7 @@ theorem step_stackOverflow (r : Frame.Running) (bytes : Bytes) (width : bytes.le
     NextOp.step r (.push bytes width) =
       .exit (.halted (.stackOverflow .none) (afterCharge bytes r.state)) := by
   dsimp [cost] at gas
-  simp only [NextOp.step, Family.run]
+  simp only [NextOp.step, Family.step]
   unfold WordRow.step
   simp only [NextOp.pushRow, pushAvailable r bytes hgate, ↓reduceIte, Machine.popWords]
   simp [List.isEmpty_iff, pure, Except.pure, Frame.State.chargeGas, Frame.State.push, Frame.State.liftMachine, Machine.chargeGas,

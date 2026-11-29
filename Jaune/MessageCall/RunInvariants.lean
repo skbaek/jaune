@@ -321,7 +321,7 @@ theorem ShuffleRow.step_invariant (row : ShuffleRow) (o : OpcodeRules) {c : Nat}
     split
     · exact h₁
     · rename_i sh
-      unfold Shuffle.run
+      unfold Shuffle.step
       split
       · split
         · exact h₁
@@ -488,8 +488,8 @@ theorem TstoreRow.step_invariant (row : TstoreRow) (o : OpcodeRules) (isStatic :
 
 /-- Every family step preserves the stack bound and the committed spill, on either exit: one
 walk per family (S4), read off for every instruction by its row. -/
-theorem Family.run_invariant (f : Family) (x : Frame.Running) {c : Nat} (h : StateInvariant c 0 x.state) :
-    Walk (StateInvariant c 0) (StateInvariant c 0) (f.run x) := by
+theorem Family.step_invariant (f : Family) (x : Frame.Running) {c : Nat} (h : StateInvariant c 0 x.state) :
+    Walk (StateInvariant c 0) (StateInvariant c 0) (f.step x) := by
   cases f with
   | word row => exact liftMachine_invariant (P := StateInvariant c 0) (WordRow.step_invariant row _ _ h)
   | shuffle row => exact liftMachine_invariant (P := StateInvariant c 0) (ShuffleRow.step_invariant row _ h)
@@ -532,15 +532,15 @@ theorem Family.run_invariant (f : Family) (x : Frame.Running) {c : Nat} (h : Sta
         exact hs
 
 /-- Ordinary instructions preserve the stack bound and the frame's committed spill on either exit. -/
-theorem PlainOp.runCore_invariant (pc : Nat) (ctx : CallContext) (s : Frame.State) {c : Nat}
+theorem PlainOp.stepCore_invariant (pc : Nat) (ctx : CallContext) (s : Frame.State) {c : Nat}
     (h : StateInvariant c 0 s) (op : Jaune.PlainOp) :
-    Walk (StateInvariant c 0) (StateInvariant c 0) (PlainOp.runCore pc ctx s op) :=
-  Family.run_invariant (PlainOp.family op) ⟨pc, ctx, s⟩ h
+    Walk (StateInvariant c 0) (StateInvariant c 0) (PlainOp.stepCore pc ctx s op) :=
+  Family.step_invariant (PlainOp.family op) ⟨pc, ctx, s⟩ h
 
 /-- A successful jump leaves the same bound on its target state as an exceptional jump. -/
-theorem JumpOp.runCore_invariant (pc : Nat) (ctx : CallContext) (s : Frame.State) {c : Nat} (h : StateInvariant c 0 s)
-    (op : Jaune.JumpOp) : Walk (StateInvariant c 0) (fun p => StateInvariant c 0 p.2) (JumpOp.runCore pc ctx s op) := by
-  cases op <;> simp only [JumpOp.runCore] <;> inv_walk
+theorem JumpOp.stepCore_invariant (pc : Nat) (ctx : CallContext) (s : Frame.State) {c : Nat} (h : StateInvariant c 0 s)
+    (op : Jaune.JumpOp) : Walk (StateInvariant c 0) (fun p => StateInvariant c 0 p.2) (JumpOp.stepCore pc ctx s op) := by
+  cases op <;> simp only [JumpOp.stepCore] <;> inv_walk
 
 /-- A semantic fault has no frame. Every ordinary exit carries a bounded state. -/
 def ExitInvariant (c : Nat) : Except Fault Frame.Exit → Prop
@@ -555,10 +555,10 @@ private theorem catchHalt_invariant {c : Nat}
   | ok x => exact h
 
 private theorem selfdestruct_invariant (ctx : CallContext) (s : Frame.State) {c : Nat} (h : StateInvariant c 0 s) :
-    ExitInvariant c (HaltOp.run ctx s .selfdestruct) := by
+    ExitInvariant c (HaltOp.step ctx s .selfdestruct) := by
   cases hs : ctx.block.rules.stateGas with
   | none =>
-    simp only [HaltOp.run, hs]
+    simp only [HaltOp.step, hs]
     apply catchHalt_invariant
     refine Walk.bind (State.popToAddress_invariant h) ?_
     rintro ⟨donee, t⟩ ht
@@ -578,7 +578,7 @@ private theorem selfdestruct_invariant (ctx : CallContext) (s : Frame.State) {c 
         repeat' split
         all_goals first | exact hu | (unfold Frame.State.creditSelfdestructRefund; split <;> exact hu)
   | some state =>
-    simp only [HaltOp.run, hs]
+    simp only [HaltOp.step, hs]
     apply catchHalt_invariant
     refine Walk.bind (State.assertDynamic_invariant ctx h) ?_
     intro _ _
@@ -601,8 +601,8 @@ private theorem selfdestruct_invariant (ctx : CallContext) (s : Frame.State) {c 
         repeat' split
         all_goals exact hv
 
-theorem HaltOp.run_invariant (ctx : CallContext) (s : Frame.State) {c : Nat} (h : StateInvariant c 0 s)
-    (op : Jaune.HaltOp) : ExitInvariant c (HaltOp.run ctx s op) := by
+theorem HaltOp.step_invariant (ctx : CallContext) (s : Frame.State) {c : Nat} (h : StateInvariant c 0 s)
+    (op : Jaune.HaltOp) : ExitInvariant c (HaltOp.step ctx s op) := by
   cases op with
   | stop => exact h
   | selfdestruct => exact selfdestruct_invariant _ _ h
@@ -765,10 +765,10 @@ private theorem toStep_invariant {c pc : Nat} {o : MessageOp.Outcome}
 theorem NextOp.step_invariant (r : Frame.Running) {c : Nat} (h : StateInvariant c 0 r.state) (op : Jaune.NextOp) :
     StepInvariant c (NextOp.step r op) := by
   cases op with
-  | plain p => exact ofHalt_invariant (PlainOp.runCore_invariant _ _ _ h p)
+  | plain p => exact ofHalt_invariant (PlainOp.stepCore_invariant _ _ _ h p)
   | message m => exact toStep_invariant (MessageOp.step_invariant _ _ h m)
-  | push xs _ => exact ofHalt_invariant (Family.run_invariant _ r h)
-  | dupn imm | swapn imm | exchange imm => exact ofHalt_invariant (Family.run_invariant _ r h)
+  | push xs _ => exact ofHalt_invariant (Family.step_invariant _ r h)
+  | dupn imm | swapn imm | exchange imm => exact ofHalt_invariant (Family.step_invariant _ r h)
 
 /-- The single-step invariant for every decoder outcome and fork. -/
 theorem step_invariant {r : Frame.Running} {c : Nat} (h : StateInvariant c 0 r.state) {out : Step}
@@ -778,8 +778,8 @@ theorem step_invariant {r : Frame.Running} {c : Nat} (h : StateInvariant c 0 r.s
   · cases hs; exact h
   · cases hs; exact NextOp.step_invariant _ h _
   · rename_i j _
-    have hj := JumpOp.runCore_invariant r.pc r.context r.state h j
-    unfold JumpOp.run at hs
+    have hj := JumpOp.stepCore_invariant r.pc r.context r.state h j
+    unfold JumpOp.step at hs
     split at hs
     · rename_i p he
       rw [he] at hj
@@ -788,8 +788,8 @@ theorem step_invariant {r : Frame.Running} {c : Nat} (h : StateInvariant c 0 r.s
       rw [he] at hj
       cases hs; exact hj
   · rename_i op _
-    have hh := HaltOp.run_invariant r.context r.state h op
-    cases he : HaltOp.run r.context r.state op with
+    have hh := HaltOp.step_invariant r.context r.state h op
+    cases he : HaltOp.step r.context r.state op with
     | error e => rw [he] at hs; cases hs
     | ok exit => rw [he] at hs hh; cases hs; exact hh
 end RunInvariants

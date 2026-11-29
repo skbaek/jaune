@@ -49,7 +49,7 @@ private def totalGuardRunning (m : Message) : Frame.Running :=
 /-- The frame's raw exit before settlement, when its code runs: `Frame.runTop`'s `exec`. -/
 private def totalGuardRaw (f : Frame) : Option (Except Fault Frame.Exit) :=
   match enterWith f f.checkpoint with
-  | .run r => some (exec r)
+  | .run r => some (Frame.run r)
   | .done _ => none
 
 /-- The settled result's halt reason, output and measure, and the top of the stack the frame's
@@ -68,7 +68,7 @@ private def totalGuardSummary (f : Frame) :
 -- out-of-gas result, because the seeded budget is provably sufficient.
 private def totalGuardArithmeticLoop : Bool :=
   let m := totalGuardMessage [0x5B, 0x60, 0x00, 0x56] 1000 8
-  match exec (totalGuardRunning m), Frame.runTop (totalGuardFrame m) with
+  match Frame.run (totalGuardRunning m), Frame.runTop (totalGuardFrame m) with
   | .ok (.halted reason _), .ok r =>
     reason == .outOfGas .none &&
       r.error? == some (.halt (.outOfGas .none)) &&
@@ -140,7 +140,7 @@ private def totalGuardDepthZero : Bool :=
 -- A PUSH with zero gas halts through the frozen OutOfGasError channel.
 private def totalGuardOutOfGas : Bool :=
   let m := totalGuardMessage [0x60, 0x01, 0x00] 0 8
-  match exec (totalGuardRunning m) with
+  match Frame.run (totalGuardRunning m) with
   | .ok (.halted reason _) => reason == .outOfGas .none
   | _ => false
 

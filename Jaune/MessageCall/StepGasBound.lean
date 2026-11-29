@@ -63,7 +63,7 @@ private theorem messageStep_bound {ctx : CallContext} {n pc : Nat} (o : MessageO
 theorem NextOp.step_gasBound (r : Frame.Running) (n : Jaune.NextOp) :
     (NextOp.step r n).GasBound r.context r.state.machine.gasMeasure := by
   cases n with
-  | plain op => exact ofHalt_bound (PlainOp.runCore_gas r.pc r.context r.state op (Nat.le_refl _))
+  | plain op => exact ofHalt_bound (PlainOp.stepCore_gas r.pc r.context r.state op (Nat.le_refl _))
   | message op => exact messageStep_bound _ (MessageOp.step_gas r.context r.state op)
   | push xs _ => exact ofHalt_bound (WordRow.run_gas _ (NextOp.pushRow_cost_pos xs) r (Nat.le_refl _))
   | dupn imm =>
@@ -83,18 +83,18 @@ theorem step_gasBound (r : Frame.Running) (out : Step) (h : step r = .ok out) :
   · cases h
     exact NextOp.step_gasBound _ _
   · rename_i j _
-    have law := JumpOp.runCore_gas r.pc r.context r.state j (Nat.le_refl _)
-    unfold JumpOp.run at h
-    cases he : JumpOp.runCore r.pc r.context r.state j with
+    have law := JumpOp.stepCore_gas r.pc r.context r.state j (Nat.le_refl _)
+    unfold JumpOp.step at h
+    cases he : JumpOp.stepCore r.pc r.context r.state j with
     | error p => rw [he] at law h; cases h; exact (spill_le p.2).trans law
     | ok p => rcases p with ⟨pc, s⟩; rw [he] at law h; cases h; exact law
   · rename_i l _
-    cases he : HaltOp.run r.context r.state l with
+    cases he : HaltOp.step r.context r.state l with
     | error f => rw [he] at h; contradiction
     | ok e =>
       rw [he] at h
       cases h
-      have law := HaltOp.run_gas _ _ _ e he
+      have law := HaltOp.step_gas _ _ _ e he
       cases e with
       | finished _ s | reverted _ s => exact law
       | halted _ s => exact (spill_le s).trans law

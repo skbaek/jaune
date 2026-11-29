@@ -202,10 +202,10 @@ local macro "meter_walk" : tactic => `(tactic| repeat' first
   | split)
 
 /-- Jump instructions preserve the state-gas meter on both successful and exceptional exits. -/
-theorem JumpOp.runCore_meter (pc : Nat) (ctx : CallContext) (s : Frame.State) (op : Jaune.JumpOp) :
+theorem JumpOp.stepCore_meter (pc : Nat) (ctx : CallContext) (s : Frame.State) (op : Jaune.JumpOp) :
     Walk (·.machine.stateGas = s.machine.stateGas) (fun p => p.2.machine.stateGas = s.machine.stateGas)
-      (JumpOp.runCore pc ctx s op) := by
-  cases op <;> simp only [JumpOp.runCore]
+      (JumpOp.stepCore pc ctx s op) := by
+  cases op <;> simp only [JumpOp.stepCore]
   case jumpdest =>
     refine Walk.bind (Frame.State.chargeGas_meter s _) ?_
     intro _ h
@@ -315,10 +315,10 @@ private theorem TstoreRow.step_meter (row : TstoreRow) (o : OpcodeRules) (isStat
 
 /-- A family step keeps the incoming meter when state gas is disabled: only `SSTORE`'s state-gas
 charge and credit could move it, and its row has none without state-gas rules. -/
-theorem Family.run_meter (f : Family) (x : Frame.Running)
+theorem Family.step_meter (f : Family) (x : Frame.Running)
     (hn : x.context.block.rules.stateGas = none) :
     Walk (·.machine.stateGas = x.state.machine.stateGas) (·.machine.stateGas = x.state.machine.stateGas)
-      (f.run x) := by
+      (f.step x) := by
   cases f with
   | word row => exact liftMachine_meter (WordRow.step_stateGas row _ _ _)
   | shuffle row => exact liftMachine_meter (ShuffleRow.step_stateGas row _ _)
@@ -366,11 +366,11 @@ theorem Family.run_meter (f : Family) (x : Frame.Running)
 
 /-- A plain instruction preserves the incoming meter when state gas is disabled. The state-gas-enabled storage
 branches take a separate charge and are excluded by the rules premise. -/
-theorem PlainOp.runCore_meter (pc : Nat) (ctx : CallContext) (s : Frame.State)
+theorem PlainOp.stepCore_meter (pc : Nat) (ctx : CallContext) (s : Frame.State)
     (hn : ctx.block.rules.stateGas = none) (op : Jaune.PlainOp) :
     Walk (·.machine.stateGas = s.machine.stateGas) (·.machine.stateGas = s.machine.stateGas)
-      (PlainOp.runCore pc ctx s op) :=
-  Family.run_meter (PlainOp.family op) ⟨pc, ctx, s⟩ hn
+      (PlainOp.stepCore pc ctx s op) :=
+  Family.step_meter (PlainOp.family op) ⟨pc, ctx, s⟩ hn
 
 private def exitMeter (g : StateGasMeter) : Except Fault Frame.Exit → Prop
   | .ok exit => exit.state.machine.stateGas = g
@@ -389,8 +389,8 @@ private theorem creditBeneficiary_meter (rules : ForkRules) (a : Address) (v : U
 
 private theorem selfdestruct_meter (ctx : CallContext) (s : Frame.State)
     (hn : ctx.block.rules.stateGas = none) :
-    exitMeter s.machine.stateGas (HaltOp.run ctx s .selfdestruct) := by
-  simp only [HaltOp.run, hn]
+    exitMeter s.machine.stateGas (HaltOp.step ctx s .selfdestruct) := by
+  simp only [HaltOp.step, hn]
   apply catchHalt_meter
   refine Walk.bind (Frame.State.popToAddress_meter s) ?_
   intro ⟨donee, s₁⟩ h₁
@@ -411,10 +411,10 @@ private theorem selfdestruct_meter (ctx : CallContext) (s : Frame.State)
       · exact (creditBeneficiary_meter _ _ _ _).trans h₂
 
 /-- Before state gas, a halt instruction leaves the meter intact, including exceptional exits. -/
-theorem HaltOp.run_meter (ctx : CallContext) (s : Frame.State) (op : Jaune.HaltOp)
-    (hn : ctx.block.rules.stateGas = none) {exit} (h : HaltOp.run ctx s op = .ok exit) :
+theorem HaltOp.step_meter (ctx : CallContext) (s : Frame.State) (op : Jaune.HaltOp)
+    (hn : ctx.block.rules.stateGas = none) {exit} (h : HaltOp.step ctx s op = .ok exit) :
     exit.state.machine.stateGas = s.machine.stateGas := by
-  suffices hp : exitMeter s.machine.stateGas (HaltOp.run ctx s op) by
+  suffices hp : exitMeter s.machine.stateGas (HaltOp.step ctx s op) by
     rw [h] at hp
     exact hp
   cases op with
@@ -570,9 +570,9 @@ theorem Step.ofHalt_stateGasZero (pc : Nat) {x}
   | ok _ => exact h
 
 theorem Step.ofJump_stateGasZero (running : Frame.Running) (op : Jaune.JumpOp)
-    (h : running.state.machine.stateGas = .zero) : (Step.ofJump (JumpOp.run running op)).StateGasZero := by
-  have hj := JumpOp.runCore_meter running.pc running.context running.state op
-  unfold JumpOp.run
+    (h : running.state.machine.stateGas = .zero) : (Step.ofJump (JumpOp.step running op)).StateGasZero := by
+  have hj := JumpOp.stepCore_meter running.pc running.context running.state op
+  unfold JumpOp.step
   split
   · rename_i e he
     rw [he] at hj
@@ -594,13 +594,13 @@ theorem NextOp.step_stateGasZero (running : Frame.Running)
   cases op with
   | plain p =>
     apply Step.ofHalt_stateGasZero
-    exact Walk.meter (PlainOp.runCore_meter _ _ _ hn p) hs
+    exact Walk.meter (PlainOp.stepCore_meter _ _ _ hn p) hs
   | message m =>
     exact MessageOp.Outcome.toStep_stateGasZero _ (MessageOp.step_stateGasZero hn hs m)
   | push xs h =>
-    exact Step.ofHalt_stateGasZero _ (Walk.meter (Family.run_meter _ running hn) hs)
+    exact Step.ofHalt_stateGasZero _ (Walk.meter (Family.step_meter _ running hn) hs)
   | dupn imm | swapn imm | exchange imm =>
-    exact Step.ofHalt_stateGasZero _ (Walk.meter (Family.run_meter _ running hn) hs)
+    exact Step.ofHalt_stateGasZero _ (Walk.meter (Family.step_meter _ running hn) hs)
 
 theorem step_stateGasZero {running : Frame.Running} {next : Step}
     (hn : running.context.block.rules.stateGas = none) (hs : running.state.machine.stateGas = .zero)
@@ -611,11 +611,11 @@ theorem step_stateGasZero {running : Frame.Running} {next : Step}
   · cases h; exact NextOp.step_stateGasZero _ hn hs _
   · cases h; exact Step.ofJump_stateGasZero _ _ hs
   · rename_i op _
-    cases he : HaltOp.run running.context running.state op with
+    cases he : HaltOp.step running.context running.state op with
     | error e => rw [he] at h; cases h
     | ok exit =>
       rw [he] at h
       cases h
-      exact (HaltOp.run_meter _ _ op hn he).trans hs
+      exact (HaltOp.step_meter _ _ op hn he).trans hs
 
 end Jaune

@@ -35,7 +35,7 @@ end Frame.State
 Outside the instruction table (goal S4): a jump returns the next program counter, which a family
 step, over the frame state alone, cannot (W4 design note §2.3), so the class keeps these explicit
 equations. -/
-def JumpOp.runCore (pc : Nat) (ctx : CallContext) (s : Frame.State) :
+def JumpOp.stepCore (pc : Nat) (ctx : CallContext) (s : Frame.State) :
     JumpOp → Except (ExceptionalHalt × Frame.State) (Nat × Frame.State)
   | .jumpdest => do
     let s ← s.chargeGas Gas.jumpdest
@@ -57,9 +57,9 @@ def JumpOp.runCore (pc : Nat) (ctx : CallContext) (s : Frame.State) :
     .ok (pc', s)
 
 /-- A jump on a running frame: the frame goes on at the new program counter. -/
-def JumpOp.run (r : Frame.Running) (j : JumpOp) :
+def JumpOp.step (r : Frame.Running) (j : JumpOp) :
     Except (ExceptionalHalt × Frame.State) Frame.Running :=
-  match JumpOp.runCore r.pc r.context r.state j with
+  match JumpOp.stepCore r.pc r.context r.state j with
   | .error e => .error e
   | .ok (pc, s) => .ok ⟨pc, r.context, s⟩
 
@@ -76,7 +76,7 @@ logs the sweep, and schedules the originator without zeroing it.
 Outside the instruction table (goal S4): a halt produces a `Frame.Exit`, and `SELFDESTRUCT` can end
 in an internal fault, which a family's error type (`ExceptionalHalt × _`) cannot carry (W4 design
 note §2.3), so the class keeps these explicit equations. -/
-def HaltOp.run (ctx : CallContext) (s : Frame.State) : HaltOp → Except Fault Frame.Exit
+def HaltOp.step (ctx : CallContext) (s : Frame.State) : HaltOp → Except Fault Frame.Exit
   | .stop => .ok (.finished [] s)
   | .revert => Frame.Exit.catchHalt do
     let (start, s) ← s.popToNat

@@ -4,13 +4,13 @@ section
 open Jaune
 namespace Jaune
 /-- Request-producing calls require code and a successful settlement. -/
-def processCheckedSystemRun (block : BlockContext) (state : State)
-    (target : Address) (data : Bytes) : Except TransitionError SystemRun := do
+def SystemCall.runChecked (block : BlockContext) (state : State)
+    (target : Address) (data : Bytes) : Except TransitionError SystemCall.Result := do
   let code := state.getCode target
   if code.isEmpty then
     .error <| .block <| .systemContractEmpty <| .text
       s!"system contract address {target.toHex} holds no code"
-  let run ← (processSystemRun block state target code data).mapError
+  let run ← (SystemCall.run block state target code data).mapError
     (fun fault => TransitionError.vm fault.toEvmError)
   match run.settlement.error with
   | some halt => .error <| .block <| .systemContractCallFailed target halt
@@ -23,7 +23,7 @@ open Jaune
 namespace Jaune
 def processCheckedSystemTransaction (block : BlockContext) (state : State)
     (target : Address) (data : Bytes) : Except TransitionError TopLevel.Settlement :=
-  (processCheckedSystemRun block state target data).map SystemRun.settlement
+  (SystemCall.runChecked block state target data).map SystemCall.Result.settlement
 end Jaune
 end
 
@@ -31,12 +31,12 @@ section
 open Jaune
 namespace Jaune
 /-- What one accepted operation records, beside its next prefix. -/
-inductive BodyOperationRun where
-  | systemCall (index : Nat) (address : Address) (run : SystemRun)
-  | transaction (run : TransactionRun)
+inductive Body.OperationResult where
+  | systemCall (index : Nat) (address : Address) (run : SystemCall.Result)
+  | transaction (run : Transaction.Result)
   | withdrawals (index : Nat) (ws : List Withdrawal)
   | depositRequests (requests : Bytes)
-  | requestCall (index : Nat) (type : UInt8) (address : Address) (run : SystemRun)
+  | requestCall (index : Nat) (type : UInt8) (address : Address) (run : SystemCall.Result)
   | rewards (coinbase : Address) (minerReward : Nat) (credits : List (Address × Nat))
   | buildAccessList (list : BlockAccessList)
   | checkAccessListLimit
@@ -48,11 +48,11 @@ open Jaune
 namespace Jaune.Body
 /-- Execute one operation from the prefix state, in the block `block`. The streaming runner
 discards the operation record, while the recording runner keeps it. -/
-@[inline] def stepWith {α : Type} (observe : BodyOperationRun → Jaune.Body.Prefix → α)
+@[inline] def stepWith {α : Type} (observe : Body.OperationResult → Jaune.Body.Prefix → α)
     (block : BlockContext) (p : Jaune.Body.Prefix) : BodyOperation → Except TransitionError α
   | .systemCall address data index => do
     let data ← data
-    let message ← (processSystemRun block p.state address (p.state.getCode address) data).mapError
+    let message ← (SystemCall.run block p.state address (p.state.getCode address) data).mapError
       (fun fault => TransitionError.vm fault.toEvmError)
     let run := message.settlement
     pure <| observe (.systemCall index address message) { p with
@@ -74,7 +74,7 @@ discards the operation record, while the recording runner keeps it. -/
     pure <| observe (.depositRequests deposits) { p with
       requests := if deposits.length > 0 then p.requests ++ [depositRequestType ++ deposits] else p.requests }
   | .requestCall type address index => do
-    let message ← processCheckedSystemRun block p.state address []
+    let message ← SystemCall.runChecked block p.state address []
     let run := message.settlement
     pure <| observe (.requestCall index type address message) { p with
       state := run.state
@@ -111,8 +111,8 @@ section
 open Jaune
 namespace Jaune.Body
 /-- Keep the record of the same operation executed by the streaming step. -/
-def stepRun (block : BlockContext) (p : Jaune.Body.Prefix) (op : BodyOperation) :
-    Except TransitionError (BodyOperationRun × Jaune.Body.Prefix) :=
+def stepRecorded (block : BlockContext) (p : Jaune.Body.Prefix) (op : BodyOperation) :
+    Except TransitionError (Body.OperationResult × Jaune.Body.Prefix) :=
   stepWith Prod.mk block p op
 end Jaune.Body
 end
@@ -120,20 +120,20 @@ end
 section
 open Jaune
 namespace Jaune.Body
-theorem stepRun_prefix (block : BlockContext) (p : Jaune.Body.Prefix) (op : BodyOperation) :
-    (stepRun block p op).map Prod.snd = step block p op := by
-  cases op <;> simp only [stepRun, step, stepWith]
+theorem stepRecorded_next (block : BlockContext) (p : Jaune.Body.Prefix) (op : BodyOperation) :
+    (stepRecorded block p op).map Prod.snd = step block p op := by
+  cases op <;> simp only [stepRecorded, step, stepWith]
   case systemCall address data index =>
     cases data with
     | error => rfl
     | ok bytes =>
       simp only [bind, Except.bind]
-      cases processSystemRun block p.state address (p.state.getCode address) bytes <;> rfl
+      cases SystemCall.run block p.state address (p.state.getCode address) bytes <;> rfl
   case transaction tx index =>
     cases Transaction.run block p.state p.toBlockOutput tx index <;> rfl
   case depositRequests => cases parseDepositRequests p.toBlockOutput <;> rfl
   case requestCall type address index =>
-    cases processCheckedSystemRun block p.state address [] <;> rfl
+    cases SystemCall.runChecked block p.state address [] <;> rfl
   case checkAccessListLimit =>
     cases checkBlockAccessListGasLimit block.rules block.gasLimit p.blockAccessList <;> rfl
   all_goals rfl
@@ -144,12 +144,12 @@ section
 open Jaune
 namespace Jaune.Body
 /-- The executed operations in order, together with their final prefix. -/
-def run (block : BlockContext) : Jaune.Body.Prefix → List BodyOperation →
-    Except TransitionError (List BodyOperationRun × Jaune.Body.Prefix)
+def runRecorded (block : BlockContext) : Jaune.Body.Prefix → List BodyOperation →
+    Except TransitionError (List Body.OperationResult × Jaune.Body.Prefix)
   | p, [] => .ok ([], p)
   | p, op :: ops => do
-    let (record, next) ← stepRun block p op
-    let (records, final) ← run block next ops
+    let (record, next) ← stepRecorded block p op
+    let (records, final) ← runRecorded block next ops
     pure (record :: records, final)
 end Jaune.Body
 end
@@ -235,7 +235,7 @@ open Jaune
 namespace Jaune.Body
 /-- Decode before executing the importer operations, including pre-execution system calls, from
 the empty prefix over the block's prestate. -/
-def importer (block : BlockContext) (state : State) (txs : List (Bytes ⊕ Jaune.Transaction))
+def _root_.Jaune.Block.runBody (block : BlockContext) (state : State) (txs : List (Bytes ⊕ Jaune.Transaction))
     (ommers : List Header) (wds : List Withdrawal) : Except TransitionError Jaune.Body.Prefix := do
   let decoded ← txs.mapM (decodeTransaction block.rules)
   (operations block decoded ommers wds).foldlM (step block) (Jaune.Body.Prefix.init state)
@@ -249,6 +249,6 @@ namespace Jaune
 block output. -/
 def applyBody (block : BlockContext) (state : State) (txs : List (Bytes ⊕ Jaune.Transaction))
     (ommers : List Header) (wds : List Withdrawal) : Except TransitionError (State × BlockOutput) :=
-  Jaune.Body.Prefix.output <$> Body.importer block state txs ommers wds
+  Jaune.Body.Prefix.output <$> Block.runBody block state txs ommers wds
 end Jaune
 end

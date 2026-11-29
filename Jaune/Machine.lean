@@ -223,7 +223,7 @@ structure Block : Type where
   withdrawals : List Withdrawal
 
 structure BlockChain : Type where
-  blocks : List Block
+  window : List Block
   state : State
   chainId : UInt64
 

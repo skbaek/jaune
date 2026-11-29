@@ -160,9 +160,9 @@ def observeCall : Option CallObservation := do
   let start ← entered f
   let (child, _) ← firstSpawn 100 start
   let .run childStart := enter child | none
-  let .ok raw := exec childStart | none
+  let .ok raw := Frame.run childStart | none
   let .ok result := settle child raw | none
-  let .ok callerRaw := exec start | none
+  let .ok callerRaw := Frame.run start | none
   let .ok (.success _ _ _ world substate _) := Frame.runTop f | none
   let (state, logs) ← rendered callInput
   pure {
@@ -187,9 +187,9 @@ def observeCreate : Option CreateObservation := do
   let start ← entered f
   let (child, _) ← firstSpawn 100 start
   let .run childStart := enter child | none
-  let .ok raw := exec childStart | none
+  let .ok raw := Frame.run childStart | none
   let .ok result := settle child raw | none
-  let .ok callerRaw := exec start | none
+  let .ok callerRaw := Frame.run start | none
   let .ok (.success _ _ meter world substate _) := Frame.runTop f | none
   let (state, _) ← rendered createInput
   pure {

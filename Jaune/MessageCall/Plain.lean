@@ -16,7 +16,7 @@ open Jaune
 can change outside the machine: `liftMachine` nothing, `liftLog` one appended log, `liftRead` one
 warmed key and one recorded read, `liftStore` at most one slot of the recipient plus its warming,
 its refund and its reads. -/
-def Family.run (f : Family) (x : Frame.Running) :
+def Family.step (f : Family) (x : Frame.Running) :
     Except (ExceptionalHalt × Frame.State) Frame.State :=
   let rules := x.context.block.rules
   let context := x.context
@@ -41,14 +41,14 @@ namespace PlainOp
 /-- The plain instructions over the lifetime-grouped state: each runs its family's step on its
 row. `pc` is the program counter (`PC` reads it), `ctx` what the frame reads of its message, `s`
 its state. -/
-def runCore (pc : Nat) (ctx : CallContext) (s : Frame.State) (op : Jaune.PlainOp) :
+def stepCore (pc : Nat) (ctx : CallContext) (s : Frame.State) (op : Jaune.PlainOp) :
     Except (ExceptionalHalt × Frame.State) Frame.State :=
-  (PlainOp.family op).run ⟨pc, ctx, s⟩
+  (PlainOp.family op).step ⟨pc, ctx, s⟩
 
 /-- A running frame's plain instruction (the form W4 states its table over). -/
-def run (x : Frame.Running) (op : Jaune.PlainOp) :
+def step (x : Frame.Running) (op : Jaune.PlainOp) :
     Except (ExceptionalHalt × Frame.State) Frame.State :=
-  runCore x.pc x.context x.state op
+  stepCore x.pc x.context x.state op
 
 end PlainOp
 end Jaune

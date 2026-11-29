@@ -279,10 +279,10 @@ private theorem ReadRow.step_within (row : ReadRow) (rules : ForkRules) (ctx : C
 
 /-- A family step spends at most the frame's potential: the gas it charges pays for the memory it
 extends; a state-gas credit or charge only moves gas between the meters. -/
-theorem Family.run_memoryPotential (f : Family) (x : Frame.Running) :
+theorem Family.step_memoryPotential (f : Family) (x : Frame.Running) :
     Walk (fun t => Machine.memoryPotential t.machine ≤ Machine.memoryPotential x.state.machine)
       (fun t => Machine.memoryPotential t.machine ≤ Machine.memoryPotential x.state.machine)
-      (f.run x) := by
+      (f.step x) := by
   cases f with
   | word row => exact Walk.liftMachine (Hm := Within _) (Pm := Within _) (WordRow.step_within row _ _ _)
   | shuffle row => exact Walk.liftMachine (Hm := Within _) (Pm := Within _) (ShuffleRow.step_within row _ _)
@@ -329,11 +329,11 @@ theorem Family.run_memoryPotential (f : Family) (x : Frame.Running) :
         exact within_of rfl (by simp only [Frame.State.withMachine_machine, Machine.gasMeasure]; omega)
 
 /-- A plain instruction can spend the frame’s gas and expand memory up to its original potential. -/
-theorem PlainOp.runCore_memoryPotential (pc : Nat) (ctx : CallContext) (s : Frame.State) (op : Jaune.PlainOp)
+theorem PlainOp.stepCore_memoryPotential (pc : Nat) (ctx : CallContext) (s : Frame.State) (op : Jaune.PlainOp)
     (_hn : ctx.block.rules.stateGas = none) :
     Walk (fun t => Machine.memoryPotential t.machine ≤ Machine.memoryPotential s.machine)
       (fun t => Machine.memoryPotential t.machine ≤ Machine.memoryPotential s.machine)
-      (PlainOp.runCore pc ctx s op) :=
-  Family.run_memoryPotential (PlainOp.family op) ⟨pc, ctx, s⟩
+      (PlainOp.stepCore pc ctx s op) :=
+  Family.step_memoryPotential (PlainOp.family op) ⟨pc, ctx, s⟩
 
 end Jaune

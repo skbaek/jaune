@@ -232,9 +232,9 @@ private theorem ofHalt_memory (pc : Nat) {x} {n : Nat} (h : Walk
   | ok s => exact h
 
 private theorem ofJump_memory (r : Frame.Running) (op : Jaune.JumpOp) :
-    (Step.ofJump (JumpOp.run r op)).MemoryAccounted (Machine.memoryPotential r.state.machine) := by
-  have hj := JumpOp.runCore_memoryPotential r.pc r.context r.state op
-  unfold JumpOp.run
+    (Step.ofJump (JumpOp.step r op)).MemoryAccounted (Machine.memoryPotential r.state.machine) := by
+  have hj := JumpOp.stepCore_memoryPotential r.pc r.context r.state op
+  unfold JumpOp.step
   split
   · rename_i e he
     rw [he] at hj; cases e
@@ -252,10 +252,10 @@ theorem NextOp.step_memoryAccounted (r : Frame.Running) (op : Jaune.NextOp)
     (hn : r.context.block.rules.stateGas = none) :
     (NextOp.step r op).MemoryAccounted (Machine.memoryPotential r.state.machine) := by
   cases op with
-  | plain p => exact ofHalt_memory _ (PlainOp.runCore_memoryPotential _ _ _ p hn)
+  | plain p => exact ofHalt_memory _ (PlainOp.stepCore_memoryPotential _ _ _ p hn)
   | message m => exact toStep_memory _ (MessageOp.step_memoryAccounted _ _ m hn)
-  | push xs h => exact ofHalt_memory _ (Family.run_memoryPotential _ r)
-  | dupn imm | swapn imm | exchange imm => exact ofHalt_memory _ (Family.run_memoryPotential _ r)
+  | push xs h => exact ofHalt_memory _ (Family.step_memoryPotential _ r)
+  | dupn imm | swapn imm | exchange imm => exact ofHalt_memory _ (Family.step_memoryPotential _ r)
 
 theorem step_memory_accounting_output (r : Frame.Running) (hn : r.context.block.rules.stateGas = none)
     {next : Step} (h : step r = .ok next) : next.MemoryAccounted (Machine.memoryPotential r.state.machine) := by
@@ -265,10 +265,10 @@ theorem step_memory_accounting_output (r : Frame.Running) (hn : r.context.block.
   · cases h; exact NextOp.step_memoryAccounted r _ hn
   · cases h; exact ofJump_memory r _
   · rename_i op _
-    cases he : HaltOp.run r.context r.state op with
+    cases he : HaltOp.step r.context r.state op with
     | error e => rw [he] at h; cases h
     | ok e =>
       rw [he] at h; cases h
-      exact HaltOp.run_memory_accounting_output _ _ op hn he
+      exact HaltOp.step_memory_accounting_output _ _ op hn he
 
 end Jaune

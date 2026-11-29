@@ -199,9 +199,9 @@ private theorem liftStore_canonical (rules : ForkRules) (a : Address)
 
 /-- Every family step keeps the world canonical: the machine lifts and the log lift keep the world,
 a read's touch keeps it, and a store's touch writes at most one slot (S4: the lift types). -/
-theorem Family.run_canonical (f : Family) {x : Frame.Running}
+theorem Family.step_canonical (f : Family) {x : Frame.Running}
     (h : Frame.State.Canonical x.state) :
-    Walk Frame.State.Canonical Frame.State.Canonical (f.run x) := by
+    Walk Frame.State.Canonical Frame.State.Canonical (f.step x) := by
   cases f with
   | word row => exact liftCanonical h _
   | shuffle row => exact liftCanonical h _
@@ -239,14 +239,14 @@ theorem Family.run_canonical (f : Family) {x : Frame.Running}
       rw [show s'.world = x.state.world from hk.1]; exact h
   | store kind => cases kind <;> exact liftStore_canonical _ _ _ h
 
-theorem PlainOp.runCore_canonical (pc : Nat) (ctx : CallContext) {s : Frame.State} (h : Frame.State.Canonical s)
-    (op : Jaune.PlainOp) : Walk Frame.State.Canonical Frame.State.Canonical (PlainOp.runCore pc ctx s op) :=
-  Family.run_canonical (PlainOp.family op) (x := ⟨pc, ctx, s⟩) h
+theorem PlainOp.stepCore_canonical (pc : Nat) (ctx : CallContext) {s : Frame.State} (h : Frame.State.Canonical s)
+    (op : Jaune.PlainOp) : Walk Frame.State.Canonical Frame.State.Canonical (PlainOp.stepCore pc ctx s op) :=
+  Family.step_canonical (PlainOp.family op) (x := ⟨pc, ctx, s⟩) h
 
-theorem JumpOp.runCore_canonical (pc : Nat) (ctx : CallContext) {s : Frame.State} (h : Frame.State.Canonical s)
+theorem JumpOp.stepCore_canonical (pc : Nat) (ctx : CallContext) {s : Frame.State} (h : Frame.State.Canonical s)
     (op : Jaune.JumpOp) :
-    Walk Frame.State.Canonical (fun p => Frame.State.Canonical p.2) (JumpOp.runCore pc ctx s op) := by
-  cases op <;> simp only [JumpOp.runCore] <;> canonical_walk
+    Walk Frame.State.Canonical (fun p => Frame.State.Canonical p.2) (JumpOp.stepCore pc ctx s op) := by
+  cases op <;> simp only [JumpOp.stepCore] <;> canonical_walk
 
 private def ExitCanonical : Except Fault Frame.Exit → Prop
   | .error _ => True
@@ -277,10 +277,10 @@ private theorem selfdestructRefund_canonical {s : Frame.State} (h : Frame.State.
   split <;> exact h
 
 private theorem selfdestruct_canonical (ctx : CallContext) {s : Frame.State} (h : Frame.State.Canonical s) :
-    ExitCanonical (HaltOp.run ctx s .selfdestruct) := by
+    ExitCanonical (HaltOp.step ctx s .selfdestruct) := by
   cases hs : ctx.block.rules.stateGas with
   | none =>
-    simp only [HaltOp.run, hs]
+    simp only [HaltOp.step, hs]
     apply catchHalt_canonical
     refine Walk.bind (liftValueCanonical h _) ?_
     rintro ⟨donee, t⟩ ht
@@ -305,7 +305,7 @@ private theorem selfdestruct_canonical (ctx : CallContext) {s : Frame.State} (h 
             (setBalance_canonical (creditBeneficiary_canonical hw _ _ _) _ _) _ _ _
         · exact creditBeneficiary_canonical hw _ _ _
   | some state =>
-    simp only [HaltOp.run, hs]
+    simp only [HaltOp.step, hs]
     apply catchHalt_canonical
     refine Walk.bind (Walk.assert (H := Frame.State.Canonical) h) ?_
     intro _ _
@@ -326,9 +326,9 @@ private theorem selfdestruct_canonical (ctx : CallContext) {s : Frame.State} (h 
         repeat' split
         all_goals exact World.Canonical.addBalance hw _ _
 
-theorem HaltOp.run_canonical (ctx : CallContext) {s : Frame.State} (hs : Frame.State.Canonical s)
-    (op : Jaune.HaltOp) {e : Frame.Exit} (h : HaltOp.run ctx s op = .ok e) : Frame.Exit.Canonical e := by
-  suffices hp : ExitCanonical (HaltOp.run ctx s op) by rw [h] at hp; exact hp
+theorem HaltOp.step_canonical (ctx : CallContext) {s : Frame.State} (hs : Frame.State.Canonical s)
+    (op : Jaune.HaltOp) {e : Frame.Exit} (h : HaltOp.step ctx s op = .ok e) : Frame.Exit.Canonical e := by
+  suffices hp : ExitCanonical (HaltOp.step ctx s op) by rw [h] at hp; exact hp
   cases op with
   | stop => exact hs
   | selfdestruct => exact selfdestruct_canonical _ hs
@@ -472,10 +472,10 @@ theorem NextOp.step_canonical {r : Frame.Running} (h : Frame.Running.Canonical r
     (NextOp.step r op).Canonical := by
   have hstate := h.2
   cases op with
-  | plain p => exact Step.ofHalt_canonical (PlainOp.runCore_canonical _ _ h.2 p)
+  | plain p => exact Step.ofHalt_canonical (PlainOp.stepCore_canonical _ _ h.2 p)
   | message m => exact MessageOp.Outcome.toStep_canonical (MessageOp.step_canonical _ _ h.1 h.2 m)
-  | push xs _ => exact Step.ofHalt_canonical (Family.run_canonical _ h.2)
-  | dupn imm | swapn imm | exchange imm => exact Step.ofHalt_canonical (Family.run_canonical _ h.2)
+  | push xs _ => exact Step.ofHalt_canonical (Family.step_canonical _ h.2)
+  | dupn imm | swapn imm | exchange imm => exact Step.ofHalt_canonical (Family.step_canonical _ h.2)
 
 theorem step_canonical {r : Frame.Running} (h : Frame.Running.Canonical r) {out : Step}
     (hs : step r = .ok out) : out.Canonical := by
@@ -484,15 +484,15 @@ theorem step_canonical {r : Frame.Running} (h : Frame.Running.Canonical r) {out 
   · cases hs; exact h.2
   · cases hs; exact NextOp.step_canonical h _
   · rename_i j _
-    have hj := JumpOp.runCore_canonical r.pc r.context h.2 j
-    unfold JumpOp.run at hs
+    have hj := JumpOp.stepCore_canonical r.pc r.context h.2 j
+    unfold JumpOp.step at hs
     split at hs
     · rename_i p he; rw [he] at hj; cases hs; cases p; exact hj
     · rename_i pc s he; rw [he] at hj; cases hs; exact hj
   · rename_i op _
-    cases he : HaltOp.run r.context r.state op with
+    cases he : HaltOp.step r.context r.state op with
     | error f => rw [he] at hs; cases hs
-    | ok exit => rw [he] at hs; cases hs; exact HaltOp.run_canonical _ h.2 op he
+    | ok exit => rw [he] at hs; cases hs; exact HaltOp.step_canonical _ h.2 op he
 
 /-- Charging the deposit affects only the machine. -/
 theorem chargeDeposit_world {rules : ForkRules} {code : Bytes} {s t : Frame.State}
@@ -594,12 +594,12 @@ theorem resume_canonical {rules : ForkRules} {p : Pending} {saved : Frame.State}
   all_goals cases h
   all_goals first | exact hs | exact hr
 
-theorem execFueled_run_canonical (fuel : Nat) (run : Frame.Running) (hi : Frame.Running.Canonical run)
-    {e : Frame.Exit} (h : (execFueled run fuel).run = some (.ok e)) : Frame.Exit.Canonical e := by
+theorem Frame.runFueled_run_canonical (fuel : Nat) (run : Frame.Running) (hi : Frame.Running.Canonical run)
+    {e : Frame.Exit} (h : (Frame.runFueled run fuel).run = some (.ok e)) : Frame.Exit.Canonical e := by
   induction fuel generalizing run e with
   | zero => nomatch h
   | succ fuel ih =>
-    rw [execFueled] at h
+    rw [Frame.runFueled] at h
     rcases hs : step run with fault | exit | ⟨pc, s⟩ | ⟨child, p, pc⟩ <;> rw [hs] at h
     · cases h
     · cases h; exact step_canonical hi hs
@@ -608,10 +608,10 @@ theorem execFueled_run_canonical (fuel : Nat) (run : Frame.Running) (hi : Frame.
       have hent := enter_canonical hf
       have resultCanonical : ∀ res, (match enter child with
           | .done result => some result
-          | .run cr => (execFueled cr fuel).run.map (· >>= settle child)) = some (.ok res) → res.Canonical := by
+          | .run cr => (Frame.runFueled cr fuel).run.map (· >>= settle child)) = some (.ok res) → res.Canonical := by
         intro res hres
         rcases he : enter child with cr | result <;> simp only [he] at hres hent
-        · rcases hx : (execFueled cr fuel).run with _ | err | exit <;> rw [hx] at hres
+        · rcases hx : (Frame.runFueled cr fuel).run with _ | err | exit <;> rw [hx] at hres
           · cases hres
           · cases hres
           · exact settle_canonical (ih cr hent hx) (Option.some.inj hres)
@@ -630,9 +630,9 @@ theorem execFueled_run_canonical (fuel : Nat) (run : Frame.Running) (hi : Frame.
         · rename_i s hres
           exact ih ⟨pc, run.context, s⟩ ⟨hi.1, resume_canonical hf.1 hr hres⟩ h
 
-theorem exec_canonical {run : Frame.Running} (h : Frame.Running.Canonical run)
-    {e : Frame.Exit} (he : exec run = .ok e) : Frame.Exit.Canonical e :=
-  execFueled_run_canonical _ run h ((execFueled_run_sufficientFuel run).trans (congrArg some he))
+theorem Frame.run_canonical {run : Frame.Running} (h : Frame.Running.Canonical run)
+    {e : Frame.Exit} (he : Frame.run run = .ok e) : Frame.Exit.Canonical e :=
+  Frame.runFueled_run_canonical _ run h ((Frame.runFueled_run_sufficientFuel run).trans (congrArg some he))
 
 /-- Running an entire frame and selecting its committed world preserves canonicality. -/
 theorem Frame.runTop_canonical {f : Frame} (hf : f.Canonical) {r : Frame.Result}
@@ -645,9 +645,9 @@ theorem Frame.runTop_canonical {f : Frame} (hf : f.Canonical) {r : Frame.Result}
     | run run =>
       rw [he] at h hi
       dsimp only at h
-      cases hx : exec run with
+      cases hx : Frame.run run with
       | error fault => rw [hx] at h; cases h
-      | ok exit => rw [hx] at h; exact settle_canonical (exec_canonical hi hx) h
+      | ok exit => rw [hx] at h; exact settle_canonical (Frame.run_canonical hi hx) h
   unfold Frame.worldAfter
   split
   · exact hr

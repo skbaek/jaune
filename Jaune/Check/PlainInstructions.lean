@@ -44,7 +44,7 @@ private def machineGuardState (gasLeft : Nat) (stack : List U256) : Frame.State 
 private abbrev MachineGuardRun := Except (ExceptionalHalt × Frame.State) Frame.State
 
 private def guardClz (fork : Fork) (gasLeft : Nat) (stack : List U256) : MachineGuardRun :=
-  PlainOp.runCore 0 (machineGuardContext fork) (machineGuardState gasLeft stack) .clz
+  PlainOp.stepCore 0 (machineGuardContext fork) (machineGuardState gasLeft stack) .clz
 
 private def guardClzError (e : MachineGuardRun) : String :=
   match e with
@@ -74,7 +74,7 @@ private def guardGasLeft (e : MachineGuardRun) : Option Nat :=
 -- slot number zero-extended to 256 bits; under BPO2 the byte 0x4B is unassigned.
 private def guardSlotnum (fork : Fork) (slot : UInt64) (gasLeft : Nat) (stack : List U256) :
     MachineGuardRun :=
-  PlainOp.runCore 0 (machineGuardContext fork slot) (machineGuardState gasLeft stack) .slotnum
+  PlainOp.stepCore 0 (machineGuardContext fork slot) (machineGuardState gasLeft stack) .slotnum
 
 #guard guardStack (guardSlotnum .amsterdam 12345 100 []) = some [Nat.toU256 12345]
 #guard guardGasLeft (guardSlotnum .amsterdam 12345 100 []) = some (100 - Gas.base)
@@ -96,7 +96,7 @@ private def guardSlotnum (fork : Fork) (slot : UInt64) (gasLeft : Nat) (stack : 
 untouched; under EIP-2929 the same arm charges the cold price and records the access. -/
 private def guardAccess (fork : Fork) (r : Jaune.PlainOp) (stack : List U256) :
     MachineGuardRun :=
-  PlainOp.runCore 0 (machineGuardContext fork) (machineGuardState 10000 stack) r
+  PlainOp.stepCore 0 (machineGuardContext fork) (machineGuardState 10000 stack) r
 
 private def guardAccessCharge (fork : Fork) (r : Jaune.PlainOp) (stack : List U256) :
     Option Nat :=
@@ -136,7 +136,7 @@ private def guardAccessWarmed (fork : Fork) (r : Jaune.PlainOp) (x : U256) : Opt
 -- hold; under Prague each runs its Prague body.
 private def guardPlainOp (fork : Fork) (gasLeft : Nat) (stack : List U256) (r : Jaune.PlainOp) :
     MachineGuardRun :=
-  PlainOp.runCore 0 (machineGuardContext fork) (machineGuardState gasLeft stack) r
+  PlainOp.stepCore 0 (machineGuardContext fork) (machineGuardState gasLeft stack) r
 
 -- EIP-145 shifts: Byzantium has none of them.
 #guard guardClzError (guardPlainOp .byzantium 100 [1, 7] .shl) = "InvalidOpcode"

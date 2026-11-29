@@ -39,7 +39,7 @@ structure ShuffleRow where
   shuffle : Option Shuffle
 
 /-- Run one shuffle on a charged machine: underflow, then (for `DUP`) overflow. -/
-def Shuffle.run (sh : Shuffle) (m : Machine) : Except (ExceptionalHalt × Machine) Machine :=
+def Shuffle.step (sh : Shuffle) (m : Machine) : Except (ExceptionalHalt × Machine) Machine :=
   match sh with
   | .dup index =>
     match m.stack[index]? with
@@ -61,7 +61,7 @@ def ShuffleRow.step (row : ShuffleRow) (opcodes : OpcodeRules) (m : Machine) :
   let m ← m.chargeGas row.cost
   match row.shuffle with
   | none => throw (.invalidOpcode .none, m)
-  | some sh => sh.run m
+  | some sh => sh.step m
 
 /-- EIP-8024's `DUPN`: the immediate decodes to the duplicated index. -/
 def NextOp.dupnRow (imm : UInt8) : ShuffleRow :=

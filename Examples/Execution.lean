@@ -71,8 +71,8 @@ def execution (ctx : CallContext) (base : Frame.State) (a b : UInt8) :
 
 /-- Adequacy connects the run to the checked total interpreter. -/
 theorem interpreter (ctx : CallContext) (base : Frame.State) (a b : UInt8) :
-    exec ⟨0, { ctx with code := code a b }, initial base⟩ =
+    Frame.run ⟨0, { ctx with code := code a b }, initial base⟩ =
       .ok (.finished [] (finalState base a b)) :=
-  (Frame.Run.exec_iff _ _).mp ⟨execution ctx base a b⟩
+  (Frame.run_iff _ _).mp ⟨execution ctx base a b⟩
 
 end Examples.Execution

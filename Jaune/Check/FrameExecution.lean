@@ -147,7 +147,7 @@ private def flattenGuardMessage (bytes : Bytes) (gas depthLeft : Nat) : Message 
 -- Arithmetic loop: the driver spends one unit per instruction and exhausts.
 private def flattenGuardArithmeticLoop : Bool :=
   let m := flattenGuardMessage [0x5B, 0x60, 0x00, 0x56] 1000 8
-  (execFueled (guardRunning m) 20).run.isNone
+  (Frame.runFueled (guardRunning m) 20).run.isNone
 
 #guard flattenGuardArithmeticLoop
 
@@ -350,7 +350,7 @@ private def meteringGuardSelfdestructCharges
     (fork : Fork) (stateGasGrant : Nat) : Option (Nat × Nat × Nat) :=
   let m := meteringGuardMessage fork stateGasGrant
   let s := meteringGuardStart fork stateGasGrant [meteringGuardCallee.toU256]
-  match HaltOp.run m.context s .selfdestruct with
+  match HaltOp.step m.context s .selfdestruct with
   | .ok (.finished _ d) =>
     some
       (meteringGuardGas - d.gasLeft,
@@ -464,7 +464,7 @@ private def meteringGuardDelegatedCharge (gas : GasSchedule) (value : U256) : Na
 -- A PUSH with zero gas halts through the frozen OutOfGasError channel.
 private def flattenGuardOutOfGas : Bool :=
   let m := flattenGuardMessage [0x60, 0x01, 0x00] 0 8
-  match (execFueled (guardRunning m) 10).run with
+  match (Frame.runFueled (guardRunning m) 10).run with
   | .some (.ok (.halted reason _)) => reason == .outOfGas .none
   | _ => false
 
@@ -476,7 +476,7 @@ private def flattenGuardOutOfGas : Bool :=
 private def flattenGuardJumpOutOfRange : Bool :=
   -- PUSH1 0xFF; JUMP — destination 255 is out of range for 3 bytes of code.
   let m := flattenGuardMessage [0x60, 0xFF, 0x56] 100 8
-  match (execFueled (guardRunning m) 10).run with
+  match (Frame.runFueled (guardRunning m) 10).run with
   | .some (.ok (.halted reason _)) => reason == .invalidJumpDestination .none
   | _ => false
 
@@ -486,7 +486,7 @@ private def flattenGuardJumpiOutOfRange : Bool :=
   -- PUSH1 0x01 (condition); PUSH1 0xFF (destination); JUMPI — taken branch,
   -- destination 255 is out of range for 5 bytes of code.
   let m := flattenGuardMessage [0x60, 0x01, 0x60, 0xFF, 0x57] 100 8
-  match (execFueled (guardRunning m) 10).run with
+  match (Frame.runFueled (guardRunning m) 10).run with
   | .some (.ok (.halted reason _)) => reason == .invalidJumpDestination .none
   | _ => false
 

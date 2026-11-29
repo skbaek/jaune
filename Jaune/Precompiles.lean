@@ -699,7 +699,7 @@ def catchWithOutOfGasPrecompile {ξ} (cost : Nat) (cond : ExceptionalHalt → Bo
 
 -- def bls12_map_fp2_to_g2(evm : Evm) -> None :
 
-def executeBls12PairingInner (data : Bytes) (cost : Nat) :
+def bls12PairingCheckInner (data : Bytes) (cost : Nat) :
     Except (EvmError × Nat) (Nat × Bytes) := do
   let mut result : Bls12Fp12 := 1
   for i in List.range (data.length / 384) do
@@ -719,7 +719,7 @@ def executeBls12PairingInner (data : Bytes) (cost : Nat) :
 
 -- def bls12_pairing(evm : Evm) -> None :
 
-def executePairingCheckInner (data : Bytes) (cost : Nat) :
+def altBn128PairingCheckInner (data : Bytes) (cost : Nat) :
     Except (EvmError × Nat) (Nat × Bytes) := do
   if data.length % 192 ≠ 0 then throw ⟨.halt (.outOfGas .none), cost⟩
   let mut result : AltBn128Fp12 := 1

@@ -79,22 +79,22 @@ macro_rules | `(tactic| warm_leaf) => `(tactic| ((apply warm_accessRule); warm_l
 /-! ### Plain instructions and jumps -/
 
 /-- A family step that goes on keeps every accessed address. -/
-theorem Family.run_accessedAddresses {f : Family} {x : Frame.Running} {s : Frame.State}
-    (h : f.run x = .ok s) {a : Address} (ha : a ∈ x.state.accessedAddresses) :
+theorem Family.step_accessedAddresses {f : Family} {x : Frame.Running} {s : Frame.State}
+    (h : f.step x = .ok s) {a : Address} (ha : a ∈ x.state.accessedAddresses) :
     a ∈ s.accessedAddresses := by
   cases f with
   | word row | shuffle row | memory row =>
-    simp only [Family.run, Frame.State.liftMachine] at h
+    simp only [Family.step, Frame.State.liftMachine] at h
     split at h
     · cases h
     · cases h; exact ha
   | log row =>
-    simp only [Family.run, Frame.State.liftLog] at h
+    simp only [Family.step, Frame.State.liftLog] at h
     split at h
     · cases h
     · cases h; exact ha
   | read row =>
-    simp only [Family.run, Frame.State.liftRead] at h
+    simp only [Family.step, Frame.State.liftRead] at h
     split at h
     · cases h
     · cases h
@@ -104,7 +104,7 @@ theorem Family.run_accessedAddresses {f : Family} {x : Frame.Running} {s : Frame
       rcases warmed with _ | ⟨b⟩ | ⟨b, k⟩ <;> rcases read with _ | ⟨c⟩ | ⟨c, l⟩
       all_goals first | exact ha | exact warm_addAccessedAddress b ha
   | store kind =>
-    cases kind <;> simp only [Family.run, Frame.State.liftStore] at h <;> split at h
+    cases kind <;> simp only [Family.step, Frame.State.liftStore] at h <;> split at h
     all_goals first
       | cases h; done
       | (cases h; rw [Frame.State.applyStoreTouch_accessedAddresses]; exact ha)
@@ -214,8 +214,8 @@ private def JumpPost (a : Address) (p : Nat × Frame.State) : Prop := a ∈ p.2.
 
 private theorem jump_walk (pc : Nat) (ctx : CallContext) (s : Frame.State) (j : JumpOp) {a : Address}
     (h : a ∈ s.accessedAddresses) :
-    Walk (fun _ => True) (JumpPost a) (JumpOp.runCore pc ctx s j) := by
-  cases j <;> simp only [JumpOp.runCore]
+    Walk (fun _ => True) (JumpPost a) (JumpOp.stepCore pc ctx s j) := by
+  cases j <;> simp only [JumpOp.stepCore]
   all_goals repeat' (first
     | (apply walk_pop; assumption; intro _ _ _)
     | (apply walk_chargeGas; assumption; intro _ _)
@@ -224,10 +224,10 @@ private theorem jump_walk (pc : Nat) (ctx : CallContext) (s : Frame.State) (j : 
     | assumption)
 
 /-- A jump that goes on keeps every accessed address. -/
-theorem JumpOp.run_accessedAddresses {x r : Frame.Running} {j : JumpOp} (h : JumpOp.run x j = .ok r)
+theorem JumpOp.step_accessedAddresses {x r : Frame.Running} {j : JumpOp} (h : JumpOp.step x j = .ok r)
     {a : Address} (ha : a ∈ x.state.accessedAddresses) : a ∈ r.state.accessedAddresses := by
-  unfold JumpOp.run at h
-  cases hj : JumpOp.runCore x.pc x.context x.state j with
+  unfold JumpOp.step at h
+  cases hj : JumpOp.stepCore x.pc x.context x.state j with
   | error e => rw [hj] at h; cases h
   | ok p =>
     rcases p with ⟨pc, s⟩
@@ -372,11 +372,11 @@ theorem step_next_accessedAddresses {r : Frame.Running} {pc : Nat} {s : Frame.St
   · rename_i n _
     have hn := Except.ok.inj h
     cases n with
-    | plain op => exact Family.run_accessedAddresses (ofHalt hn) ha
-    | push xs _ => exact Family.run_accessedAddresses (ofHalt hn) ha
-    | dupn imm => exact Family.run_accessedAddresses (ofHalt hn) ha
-    | swapn imm => exact Family.run_accessedAddresses (ofHalt hn) ha
-    | exchange imm => exact Family.run_accessedAddresses (ofHalt hn) ha
+    | plain op => exact Family.step_accessedAddresses (ofHalt hn) ha
+    | push xs _ => exact Family.step_accessedAddresses (ofHalt hn) ha
+    | dupn imm => exact Family.step_accessedAddresses (ofHalt hn) ha
+    | swapn imm => exact Family.step_accessedAddresses (ofHalt hn) ha
+    | exchange imm => exact Family.step_accessedAddresses (ofHalt hn) ha
     | message x =>
       simp only [NextOp.step] at hn
       cases hs : MessageOp.step r.context r.state x with
@@ -391,9 +391,9 @@ theorem step_next_accessedAddresses {r : Frame.Running} {pc : Nat} {s : Frame.St
     · cases hj
     · rename_i r' hr
       cases hj
-      exact JumpOp.run_accessedAddresses hr ha
+      exact JumpOp.step_accessedAddresses hr ha
   · rename_i l _
-    cases he : HaltOp.run r.context r.state l <;> rw [he] at h <;> cases h
+    cases he : HaltOp.step r.context r.state l <;> rw [he] at h <;> cases h
 
 /-- A caller resumed after its child keeps every address accessed in its saved state: a
 successful child's set is united into it, and a failed child leaves the saved set. -/
@@ -521,14 +521,14 @@ theorem Root.frames_warm (root : Root) {a : Address} (ha : a ∈ root.running.st
 
 /-- In every block of a kept history, every frame a top-level root enters starts with every
 address accessed when the root starts. -/
-theorem KeptHistory.frames_warm (blocks : List KeptBlock) :
+theorem IsHistory.frames_warm (blocks : List KeptBlock) :
     ∀ block ∈ blocks, ∀ root ∈ block.run.roots, ∀ n ∈ root.run.frames,
       ∀ a ∈ root.running.state.accessedAddresses, a ∈ n.start.state.accessedAddresses :=
   fun _ _ root _ _ hn _ ha => root.frames_warm ha hn
 
 /-- Every call of a top-level root of a kept history that ran started its child with every
 address accessed when that root started. -/
-theorem KeptHistory.calls_ran_warm {blocks : List KeptBlock} {block : KeptBlock} (_hb : block ∈ blocks)
+theorem IsHistory.calls_ran_warm {blocks : List KeptBlock} {block : KeptBlock} (_hb : block ∈ blocks)
     {root : Root} (_hr : root ∈ block.run.roots) {c : Frame.Run.Call} (hc : c ∈ root.run.calls)
     {n : Frame.Run.Node} (hran : c.ran = some n) {a : Address}
     (ha : a ∈ root.running.state.accessedAddresses) : a ∈ n.start.state.accessedAddresses :=

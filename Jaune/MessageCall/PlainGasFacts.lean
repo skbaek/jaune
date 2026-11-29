@@ -41,7 +41,7 @@ private theorem liftMachine_law {s : Frame.State}
   · rename_i m he; exact hok _ he
 
 theorem WordRow.run_gas (row : WordRow) (hpos : ∀ args, 0 < row.cost args) (x : Frame.Running)
-    {n : Nat} (h : x.state.machine.gasMeasure ≤ n) : PlainGas x.state n ((Family.word row).run x) := by
+    {n : Nat} (h : x.state.machine.gasMeasure ≤ n) : PlainGas x.state n ((Family.word row).step x) := by
   apply plainGas_of h
   apply liftMachine_law
   · intro e out he
@@ -54,7 +54,7 @@ theorem WordRow.run_gas (row : WordRow) (hpos : ∀ args, 0 < row.cost args) (x 
 
 theorem ShuffleRow.run_gas (row : ShuffleRow) (hpos : 0 < row.cost) (x : Frame.Running)
     {n : Nat} (h : x.state.machine.gasMeasure ≤ n) :
-    PlainGas x.state n ((Family.shuffle row).run x) := by
+    PlainGas x.state n ((Family.shuffle row).step x) := by
   apply plainGas_of h
   apply liftMachine_law
   · intro e out he
@@ -68,7 +68,7 @@ theorem ShuffleRow.run_gas (row : ShuffleRow) (hpos : 0 < row.cost) (x : Frame.R
 
 theorem MemoryRow.run_gas (row : MemoryRow) (hpos : ∀ args, 0 < row.base args) (x : Frame.Running)
     {n : Nat} (h : x.state.machine.gasMeasure ≤ n) :
-    PlainGas x.state n ((Family.memory row).run x) := by
+    PlainGas x.state n ((Family.memory row).step x) := by
   apply plainGas_of h
   apply liftMachine_law
   · intro e out he
@@ -82,7 +82,7 @@ theorem MemoryRow.run_gas (row : MemoryRow) (hpos : ∀ args, 0 < row.base args)
     omega
 
 theorem LogRow.run_gas (row : LogRow) (hpos : 0 < row.base) (x : Frame.Running)
-    {n : Nat} (h : x.state.machine.gasMeasure ≤ n) : PlainGas x.state n ((Family.log row).run x) := by
+    {n : Nat} (h : x.state.machine.gasMeasure ≤ n) : PlainGas x.state n ((Family.log row).step x) := by
   apply plainGas_of h
   have hf := LogRow.step_frame row x.context x.state.machine
   show Walk _ _ (x.state.liftLog (row.step x.context x.state.machine))
@@ -214,7 +214,7 @@ private theorem readRow?_price_pos {op : Jaune.PlainOp} {row : ReadRow}
 
 theorem ReadRow.run_gas (row : ReadRow) (x : Frame.Running)
     (hpos : ∀ key, 0 < (row.price.quote x.context.block.rules x.context x.state.readView key).1)
-    {n : Nat} (h : x.state.machine.gasMeasure ≤ n) : PlainGas x.state n ((Family.read row).run x) := by
+    {n : Nat} (h : x.state.machine.gasMeasure ≤ n) : PlainGas x.state n ((Family.read row).step x) := by
   apply plainGas_of h
   have hs := ReadRow.step_gas row x.context.block.rules x.context x.state.readView x.state.machine hpos
   show Walk _ _ (x.state.liftRead _ _)
@@ -228,9 +228,9 @@ theorem ReadRow.run_gas (row : ReadRow) (x : Frame.Running)
     exact hs
 
 theorem PlainOp.sstore_run_gas (x : Frame.Running) {n : Nat} (h : x.state.machine.gasMeasure ≤ n) :
-    PlainGas x.state n ((Family.store .persistent).run x) := by
+    PlainGas x.state n ((Family.store .persistent).step x) := by
   apply plainGas_of h
-  cases hr : (Family.store .persistent).run x with
+  cases hr : (Family.store .persistent).step x with
   | ok s' =>
     exact PlainOp.sstore_run_gasMeasure_lt x (BlockContext.rules_valid x.context.block).access hr
   | error p =>
@@ -248,9 +248,9 @@ theorem PlainOp.sstore_run_gas (x : Frame.Running) {n : Nat} (h : x.state.machin
     · intro hr; cases hr
 
 theorem PlainOp.tstore_run_gas (x : Frame.Running) {n : Nat} (h : x.state.machine.gasMeasure ≤ n) :
-    PlainGas x.state n ((Family.store .transient).run x) := by
+    PlainGas x.state n ((Family.store .transient).step x) := by
   apply plainGas_of h
-  cases hr : (Family.store .transient).run x with
+  cases hr : (Family.store .transient).step x with
   | ok s' => exact PlainOp.tstore_run_gasMeasure_lt x hr
   | error p =>
     obtain ⟨e, s'⟩ := p
@@ -269,11 +269,11 @@ theorem PlainOp.tstore_run_gas (x : Frame.Running) {n : Nat} (h : x.state.machin
 /-- Each plain instruction either halts within the input gas bound or continues with a strictly
 smaller measure. This includes the state-gas spill in both bounds. A corollary of the families'
 gas walks and the table's positivity lemmas. -/
-theorem PlainOp.runCore_gas (pc : Nat) (ctx : CallContext) (s : Frame.State) (op : Jaune.PlainOp)
+theorem PlainOp.stepCore_gas (pc : Nat) (ctx : CallContext) (s : Frame.State) (op : Jaune.PlainOp)
     {n : Nat} (h : s.machine.gasMeasure ≤ n) :
     Walk (·.machine.gasMeasure ≤ n) (·.machine.gasMeasure < s.machine.gasMeasure)
-      (PlainOp.runCore pc ctx s op) := by
-  show PlainGas s n ((PlainOp.family op).run ⟨pc, ctx, s⟩)
+      (PlainOp.stepCore pc ctx s op) := by
+  show PlainGas s n ((PlainOp.family op).step ⟨pc, ctx, s⟩)
   cases hf : PlainOp.family op with
   | word row => exact WordRow.run_gas row (PlainOp.wordRow?_cost_pos (PlainOp.wordRow?_eq_some.2 hf)) _ h
   | shuffle row =>

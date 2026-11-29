@@ -90,7 +90,7 @@ theorem runBlock_eq_ok {cfg : ChainConfig} {parent post : BlockChain} {block : B
     (h : runBlock cfg parent block = .ok post) :
     ∃ fork, cfg.forkAt block.header.number block.header.timestamp = .ok fork ∧
       validateHeader fork.ruleSet parent block.header = .ok () ∧
-      post.blocks = appendBlock parent.blocks block ∧
+      post.window = advanceWindow parent.window block ∧
       post.state.root = block.header.stateRoot ∧ post.chainId = parent.chainId := by
   obtain ⟨_, fork, hf, hs⟩ := runBlock_eq_ok_iff.mp h
   have hc := stateTransitionScheduledTyped_eq_ok_iff.mp hs
@@ -159,7 +159,7 @@ end BlockChain
 parent's: the parent is the chain's tip. A separate theorem from
 `validateHeader_links`, whose two-component conclusion its callers destructure. -/
 theorem validateHeader_timestamp_lt {rules : ForkRules} {chain : BlockChain}
-    {header : Header} {tip : Block} (htip : chain.blocks.getLast? = some tip)
+    {header : Header} {tip : Block} (htip : chain.window.getLast? = some tip)
     (h : validateHeader rules chain header = .ok ()) :
     tip.header.timestamp < header.timestamp := by
   have hph := (validateHeader_links htip h).1
@@ -197,7 +197,7 @@ theorem validateHeader_timestamp_lt {rules : ForkRules} {chain : BlockChain}
 
 /-- A successful block run's block is strictly later than the parent's tip. -/
 theorem BlockChain.runBlock_timestamp_lt {cfg : ChainConfig} {parent post : BlockChain}
-    {block tip : Block} (htip : parent.blocks.getLast? = some tip)
+    {block tip : Block} (htip : parent.window.getLast? = some tip)
     (h : BlockChain.runBlock cfg parent block = .ok post) :
     tip.header.timestamp < block.header.timestamp := by
   obtain ⟨_, _, hv, _⟩ := BlockChain.runBlock_eq_ok h

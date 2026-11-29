@@ -39,12 +39,12 @@ explicit equations (`MessageOp.step`). -/
 def NextOp.step (r : Frame.Running) (n : NextOp) : Step :=
   let pc := r.pc + n.size
   match n with
-  | .push xs _ => Step.ofHalt pc ((Family.word (NextOp.pushRow xs)).run r)
-  | .plain op => Step.ofHalt pc (PlainOp.run r op)
+  | .push xs _ => Step.ofHalt pc ((Family.word (NextOp.pushRow xs)).step r)
+  | .plain op => Step.ofHalt pc (PlainOp.step r op)
   | .message x => (MessageOp.step r.context r.state x).toStep pc
-  | .dupn imm => Step.ofHalt pc ((Family.shuffle (NextOp.dupnRow imm)).run r)
-  | .swapn imm => Step.ofHalt pc ((Family.shuffle (NextOp.swapnRow imm)).run r)
-  | .exchange imm => Step.ofHalt pc ((Family.shuffle (NextOp.exchangeRow imm)).run r)
+  | .dupn imm => Step.ofHalt pc ((Family.shuffle (NextOp.dupnRow imm)).step r)
+  | .swapn imm => Step.ofHalt pc ((Family.shuffle (NextOp.swapnRow imm)).step r)
+  | .exchange imm => Step.ofHalt pc ((Family.shuffle (NextOp.exchangeRow imm)).step r)
 
 /-- One step of a running frame: decode the operation at the program counter and run it. An
 undecodable byte is an invalid instruction; only a halt can fault. -/
@@ -52,6 +52,6 @@ def step (r : Frame.Running) : Except Fault Step :=
   match r.getOp with
   | none => .ok (.exit (.halted (.invalidOpcode .none) r.state))
   | some (.next n) => .ok (NextOp.step r n)
-  | some (.jump j) => .ok (Step.ofJump (JumpOp.run r j))
-  | some (.halt l) => (HaltOp.run r.context r.state l).map .exit
+  | some (.jump j) => .ok (Step.ofJump (JumpOp.step r j))
+  | some (.halt l) => (HaltOp.step r.context r.state l).map .exit
 end Jaune

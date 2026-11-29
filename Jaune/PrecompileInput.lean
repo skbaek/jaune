@@ -274,7 +274,7 @@ def bls12PairingCheck (input : PrecompileInput) : PrecompileResult :=
     let k := data.length / 384
     let gasCost := (32600 * k + 37700)
     chargeGas gasCost input fun () =>
-      match executeBls12PairingInner data gasCost with
+      match bls12PairingCheckInner data gasCost with
       | .ok ⟨cost, output⟩ => .ok cost output
       | .error ⟨msg, cost⟩ => .error msg cost
 
@@ -284,7 +284,7 @@ def ecPairingCheck (input : PrecompileInput) : PrecompileResult :=
   let g := input.rules.altBn128
   let cost := (g.pairingPerPair * (data.length / 192)) + g.pairingBase
   chargeGas cost input fun () =>
-    let inner := executePairingCheckInner data cost
+    let inner := altBn128PairingCheckInner data cost
     match inner with
     | .ok ⟨cost, output⟩ => .ok cost output
     | .error ⟨msg, cost⟩ => .error msg cost

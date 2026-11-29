@@ -13,25 +13,25 @@ namespace Jaune
 open Jaune
 
 /-- A shuffle on a machine is its list shuffle, with the overflow check for `DUP`. -/
-theorem Shuffle.run_eq (sh : Shuffle) (m : Machine) :
-    sh.run m = match sh.apply m.stack with
+theorem Shuffle.step_eq (sh : Shuffle) (m : Machine) :
+    sh.step m = match sh.apply m.stack with
       | none => .error (.stackUnderflow .none, m)
       | some stack =>
         if sh.grows ∧ ¬ m.stack.length < 1024 then .error (.stackOverflow .none, m)
         else .ok { m with stack := stack } := by
   cases sh with
   | dup index =>
-    simp only [Shuffle.run, Shuffle.apply, Shuffle.grows, true_and]
+    simp only [Shuffle.step, Shuffle.apply, Shuffle.grows, true_and]
     cases m.stack[index]? with
     | none => rfl
     | some word =>
       simp only [Option.map_some, Machine.push]
       by_cases hl : m.stack.length < 1024 <;> simp [hl]
   | swap index =>
-    simp only [Shuffle.run, Shuffle.apply, Shuffle.grows]
+    simp only [Shuffle.step, Shuffle.apply, Shuffle.grows]
     cases List.swap m.stack index <;> simp
   | exchange i j =>
-    simp only [Shuffle.run, Shuffle.apply, Shuffle.grows]
+    simp only [Shuffle.step, Shuffle.apply, Shuffle.grows]
     cases List.exchange m.stack i j <;> simp
 
 /-- **Family effect law (success).** A shuffle row is available, charges exactly its cost, and
@@ -57,7 +57,7 @@ theorem ShuffleRow.step_ok {row : ShuffleRow} {opcodes : OpcodeRules} {m out : M
       | none => simp [hs, throw, throwThe, MonadExceptOf.throw] at h
       | some sh =>
         simp only [hs] at h
-        rw [Shuffle.run_eq] at h
+        rw [Shuffle.step_eq] at h
         dsimp only at h
         cases hap : sh.apply m.stack with
         | none => simp [hap] at h
@@ -111,7 +111,7 @@ theorem ShuffleRow.step_error {row : ShuffleRow} {opcodes : OpcodeRules} {m out 
         exact Or.inr (Or.inr (Or.inl ⟨rfl, enough, rfl, rfl, rfl⟩))
       | some sh =>
         simp only [hs] at h
-        rw [Shuffle.run_eq] at h
+        rw [Shuffle.step_eq] at h
         dsimp only at h
         cases hap : sh.apply m.stack with
         | none =>
@@ -198,8 +198,8 @@ theorem PlainOp.shuffleRow?_eq_some {op : Jaune.PlainOp} {row : ShuffleRow} :
 
 theorem PlainOp.shuffleRow?_run_eq {op : Jaune.PlainOp} {row : ShuffleRow}
     (hrow : PlainOp.shuffleRow? op = some row) (r : Frame.Running) :
-    r.state.liftMachine (row.step r.context.block.rules.opcodes) = PlainOp.run r op := by
-  simp only [PlainOp.run, PlainOp.runCore, PlainOp.shuffleRow?_eq_some.1 hrow, Family.run]
+    r.state.liftMachine (row.step r.context.block.rules.opcodes) = PlainOp.step r op := by
+  simp only [PlainOp.step, PlainOp.stepCore, PlainOp.shuffleRow?_eq_some.1 hrow, Family.step]
 
 /-- `DUPN`, `SWAPN` and `EXCHANGE` are their rows, lifted by `liftMachine` and turned into a step
 at the next program counter, by the definition of `NextOp.step`. -/
@@ -215,7 +215,7 @@ theorem NextOp.shuffleRow?_step_eq {n : Jaune.NextOp} {row : ShuffleRow}
 /-- `DUP` and `SWAP` keep the world, the substate and the trail, on both channels. -/
 theorem PlainOp.shuffle_run_keeps {op : Jaune.PlainOp}
     (hrow : (PlainOp.shuffleRow? op).isSome) (r : Frame.Running) :
-    (match PlainOp.run r op with
+    (match PlainOp.step r op with
       | .ok s' | .error (_, s') =>
         s'.world = r.state.world ∧ s'.substate = r.state.substate ∧ s'.trail = r.state.trail) := by
   cases h : PlainOp.shuffleRow? op with
@@ -227,7 +227,7 @@ theorem PlainOp.shuffle_run_keeps {op : Jaune.PlainOp}
 
 theorem PlainOp.shuffle_run_gasMeasure_lt {op : Jaune.PlainOp}
     (hrow : (PlainOp.shuffleRow? op).isSome) (r : Frame.Running) {s' : Frame.State}
-    (hok : PlainOp.run r op = .ok s') : s'.machine.gasMeasure < r.state.machine.gasMeasure := by
+    (hok : PlainOp.step r op = .ok s') : s'.machine.gasMeasure < r.state.machine.gasMeasure := by
   cases h : PlainOp.shuffleRow? op with
   | none => simp [h] at hrow
   | some row =>
@@ -243,8 +243,8 @@ theorem PlainOp.shuffle_run_gasMeasure_lt {op : Jaune.PlainOp}
 /-- `DUP` and `SWAP` do not depend on the fork at all. -/
 theorem PlainOp.shuffle_run_congr_fork {op : Jaune.PlainOp}
     (hrow : (PlainOp.shuffleRow? op).isSome) (r : Frame.Running) (f' : Fork) :
-    PlainOp.run { r with context := { r.context with block := { r.context.block with fork := f' } } } op =
-      PlainOp.run r op := by
+    PlainOp.step { r with context := { r.context with block := { r.context.block with fork := f' } } } op =
+      PlainOp.step r op := by
   cases h : PlainOp.shuffleRow? op with
   | none => simp [h] at hrow
   | some row =>

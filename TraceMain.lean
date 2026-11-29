@@ -155,7 +155,7 @@ def run (inputPath outputPath : String) : IO Unit := do
   let state ← IO.mkRef ({} : TraceJson.State)
   let details ← match selected with
     | .message frame => do
-      let _ ← Trace.runFrame (TraceJson.sink cfg state trace frames) frame runId
+      let _ ← Trace.runTop (TraceJson.sink cfg state trace frames) frame runId
       if !(← state.get).closed then throw (IO.userError "trace did not complete")
       pure [("scope", Json.str "message"), ("outcome", Json.str "executed"),
         ("traceComplete", Json.bool true),

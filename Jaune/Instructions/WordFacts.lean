@@ -453,14 +453,14 @@ theorem PlainOp.wordRow?_eq_some {op : Jaune.PlainOp} {row : WordRow} :
 theorem PlainOp.wordRow?_run_eq {op : Jaune.PlainOp} {row : WordRow}
     (hrow : PlainOp.wordRow? op = some row) (r : Frame.Running) :
     r.state.liftMachine (row.step r.context.block.rules.opcodes ⟨r.pc, r.context⟩) =
-      PlainOp.run r op := by
-  simp only [PlainOp.run, PlainOp.runCore, PlainOp.wordRow?_eq_some.1 hrow, Family.run]
+      PlainOp.step r op := by
+  simp only [PlainOp.step, PlainOp.stepCore, PlainOp.wordRow?_eq_some.1 hrow, Family.step]
 
 theorem PlainOp.wordRow?_run_fork_eq (f : Fork) {op : Jaune.PlainOp} {row : WordRow}
     (hrow : PlainOp.wordRow? op = some row) (r : Frame.Running)
     (hf : r.context.block.fork = f) :
     r.state.liftMachine (row.step (Fork.ruleSet f).opcodes ⟨r.pc, r.context⟩) =
-      PlainOp.run r op := by
+      PlainOp.step r op := by
   have hr : r.context.block.rules = Fork.ruleSet f := by
     simp only [BlockContext.rules, hf]
   rw [← hr]
@@ -472,8 +472,8 @@ theorem PlainOp.word_run_congr_fork {op : Jaune.PlainOp} (hword : (PlainOp.wordR
     (r : Frame.Running) (f' : Fork)
     (h : PlainOp.wordRuleReads op (Fork.ruleSet r.context.block.fork) =
       PlainOp.wordRuleReads op (Fork.ruleSet f')) :
-    PlainOp.run { r with context := { r.context with block := { r.context.block with fork := f' } } } op =
-      PlainOp.run r op := by
+    PlainOp.step { r with context := { r.context with block := { r.context.block with fork := f' } } } op =
+      PlainOp.step r op := by
   cases hrow : PlainOp.wordRow? op with
   | none => simp [hrow] at hword
   | some row =>
@@ -493,7 +493,7 @@ theorem PlainOp.word_run_congr_fork {op : Jaune.PlainOp} (hword : (PlainOp.wordR
 
 theorem PlainOp.word_run_gasMeasure_lt {op : Jaune.PlainOp}
     (hword : (PlainOp.wordRow? op).isSome) (r : Frame.Running) {s' : Frame.State}
-    (hok : PlainOp.run r op = .ok s') :
+    (hok : PlainOp.step r op = .ok s') :
     s'.machine.gasMeasure < r.state.machine.gasMeasure := by
   cases hrow : PlainOp.wordRow? op with
   | none => simp [hrow] at hword
@@ -509,7 +509,7 @@ theorem PlainOp.word_run_gasMeasure_lt {op : Jaune.PlainOp}
 
 theorem PlainOp.word_run_memory {op : Jaune.PlainOp}
     (hword : (PlainOp.wordRow? op).isSome) (r : Frame.Running) :
-    (match PlainOp.run r op with | .ok s' | .error (_, s') => s'.machine.memory) =
+    (match PlainOp.step r op with | .ok s' | .error (_, s') => s'.machine.memory) =
       r.state.machine.memory := by
   cases hrow : PlainOp.wordRow? op with
   | none => simp [hrow] at hword
@@ -522,7 +522,7 @@ theorem PlainOp.word_run_memory {op : Jaune.PlainOp}
 
 theorem PlainOp.word_run_stateGas {op : Jaune.PlainOp}
     (hword : (PlainOp.wordRow? op).isSome) (r : Frame.Running) :
-    (match PlainOp.run r op with | .ok s' | .error (_, s') => s'.machine.stateGas) =
+    (match PlainOp.step r op with | .ok s' | .error (_, s') => s'.machine.stateGas) =
       r.state.machine.stateGas := by
   cases hrow : PlainOp.wordRow? op with
   | none => simp [hrow] at hword
@@ -535,7 +535,7 @@ theorem PlainOp.word_run_stateGas {op : Jaune.PlainOp}
 
 theorem PlainOp.word_run_world {op : Jaune.PlainOp}
     (hword : (PlainOp.wordRow? op).isSome) (r : Frame.Running) :
-    (match PlainOp.run r op with | .ok s' | .error (_, s') => s'.world) = r.state.world := by
+    (match PlainOp.step r op with | .ok s' | .error (_, s') => s'.world) = r.state.world := by
   cases hrow : PlainOp.wordRow? op with
   | none => simp [hrow] at hword
   | some row =>
@@ -545,7 +545,7 @@ theorem PlainOp.word_run_world {op : Jaune.PlainOp}
 
 theorem PlainOp.word_run_substate {op : Jaune.PlainOp}
     (hword : (PlainOp.wordRow? op).isSome) (r : Frame.Running) :
-    (match PlainOp.run r op with | .ok s' | .error (_, s') => s'.substate) = r.state.substate := by
+    (match PlainOp.step r op with | .ok s' | .error (_, s') => s'.substate) = r.state.substate := by
   cases hrow : PlainOp.wordRow? op with
   | none => simp [hrow] at hword
   | some row =>
@@ -555,7 +555,7 @@ theorem PlainOp.word_run_substate {op : Jaune.PlainOp}
 
 theorem PlainOp.word_run_trail {op : Jaune.PlainOp}
     (hword : (PlainOp.wordRow? op).isSome) (r : Frame.Running) :
-    (match PlainOp.run r op with | .ok s' | .error (_, s') => s'.trail) = r.state.trail := by
+    (match PlainOp.step r op with | .ok s' | .error (_, s') => s'.trail) = r.state.trail := by
   cases hrow : PlainOp.wordRow? op with
   | none => simp [hrow] at hword
   | some row =>

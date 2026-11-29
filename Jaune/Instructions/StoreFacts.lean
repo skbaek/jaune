@@ -620,14 +620,14 @@ theorem SstoreRow.ofRules_run_eq (r : Frame.Running) :
     r.state.liftStore r.context.block.rules r.context.recipient
         ((SstoreRow.ofRules r.context.block.rules).step r.context.isStatic
           (r.state.slotView r.context.recipient r.context.tx.originalState)) =
-      PlainOp.run r .sstore := rfl
+      PlainOp.step r .sstore := rfl
 
 theorem SstoreRow.ofRules_run_fork_eq (f : Fork) (r : Frame.Running)
     (hf : r.context.block.fork = f) :
     r.state.liftStore (Fork.ruleSet f) r.context.recipient
         ((SstoreRow.ofRules (Fork.ruleSet f)).step r.context.isStatic
           (r.state.slotView r.context.recipient r.context.tx.originalState)) =
-      PlainOp.run r .sstore := by
+      PlainOp.step r .sstore := by
   have hr : r.context.block.rules = Fork.ruleSet f := by simp only [BlockContext.rules, hf]
   rw [← hr]
   exact SstoreRow.ofRules_run_eq r
@@ -678,9 +678,9 @@ fixed preserves `PlainOp.run r .sstore`. -/
 theorem PlainOp.sstore_run_congr_fork (r : Frame.Running) (f' : Fork)
     (h : PlainOp.sstoreRuleReads (Fork.ruleSet r.context.block.fork) =
       PlainOp.sstoreRuleReads (Fork.ruleSet f')) :
-    PlainOp.run { r with context := { r.context with block := { r.context.block with fork := f' } } }
+    PlainOp.step { r with context := { r.context with block := { r.context.block with fork := f' } } }
         .sstore =
-      PlainOp.run r .sstore := by
+      PlainOp.step r .sstore := by
   rw [← SstoreRow.ofRules_run_eq, ← SstoreRow.ofRules_run_eq]
   simp only [PlainOp.sstoreRuleReads, Prod.mk.injEq] at h
   rcases h with ⟨hsg, hss, hacc, hclr, hbal⟩
@@ -704,7 +704,7 @@ theorem PlainOp.sstore_run_congr_fork (r : Frame.Running) (f' : Fork)
 /-! ### `SSTORE` preservation corollaries -/
 
 theorem PlainOp.sstore_run_gasMeasure_lt (r : Frame.Running) (hacc : r.context.block.rules.access.Valid)
-    {s' : Frame.State} (hok : PlainOp.run r .sstore = .ok s') :
+    {s' : Frame.State} (hok : PlainOp.step r .sstore = .ok s') :
     s'.machine.gasMeasure < r.state.machine.gasMeasure := by
   rw [← SstoreRow.ofRules_run_eq] at hok
   unfold Frame.State.liftStore at hok
@@ -720,7 +720,7 @@ theorem PlainOp.sstore_run_gasMeasure_lt (r : Frame.Running) (hacc : r.context.b
       (SstoreRow.ofRules_gasCost_pos r.context.block.rules hacc) hs
 
 theorem PlainOp.sstore_run_memory (r : Frame.Running) :
-    (match PlainOp.run r .sstore with | .ok s' | .error (_, s') => s'.machine.memory) =
+    (match PlainOp.step r .sstore with | .ok s' | .error (_, s') => s'.machine.memory) =
       r.state.machine.memory := by
   rw [← SstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
@@ -732,7 +732,7 @@ theorem PlainOp.sstore_run_memory (r : Frame.Running) :
   | error err => simp [hs] at hm ⊢; exact hm
 
 theorem PlainOp.sstore_run_returnData (r : Frame.Running) :
-    (match PlainOp.run r .sstore with | .ok s' | .error (_, s') => s'.machine.returnData) =
+    (match PlainOp.step r .sstore with | .ok s' | .error (_, s') => s'.machine.returnData) =
       r.state.machine.returnData := by
   rw [← SstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
@@ -744,7 +744,7 @@ theorem PlainOp.sstore_run_returnData (r : Frame.Running) :
   | error err => simp [hs] at hrd ⊢; exact hrd
 
 theorem PlainOp.sstore_run_logs (r : Frame.Running) :
-    (match PlainOp.run r .sstore with | .ok s' | .error (_, s') => s'.logs) = r.state.logs := by
+    (match PlainOp.step r .sstore with | .ok s' | .error (_, s') => s'.logs) = r.state.logs := by
   rw [← SstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
   cases (SstoreRow.ofRules r.context.block.rules).step r.context.isStatic
@@ -752,7 +752,7 @@ theorem PlainOp.sstore_run_logs (r : Frame.Running) :
     simp [Frame.State.applyStoreTouch_logs, Frame.State.logs]
 
 theorem PlainOp.sstore_run_selfDestructs (r : Frame.Running) :
-    (match PlainOp.run r .sstore with | .ok s' | .error (_, s') => s'.selfDestructs) =
+    (match PlainOp.step r .sstore with | .ok s' | .error (_, s') => s'.selfDestructs) =
       r.state.selfDestructs := by
   rw [← SstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
@@ -761,7 +761,7 @@ theorem PlainOp.sstore_run_selfDestructs (r : Frame.Running) :
     simp [Frame.State.applyStoreTouch_selfDestructs, Frame.State.selfDestructs]
 
 theorem PlainOp.sstore_run_accessedAddresses (r : Frame.Running) :
-    (match PlainOp.run r .sstore with | .ok s' | .error (_, s') => s'.accessedAddresses) =
+    (match PlainOp.step r .sstore with | .ok s' | .error (_, s') => s'.accessedAddresses) =
       r.state.accessedAddresses := by
   rw [← SstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
@@ -770,7 +770,7 @@ theorem PlainOp.sstore_run_accessedAddresses (r : Frame.Running) :
     simp [Frame.State.applyStoreTouch_accessedAddresses, Frame.State.accessedAddresses]
 
 theorem PlainOp.sstore_run_touchedAccounts (r : Frame.Running) :
-    (match PlainOp.run r .sstore with | .ok s' | .error (_, s') => s'.touchedAccounts) =
+    (match PlainOp.step r .sstore with | .ok s' | .error (_, s') => s'.touchedAccounts) =
       r.state.touchedAccounts := by
   rw [← SstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
@@ -779,7 +779,7 @@ theorem PlainOp.sstore_run_touchedAccounts (r : Frame.Running) :
     simp [Frame.State.applyStoreTouch_touchedAccounts, Frame.State.touchedAccounts]
 
 theorem PlainOp.sstore_run_createdAccounts (r : Frame.Running) :
-    (match PlainOp.run r .sstore with | .ok s' | .error (_, s') => s'.createdAccounts) =
+    (match PlainOp.step r .sstore with | .ok s' | .error (_, s') => s'.createdAccounts) =
       r.state.createdAccounts := by
   rw [← SstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
@@ -788,7 +788,7 @@ theorem PlainOp.sstore_run_createdAccounts (r : Frame.Running) :
     simp [Frame.State.applyStoreTouch_createdAccounts, Frame.State.createdAccounts]
 
 theorem PlainOp.sstore_run_transientStorage (r : Frame.Running) :
-    (match PlainOp.run r .sstore with | .ok s' | .error (_, s') => s'.transientStorage) =
+    (match PlainOp.step r .sstore with | .ok s' | .error (_, s') => s'.transientStorage) =
       r.state.transientStorage := by
   rw [← SstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
@@ -808,7 +808,7 @@ theorem PlainOp.sstore_run_transientStorage (r : Frame.Running) :
       (SstoreRow.step_error hs).2.2.2.2.2.2.1 _
 
 theorem PlainOp.sstore_run_balance (r : Frame.Running) (a : Address) :
-    (match PlainOp.run r .sstore with | .ok s' | .error (_, s') => s'.balance a) =
+    (match PlainOp.step r .sstore with | .ok s' | .error (_, s') => s'.balance a) =
       r.state.balance a := by
   rw [← SstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
@@ -827,7 +827,7 @@ theorem PlainOp.sstore_run_balance (r : Frame.Running) (a : Address) :
     exact Frame.State.applyStoreTouch_balance _ _ (SstoreRow.step_error hs).2.2.2.2.2.2.1 _ a
 
 theorem PlainOp.sstore_run_code (r : Frame.Running) (a : Address) :
-    (match PlainOp.run r .sstore with | .ok s' | .error (_, s') => s'.code a) =
+    (match PlainOp.step r .sstore with | .ok s' | .error (_, s') => s'.code a) =
       r.state.code a := by
   rw [← SstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
@@ -847,7 +847,7 @@ theorem PlainOp.sstore_run_code (r : Frame.Running) (a : Address) :
 
 theorem PlainOp.sstore_run_storageValue_ne_address (r : Frame.Running) {a : Address}
     (hne : r.context.recipient ≠ a) (k : U256) :
-    (match PlainOp.run r .sstore with | .ok s' | .error (_, s') => s'.storageValue a k) =
+    (match PlainOp.step r .sstore with | .ok s' | .error (_, s') => s'.storageValue a k) =
       r.state.storageValue a k := by
   rw [← SstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
@@ -972,13 +972,13 @@ theorem TstoreRow.ofRules_run_eq (r : Frame.Running) :
     r.state.liftStore r.context.block.rules r.context.recipient
         ((TstoreRow.ofRules r.context.block.rules).step r.context.block.rules.opcodes
           r.context.isStatic) =
-      PlainOp.run r .tstore := rfl
+      PlainOp.step r .tstore := rfl
 
 theorem TstoreRow.ofRules_run_fork_eq (f : Fork) (r : Frame.Running)
     (hf : r.context.block.fork = f) :
     r.state.liftStore (Fork.ruleSet f) r.context.recipient
         ((TstoreRow.ofRules (Fork.ruleSet f)).step (Fork.ruleSet f).opcodes r.context.isStatic) =
-      PlainOp.run r .tstore := by
+      PlainOp.step r .tstore := by
   have hr : r.context.block.rules = Fork.ruleSet f := by simp only [BlockContext.rules, hf]
   rw [← hr]
   exact TstoreRow.ofRules_run_eq r
@@ -1001,9 +1001,9 @@ private theorem applyStoreTouch_eq_of_no_trail (r1 r2 : ForkRules) (recipient : 
 theorem PlainOp.tstore_run_congr_fork (r : Frame.Running) (f' : Fork)
     (h : PlainOp.tstoreRuleReads (Fork.ruleSet r.context.block.fork) =
       PlainOp.tstoreRuleReads (Fork.ruleSet f')) :
-    PlainOp.run { r with context := { r.context with block := { r.context.block with fork := f' } } }
+    PlainOp.step { r with context := { r.context with block := { r.context.block with fork := f' } } }
         .tstore =
-      PlainOp.run r .tstore := by
+      PlainOp.step r .tstore := by
   rw [← TstoreRow.ofRules_run_eq, ← TstoreRow.ofRules_run_eq]
   simp only [PlainOp.tstoreRuleReads, Prod.mk.injEq] at h
   rcases h with ⟨htr, hsg⟩
@@ -1034,7 +1034,7 @@ theorem PlainOp.tstore_run_congr_fork (r : Frame.Running) (f' : Fork)
       r.context.recipient rfl rfl]
 
 theorem PlainOp.tstore_run_state (r : Frame.Running) :
-    (match PlainOp.run r .tstore with | .ok s' | .error (_, s') => s'.state) = r.state.state := by
+    (match PlainOp.step r .tstore with | .ok s' | .error (_, s') => s'.state) = r.state.state := by
   rw [← TstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
   cases hs : (TstoreRow.ofRules r.context.block.rules).step r.context.block.rules.opcodes
@@ -1054,7 +1054,7 @@ theorem PlainOp.tstore_run_state (r : Frame.Running) :
     rfl
 
 theorem PlainOp.tstore_run_substate (r : Frame.Running) :
-    (match PlainOp.run r .tstore with | .ok s' | .error (_, s') => s'.substate) =
+    (match PlainOp.step r .tstore with | .ok s' | .error (_, s') => s'.substate) =
       r.state.substate := by
   rw [← TstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
@@ -1072,7 +1072,7 @@ theorem PlainOp.tstore_run_substate (r : Frame.Running) :
     rfl
 
 theorem PlainOp.tstore_run_trail (r : Frame.Running) :
-    (match PlainOp.run r .tstore with | .ok s' | .error (_, s') => s'.trail) = r.state.trail := by
+    (match PlainOp.step r .tstore with | .ok s' | .error (_, s') => s'.trail) = r.state.trail := by
   rw [← TstoreRow.ofRules_run_eq]
   unfold Frame.State.liftStore
   cases hs : (TstoreRow.ofRules r.context.block.rules).step r.context.block.rules.opcodes
@@ -1089,7 +1089,7 @@ theorem PlainOp.tstore_run_trail (r : Frame.Running) :
     rfl
 
 theorem PlainOp.tstore_run_gasMeasure_lt (r : Frame.Running) {s' : Frame.State}
-    (hok : PlainOp.run r .tstore = .ok s') :
+    (hok : PlainOp.step r .tstore = .ok s') :
     s'.machine.gasMeasure < r.state.machine.gasMeasure := by
   rw [← TstoreRow.ofRules_run_eq] at hok
   unfold Frame.State.liftStore at hok

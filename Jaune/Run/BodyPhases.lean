@@ -28,7 +28,7 @@ open Jaune
 /-- One phase replayed: the operations `ops` run from `start`. -/
 private def phaseFrom (block : BlockContext) (start : Jaune.Body.Prefix) (ops : List BodyOperation) :
     BodyPhase :=
-  match Body.run block start ops with
+  match Body.runRecorded block start ops with
   | .ok (records, final) => ⟨records, final⟩
   | .error _ => ⟨[], start⟩
 
@@ -41,7 +41,7 @@ private theorem phaseFrom_of_ran {block : BlockContext} {start : Jaune.Body.Pref
 
 /-- The five phases of a block body's result, each read from the previous phase's final
 prefix, starting from the parent's state. -/
-def BlockRun.phases (r : BlockRun) : BodyRun :=
+def Block.BodyRecord.phases (r : Block.BodyRecord) : BodyRun :=
   let pre := phaseFrom r.context (.init r.parent.state) (Body.preExecutionOperations r.context)
   let transactions := phaseFrom r.context pre.final (Jaune.Body.transactionOperations r.transactions)
   let withdrawals := phaseFrom r.context transactions.final
@@ -52,18 +52,18 @@ def BlockRun.phases (r : BlockRun) : BodyRun :=
   ⟨r.transactions, pre, transactions, withdrawals, requests, finish⟩
 
 /-- Any record of the five phases of a result of `BlockRun.run` is that result's phases. -/
-theorem BlockRun.eq_phases_of_bodyRoots {fork : Fork} {parent : BlockChain} {block : Block}
-    {r : BlockRun} {body : BodyRun} (executed : BlockRun.run fork parent block = .ok r)
+theorem Block.BodyRecord.eq_phases_of_bodyRoots {fork : Fork} {parent : BlockChain} {block : Block}
+    {r : Block.BodyRecord} {body : BodyRun} (executed : Block.runBodyRecorded fork parent block = .ok r)
     (roots : BodyRoots r.context r.parent.state block.transactions block.ommers block.withdrawals
       r.final body) :
     body = r.phases := by
-  unfold BlockRun.run at executed
+  unfold Block.runBodyRecorded at executed
   obtain ⟨decoded, hd, executed⟩ := Except.bind_eq_ok executed
   obtain ⟨⟨ops, final⟩, _, executed⟩ := Except.bind_eq_ok executed
   cases executed
   have hdec : body.decoded = decoded := by
     have h := roots.decoded
-    simp only [BlockRun.context] at h
+    simp only [Block.BodyRecord.context] at h
     rw [hd] at h
     exact (Except.ok.inj h).symm
   obtain ⟨bodyDecoded, pre, transactions, withdrawals, requests, finish⟩ := body
@@ -75,41 +75,41 @@ theorem BlockRun.eq_phases_of_bodyRoots {fork : Fork} {parent : BlockChain} {blo
   have hreq := phaseFrom_of_ran roots.requests
   have hfin := phaseFrom_of_ran roots.finish
   simp only at hpre htxs hwds hreq hfin
-  simp only [BlockRun.phases]
+  simp only [Block.BodyRecord.phases]
   rw [hpre, htxs, hwds, hreq, hfin]
 
 /-- A result of `BlockRun.run` has its phases as its `BodyRoots` record, with the records of
 the phases, in order, being the result's records. -/
-theorem BlockRun.phases_bodyRoots {fork : Fork} {parent : BlockChain} {block : Block}
-    {r : BlockRun} (executed : BlockRun.run fork parent block = .ok r) :
+theorem Block.BodyRecord.phases_bodyRoots {fork : Fork} {parent : BlockChain} {block : Block}
+    {r : Block.BodyRecord} (executed : Block.runBodyRecorded fork parent block = .ok r) :
     BodyRoots r.context r.parent.state block.transactions block.ommers block.withdrawals r.final
         r.phases ∧
-      r.phases.records = r.operationRuns := by
+      r.phases.records = r.operationResults := by
   have executed' := executed
-  unfold BlockRun.run at executed'
+  unfold Block.runBodyRecorded at executed'
   obtain ⟨decoded, hd, executed'⟩ := Except.bind_eq_ok executed'
   obtain ⟨⟨ops, final⟩, hr, executed'⟩ := Except.bind_eq_ok executed'
   cases executed'
   obtain ⟨body, roots, records⟩ := BodyRoots.of_run hd hr
-  have heq := BlockRun.eq_phases_of_bodyRoots executed roots
+  have heq := Block.BodyRecord.eq_phases_of_bodyRoots executed roots
   subst heq
   exact ⟨roots, records⟩
 
 /-- On a result of `BlockRun.run`, a record of the five phases is exactly its phases. -/
-theorem BlockRun.bodyRoots_iff {fork : Fork} {parent : BlockChain} {block : Block}
-    {r : BlockRun} {body : BodyRun} (executed : BlockRun.run fork parent block = .ok r) :
+theorem Block.BodyRecord.bodyRoots_iff {fork : Fork} {parent : BlockChain} {block : Block}
+    {r : Block.BodyRecord} {body : BodyRun} (executed : Block.runBodyRecorded fork parent block = .ok r) :
     BodyRoots r.context r.parent.state block.transactions block.ommers block.withdrawals
         r.final body ↔
       body = r.phases := by
   constructor
-  · exact BlockRun.eq_phases_of_bodyRoots executed
+  · exact Block.BodyRecord.eq_phases_of_bodyRoots executed
   · rintro rfl
-    exact (BlockRun.phases_bodyRoots executed).1
+    exact (Block.BodyRecord.phases_bodyRoots executed).1
 
 /-- The records of a result's phases, in order, are the result's records. -/
-theorem BlockRun.phases_records {fork : Fork} {parent : BlockChain} {block : Block}
-    {r : BlockRun} (executed : BlockRun.run fork parent block = .ok r) :
-    r.phases.records = r.operationRuns :=
-  (BlockRun.phases_bodyRoots executed).2
+theorem Block.BodyRecord.phases_records {fork : Fork} {parent : BlockChain} {block : Block}
+    {r : Block.BodyRecord} (executed : Block.runBodyRecorded fork parent block = .ok r) :
+    r.phases.records = r.operationResults :=
+  (Block.BodyRecord.phases_bodyRoots executed).2
 
 end Jaune

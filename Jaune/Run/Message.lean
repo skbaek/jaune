@@ -270,7 +270,7 @@ def prepare (input : Input) : Except Fault Prepared :=
         s.trail.accountReads s.trail.storageReads))
 
 /-- Prepare and execute a top-level Checked input, preserving the entered root when present. -/
-def run (input : Input) : Except Fault Run :=
+def run (input : Input) : Except Fault Result :=
   prepare input >>= fun prepared => prepared.toPreparation.run
 
 /-- The world, gas and effects reported by a settled top-level message. -/
@@ -290,7 +290,7 @@ structure Settlement where
 
 /-- A refusal keeps the entry world. A settled frame reports its successful world or
 its rollback checkpoint. Reads and storage writes are observed on state-gas forks. -/
-def Run.settlement (run : Run) (input : Input) : Settlement :=
+def Result.settlement (run : Result) (input : Input) : Settlement :=
   let entryWorld := input.checkpoint.world
   match run with
   | .refused (.collision reason) =>
@@ -326,16 +326,16 @@ def Run.settlement (run : Run) (input : Input) : Settlement :=
 end TopLevel
 
 /-- The actual message and input of a protocol system call. -/
-structure SystemRun where
+structure SystemCall.Result where
   input : TopLevel.Input
-  message : TopLevel.Run
+  message : TopLevel.Result
 
-def SystemRun.settlement (run : SystemRun) : TopLevel.Settlement :=
+def SystemCall.Result.settlement (run : SystemCall.Result) : TopLevel.Settlement :=
   run.message.settlement run.input
 
 /-- Run a protocol system call on its current world and validate the refund counter. -/
-def processSystemRun (block : BlockContext) (state : State)
-    (target : Address) (code : ByteArray) (data : Bytes) : Except Fault SystemRun := do
+def SystemCall.run (block : BlockContext) (state : State)
+    (target : Address) (code : ByteArray) (data : Bytes) : Except Fault SystemCall.Result := do
   let input := TopLevel.systemInput block state target code data
   let run ← TopLevel.run input
   let _ ← run.refundCounter
@@ -343,6 +343,6 @@ def processSystemRun (block : BlockContext) (state : State)
 
 def processSystemTransaction (block : BlockContext) (state : State)
     (target : Address) (code : ByteArray) (data : Bytes) : Except Fault TopLevel.Settlement :=
-  (processSystemRun block state target code data).map SystemRun.settlement
+  (SystemCall.run block state target code data).map SystemCall.Result.settlement
 
 end Jaune

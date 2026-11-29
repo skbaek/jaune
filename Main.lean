@@ -625,7 +625,7 @@ each block's own timestamp decides which rules it runs under -- which is the
 whole content of a transition fixture -- and the schedule's usability and
 chain identity are checked first, in the order `addBlockToChainUsing` checks
 them. -/
-def fixtureImportFork (spec : NetworkSpec) (chainId : UInt64)
+def fixtureBlockFork (spec : NetworkSpec) (chainId : UInt64)
     (parent : CheckedBlockChain) (header : Header) : Except ImportFailure Fork := do
   match spec with
   | .static f => .ok f
@@ -701,7 +701,7 @@ def evaluateFixtureBlockObserved (spec : NetworkSpec) (chainId : UInt64)
       | .error reason => ⟨some canon.header.parentHash, none, .ok (.inr (.block reason))⟩
       | .ok parent =>
         let outcome :=
-          match fixtureImportFork spec chainId parent canon.header with
+          match fixtureBlockFork spec chainId parent canon.header with
           | .error failure => .error failure
           | .ok f =>
             match spec with
@@ -748,7 +748,7 @@ theorem evaluateFixtureBlockObserved_erases (spec : NetworkSpec) (chainId : UInt
         match store.findParent canon.header.parentHash with
         | .error reason => .ok (.inr (.block reason))
         | .ok parent =>
-          match fixtureImportFork spec chainId parent canon.header with
+          match fixtureBlockFork spec chainId parent canon.header with
           | .error failure => .error failure
           | .ok f =>
             match spec with
@@ -840,11 +840,11 @@ the schedule's fork for the header. -/
 theorem fixtureImportFork_transition_eq_ok_iff {t : ForkTransition} {chainId : UInt64}
     {parent : CheckedBlockChain} {header : Header} {f : Fork}
     (hchain : parent.val.chainId = chainId) :
-    fixtureImportFork (.transition t) chainId parent header = .ok f ↔
+    fixtureBlockFork (.transition t) chainId parent header = .ok f ↔
       (t.chainConfig chainId).forkAt header.number header.timestamp = .ok f := by
   have hid : (t.chainConfig chainId).checkChainId parent.val = .ok () := by
     simp [ChainConfig.checkChainId, ForkTransition.chainConfig, hchain]
-  unfold fixtureImportFork
+  unfold fixtureBlockFork
   constructor
   · intro h
     cases hv : (t.chainConfig chainId).validate with
@@ -888,7 +888,7 @@ theorem evaluateFixtureBlockObserved_accepts_iff {spec : NetworkSpec} {chainId :
         (cb := CanonicalBlock.ofDecode hnorm) hchain
       rw [show (CanonicalBlock.ofDecode hnorm).rawSize = block.toRlpItem.toBytes.length from rfl,
         show (CanonicalBlock.ofDecode hnorm).block = canon from rfl] at hlib
-      simp only [fixtureImportFork, fixtureChainConfig, ChainConfig.single_forkAt,
+      simp only [fixtureBlockFork, fixtureChainConfig, ChainConfig.single_forkAt,
         Except.ok.injEq, exists_eq_left']
       split
       · rename_i failure him
@@ -911,7 +911,7 @@ theorem evaluateFixtureBlockObserved_accepts_iff {spec : NetworkSpec} {chainId :
           exact ⟨_, rfl, rfl⟩
     | transition t =>
       simp only [fixtureChainConfig]
-      cases hfi : fixtureImportFork (.transition t) chainId parent canon.header with
+      cases hfi : fixtureBlockFork (.transition t) chainId parent canon.header with
       | error failure =>
         simp only [reduceCtorEq, false_and, exists_false, false_iff, not_exists, not_and]
         intro f hf

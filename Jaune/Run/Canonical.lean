@@ -82,7 +82,7 @@ theorem stateTransitionCoreTyped_eq_ok {ε : Type} {embed : TransitionError → 
     {checkOmmers : Unit → Except ε Unit}
     (h : stateTransitionCoreTyped embed f ch block checkOmmers = .ok ch') :
     validateHeader f.ruleSet ch block.header = .ok () ∧
-      ch'.blocks = appendBlock ch.blocks block ∧
+      ch'.window = advanceWindow ch.window block ∧
       ch'.state.root = block.header.stateRoot := by
   unfold stateTransitionCoreTyped at h
   obtain ⟨u1, hvh, h⟩ := Except.bind_eq_ok h
@@ -338,7 +338,7 @@ theorem prepare_canonical {input : Input} {message : Message} {s : Frame.State} 
 /-- **A settled top-level message leaves a canonical state**, for a refusal, a failed frame and a
 successful one, over `Frame.runTop_canonical`. -/
 theorem run_canonical {input : Input} (h : input.checkpoint.world.Canonical)
-    (ho : State.Canonical input.message.context.tx.originalState) {run : Run}
+    (ho : State.Canonical input.message.context.tx.originalState) {run : Result}
     (hr : TopLevel.run input = .ok run) : (run.settlement input).state.Canonical := by
   unfold TopLevel.run at hr
   obtain ⟨prepared, hp, hr⟩ := Except.bind_eq_ok hr
@@ -348,18 +348,18 @@ theorem run_canonical {input : Input} (h : input.checkpoint.world.Canonical)
     cases reason <;> exact h.1
   | frame message s refund =>
     have ⟨hs, htx⟩ := prepare_canonical h hp
-    change (Frame.runTopWithRoot ⟨message, s⟩).map (Run.frame ⟨message, s⟩ refund) = .ok run at hr
+    change (Frame.runTopWithRoot ⟨message, s⟩).map (Result.frame ⟨message, s⟩ refund) = .ok run at hr
     cases accepted : Frame.runTopWithRoot ⟨message, s⟩ with
     | error => rw [accepted] at hr; cases hr
     | ok top =>
       rw [accepted] at hr
       cases hr
-      have result := congrArg (Except.map Frame.TopRun.result) accepted
+      have result := congrArg (Except.map Frame.TopResult.result) accepted
       change Frame.runTop ⟨message, s⟩ = .ok top.result at result
       have hf : Frame.Canonical ⟨message, s⟩ := ⟨hs, by rw [show message.context.tx.originalState =
         input.message.context.tx.originalState from congrArg TransactionContext.originalState htx]; exact ho⟩
       have hw := Frame.runTop_canonical hf result
-      unfold Run.settlement
+      unfold Result.settlement
       dsimp only
       cases hres : top.result <;> rw [hres] at hw <;>
         (split <;> exact hw.1)
@@ -383,11 +383,11 @@ theorem Transaction.prepare_canonical {block : BlockContext} {state : State}
 
 /-- Settlement keeps the settled message's state canonical: fee credits, then the self-destructs
 and the sweep, which only erase accounts. -/
-theorem Transaction.settleRun_canonical {admitted : Transaction.Admitted}
-    {prepared : Transaction.Prepared} {tx : Jaune.Transaction} {index : Nat} {run : TopLevel.Run}
+theorem Transaction.settle_canonical {admitted : Transaction.Admitted}
+    {prepared : Transaction.Prepared} {tx : Jaune.Transaction} {index : Nat} {run : TopLevel.Result}
     (h : (run.settlement prepared.input).state.Canonical) {p}
-    (hp : settleRun admitted prepared tx index run = .ok p) : State.Canonical p.1.state := by
-  unfold settleRun at hp
+    (hp : settle admitted prepared tx index run = .ok p) : State.Canonical p.1.state := by
+  unfold settle at hp
   obtain ⟨_, _, hp⟩ := Except.bind_eq_ok hp
   cases hp
   exact State.Canonical.sweepTouchedAccounts (State.Canonical.settleSelfDestructs
@@ -402,23 +402,23 @@ theorem Transaction.run_canonical {block : BlockContext} {state : State} (h : st
   obtain ⟨prepared, hprepared, hp⟩ := Except.bind_eq_ok hp
   obtain ⟨run, hrun, hp⟩ := Except.bind_eq_ok hp
   have ⟨hc, ho⟩ := Transaction.prepare_canonical h hprepared
-  exact Transaction.settleRun_canonical
+  exact Transaction.settle_canonical
     (TopLevel.run_canonical hc ho (Except.mapError_eq_ok_iff.mp hrun)) hp
 
 /-- A protocol system call on a canonical state leaves a canonical state. -/
-theorem processSystemRun_canonical {block : BlockContext} {state : State} (h : state.Canonical)
-    {target : Address} {code : ByteArray} {data : Bytes} {run : SystemRun}
-    (hp : processSystemRun block state target code data = .ok run) : run.settlement.state.Canonical := by
-  unfold processSystemRun at hp
+theorem SystemCall.run_canonical {block : BlockContext} {state : State} (h : state.Canonical)
+    {target : Address} {code : ByteArray} {data : Bytes} {run : SystemCall.Result}
+    (hp : SystemCall.run block state target code data = .ok run) : run.settlement.state.Canonical := by
+  unfold SystemCall.run at hp
   obtain ⟨message, hm, hp⟩ := Except.bind_eq_ok hp
   obtain ⟨_, _, hp⟩ := Except.bind_eq_ok hp
   cases hp
   exact TopLevel.run_canonical ⟨h, TransientStorage.canonical_empty⟩ h hm
 
-theorem processCheckedSystemRun_canonical {block : BlockContext} {state : State} (h : state.Canonical)
-    {target : Address} {data : Bytes} {run : SystemRun}
-    (hp : processCheckedSystemRun block state target data = .ok run) : run.settlement.state.Canonical := by
-  unfold processCheckedSystemRun at hp
+theorem SystemCall.runChecked_canonical {block : BlockContext} {state : State} (h : state.Canonical)
+    {target : Address} {data : Bytes} {run : SystemCall.Result}
+    (hp : SystemCall.runChecked block state target data = .ok run) : run.settlement.state.Canonical := by
+  unfold SystemCall.runChecked at hp
   dsimp only at hp
   split at hp
   · obtain ⟨u, hu, hp⟩ := Except.bind_eq_ok hp
@@ -427,7 +427,7 @@ theorem processCheckedSystemRun_canonical {block : BlockContext} {state : State}
     split at hp
     · nomatch hp
     · cases hp
-      exact processSystemRun_canonical h (Except.mapError_eq_ok_iff.mp hq)
+      exact SystemCall.run_canonical h (Except.mapError_eq_ok_iff.mp hq)
 
 /-- The request producers on a canonical state leave a canonical state. -/
 theorem processCheckedSystemTransaction_canonical {block : BlockContext} {state : State}
@@ -435,55 +435,55 @@ theorem processCheckedSystemTransaction_canonical {block : BlockContext} {state 
     (hp : processCheckedSystemTransaction block state target data = .ok settlement) :
     settlement.state.Canonical := by
   unfold processCheckedSystemTransaction at hp
-  cases hr : processCheckedSystemRun block state target data with
+  cases hr : SystemCall.runChecked block state target data with
   | error => rw [hr] at hp; cases hp
   | ok run =>
     rw [hr] at hp
     cases hp
-    exact processCheckedSystemRun_canonical h hr
+    exact SystemCall.runChecked_canonical h hr
 
 /-! ### The body -/
 
 /-- **One body operation keeps the prefix's state canonical.** -/
-theorem Body.stepRun_canonical {block : BlockContext} {p : Jaune.Body.Prefix}
-    (hp : p.state.Canonical) {op : BodyOperation} {r : BodyOperationRun} {q : Jaune.Body.Prefix}
-    (hs : Body.stepRun block p op = .ok (r, q)) : q.state.Canonical := by
+theorem Body.stepRecorded_canonical {block : BlockContext} {p : Jaune.Body.Prefix}
+    (hp : p.state.Canonical) {op : BodyOperation} {r : Body.OperationResult} {q : Jaune.Body.Prefix}
+    (hs : Body.stepRecorded block p op = .ok (r, q)) : q.state.Canonical := by
   cases op with
   | systemCall address data index =>
-    simp only [Body.stepRun, Body.stepWith] at hs
+    simp only [Body.stepRecorded, Body.stepWith] at hs
     obtain ⟨d, _, hs⟩ := Except.bind_eq_ok hs
     obtain ⟨run, hrun, hs⟩ := Except.bind_eq_ok hs
     cases hs
-    exact processSystemRun_canonical hp (Except.mapError_eq_ok_iff.mp hrun)
+    exact SystemCall.run_canonical hp (Except.mapError_eq_ok_iff.mp hrun)
   | transaction tx index =>
-    simp only [Body.stepRun, Body.stepWith] at hs
+    simp only [Body.stepRecorded, Body.stepWith] at hs
     obtain ⟨⟨run, bout⟩, ht, hs⟩ := Except.bind_eq_ok hs
     cases hs
     exact Transaction.run_canonical hp ht
   | withdrawals ws index =>
-    simp only [Body.stepRun, Body.stepWith] at hs
+    simp only [Body.stepRecorded, Body.stepWith] at hs
     cases hs
     exact processWithdrawalsState_canonical hp ws
   | depositRequests =>
-    simp only [Body.stepRun, Body.stepWith] at hs
+    simp only [Body.stepRecorded, Body.stepWith] at hs
     obtain ⟨_, _, hs⟩ := Except.bind_eq_ok hs
     cases hs
     exact hp
   | requestCall type address index =>
-    simp only [Body.stepRun, Body.stepWith] at hs
+    simp only [Body.stepRecorded, Body.stepWith] at hs
     obtain ⟨run, hrun, hs⟩ := Except.bind_eq_ok hs
     cases hs
-    exact processCheckedSystemRun_canonical hp hrun
+    exact SystemCall.runChecked_canonical hp hrun
   | rewards coinbase minerReward credits =>
-    simp only [Body.stepRun, Body.stepWith] at hs
+    simp only [Body.stepRecorded, Body.stepWith] at hs
     cases hs
     exact State.Canonical.creditAll (State.Canonical.addBalance hp _ _) credits
   | buildAccessList =>
-    simp only [Body.stepRun, Body.stepWith] at hs
+    simp only [Body.stepRecorded, Body.stepWith] at hs
     cases hs
     exact hp
   | checkAccessListLimit =>
-    simp only [Body.stepRun, Body.stepWith] at hs
+    simp only [Body.stepRecorded, Body.stepWith] at hs
     obtain ⟨_, _, hs⟩ := Except.bind_eq_ok hs
     cases hs
     exact hp
@@ -492,26 +492,26 @@ theorem Body.stepRun_canonical {block : BlockContext} {p : Jaune.Body.Prefix}
 theorem Body.step_canonical {block : BlockContext} {p : Jaune.Body.Prefix}
     (hp : p.state.Canonical) {op : BodyOperation} {q : Jaune.Body.Prefix}
     (hs : Body.step block p op = .ok q) : q.state.Canonical := by
-  rw [← Body.stepRun_prefix] at hs
-  cases hr : Body.stepRun block p op with
+  rw [← Body.stepRecorded_next] at hs
+  cases hr : Body.stepRecorded block p op with
   | error => rw [hr] at hs; cases hs
   | ok pair =>
     rw [hr] at hs
     cases hs
-    exact Body.stepRun_canonical hp hr
+    exact Body.stepRecorded_canonical hp hr
 
 /-- A recorded run of operations keeps the prefix's state canonical. -/
-theorem Body.run_canonical (block : BlockContext) :
+theorem Body.runRecorded_canonical (block : BlockContext) :
     ∀ (ops : List BodyOperation) {p : Jaune.Body.Prefix}, p.state.Canonical →
-      ∀ {rs : List BodyOperationRun} {q : Jaune.Body.Prefix}, Body.run block p ops = .ok (rs, q) →
+      ∀ {rs : List Body.OperationResult} {q : Jaune.Body.Prefix}, Body.runRecorded block p ops = .ok (rs, q) →
         q.state.Canonical
   | [], _, hp, _, _, hr => by cases hr; exact hp
   | op :: ops, p, hp, rs, q, hr => by
-    simp only [Body.run] at hr
+    simp only [Body.runRecorded] at hr
     obtain ⟨⟨r, p'⟩, hs, hr⟩ := Except.bind_eq_ok hr
     obtain ⟨⟨rs', q'⟩, hr', hr⟩ := Except.bind_eq_ok hr
     cases hr
-    exact Body.run_canonical block ops (Body.stepRun_canonical hp hs) hr'
+    exact Body.runRecorded_canonical block ops (Body.stepRecorded_canonical hp hs) hr'
 
 /-- The streaming fold keeps the prefix's state canonical. -/
 theorem Body.fold_canonical (block : BlockContext) :
@@ -524,11 +524,11 @@ theorem Body.fold_canonical (block : BlockContext) :
     exact Body.fold_canonical block ops (Body.step_canonical hp hs) hf
 
 /-- The importer's body over a canonical prestate leaves a canonical state. -/
-theorem Body.importer_canonical {block : BlockContext} {state : State} (h : state.Canonical)
+theorem Block.runBody_canonical {block : BlockContext} {state : State} (h : state.Canonical)
     {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal}
-    {q : Jaune.Body.Prefix} (hp : Body.importer block state txs ommers wds = .ok q) :
+    {q : Jaune.Body.Prefix} (hp : Block.runBody block state txs ommers wds = .ok q) :
     q.state.Canonical := by
-  unfold Body.importer at hp
+  unfold Block.runBody at hp
   obtain ⟨decoded, _, hp⟩ := Except.bind_eq_ok hp
   exact Body.fold_canonical block _ h hp
 
@@ -537,12 +537,12 @@ theorem applyBody_canonical {block : BlockContext} {state : State} (h : state.Ca
     {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal} {p}
     (hp : applyBody block state txs ommers wds = .ok p) : State.Canonical p.1 := by
   unfold applyBody at hp
-  cases hq : Body.importer block state txs ommers wds with
+  cases hq : Block.runBody block state txs ommers wds with
   | error e => rw [hq] at hp; cases hp
   | ok q =>
     rw [hq] at hp
     cases hp
-    exact Body.importer_canonical h hq
+    exact Block.runBody_canonical h hq
 
 /-- **Canonicality depends on the common execution body**, not on the ommer check or the error
 carrier. -/
@@ -557,6 +557,6 @@ theorem stateTransitionCoreTyped_canonical {ε : Type} {embed : TransitionError 
   obtain ⟨q, hq, hp⟩ := Except.bind_eq_ok hp
   obtain ⟨_, _, hp⟩ := Except.bind_eq_ok hp
   cases hp
-  exact Body.importer_canonical (state := ch.state) h (Except.mapError_eq_ok_iff.mp hq)
+  exact Block.runBody_canonical (state := ch.state) h (Except.mapError_eq_ok_iff.mp hq)
 
 end Jaune

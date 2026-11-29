@@ -51,12 +51,12 @@ theorem resume_invariant {rules : ForkRules} {p : Pending} {saved : Frame.State}
        rw [hs, List.length_cons]; omega)
 
 /-- A bounded execution that returns an exit preserves the original frame's invariant. -/
-theorem execFueled_invariant (fuel : Nat) (run : Frame.Running) {c : Nat} (hi : StateInvariant c 0 run.state)
-    {e : Frame.Exit} (h : (execFueled run fuel).run = some (.ok e)) : StateInvariant c 0 e.state := by
+theorem runFueled_invariant (fuel : Nat) (run : Frame.Running) {c : Nat} (hi : StateInvariant c 0 run.state)
+    {e : Frame.Exit} (h : (Frame.runFueled run fuel).run = some (.ok e)) : StateInvariant c 0 e.state := by
   induction fuel generalizing run with
   | zero => nomatch h
   | succ fuel ih =>
-    rw [execFueled] at h
+    rw [Frame.runFueled] at h
     rcases hs : step run with fault | exit | ⟨pc, s⟩ | ⟨child, p, pc⟩ <;> rw [hs] at h
     · cases h
     · cases h; exact step_invariant hi hs
@@ -76,9 +76,9 @@ theorem execFueled_invariant (fuel : Nat) (run : Frame.Running) {c : Nat} (hi : 
           cases heq
           exact ih ⟨pc, run.context, _⟩ hinv h
 
-theorem exec_invariant {run : Frame.Running} {c : Nat} (h : StateInvariant c 0 run.state)
-    {e : Frame.Exit} (he : exec run = .ok e) : StateInvariant c 0 e.state :=
-  execFueled_invariant _ run h ((execFueled_run_sufficientFuel run).trans (congrArg some he))
+theorem run_invariant {run : Frame.Running} {c : Nat} (h : StateInvariant c 0 run.state)
+    {e : Frame.Exit} (he : Frame.run run = .ok e) : StateInvariant c 0 e.state :=
+  runFueled_invariant _ run h ((Frame.runFueled_run_sufficientFuel run).trans (congrArg some he))
 
 /-- A child promises its caller zero committed spill, and a settled failure under state gas. -/
 def ResultInvariant (rules : ForkRules) (r : Frame.Result) : Prop :=
@@ -180,19 +180,19 @@ open RunInvariants
 inductive Frame.Returns (child : Frame) : Frame.Result → Prop
   | done {r} : enter child = .done (.ok r) → Frame.Returns child r
   | run {r} {cr : Frame.Running} {fuel : Nat} {e : Frame.Exit} :
-      enter child = .run cr → (execFueled cr fuel).run = some (.ok e) →
+      enter child = .run cr → (Frame.runFueled cr fuel).run = some (.ok e) →
       settle child e = .ok r → Frame.Returns child r
 
 theorem Frame.Returns.of_driver {child : Frame} {fuel : Nat} {r : Frame.Result}
     (h : (match enter child with
       | .done result => some result
-      | .run cr => (execFueled cr fuel).run.map (· >>= settle child)) = some (.ok r)) :
+      | .run cr => (Frame.runFueled cr fuel).run.map (· >>= settle child)) = some (.ok r)) :
     Frame.Returns child r := by
   cases he : enter child with
   | done result => rw [he] at h; cases h; exact .done he
   | run cr =>
     simp only [he] at h
-    cases hx : (execFueled cr fuel).run with
+    cases hx : (Frame.runFueled cr fuel).run with
     | none => rw [hx] at h; cases h
     | some x =>
       rw [hx] at h
@@ -200,27 +200,27 @@ theorem Frame.Returns.of_driver {child : Frame} {fuel : Nat} {r : Frame.Result}
       | error fault => cases h
       | ok e => exact .run he hx (Option.some.inj h)
 
-theorem Frame.Returns.of_exec {child : Frame} {cr : Frame.Running} {r : Frame.Result}
-    (he : enter child = .run cr) (hr : (exec cr >>= settle child) = .ok r) : Frame.Returns child r := by
+theorem Frame.Returns.of_run {child : Frame} {cr : Frame.Running} {r : Frame.Result}
+    (he : enter child = .run cr) (hr : (Frame.run cr >>= settle child) = .ok r) : Frame.Returns child r := by
   apply of_driver (fuel := sufficientFuel cr.state.machine.gasMeasure)
   rw [he]
-  simp only [execFueled_run_sufficientFuel, Option.map_some, hr]
+  simp only [Frame.runFueled_run_sufficientFuel, Option.map_some, hr]
 
 theorem Frame.Returns.resultInvariant {child : Frame} {r : Frame.Result} (h : Frame.Returns child r) :
     ResultInvariant child.message.context.block.rules r := by
   cases h with
   | done he => exact enterWith_done_invariant (RunInvariants.Frame.start_invariant child) he
-  | run he hx hs => exact settle_invariant (execFueled_invariant _ _ (enterWith_run_invariant (RunInvariants.Frame.start_invariant child) he) hx) hs
+  | run he hx hs => exact settle_invariant (runFueled_invariant _ _ (enterWith_run_invariant (RunInvariants.Frame.start_invariant child) he) hx) hs
 
 theorem settled_of_enter_run {child : Frame} {cr : Frame.Running} {r : Frame.Result}
-    (he : enter child = .run cr) (hr : (exec cr >>= settle child) = .ok r) (failed : r.failed) :
+    (he : enter child = .run cr) (hr : (Frame.run cr >>= settle child) = .ok r) (failed : r.failed) :
     child.message.context.block.rules.stateGas.isSome → r.stateGas.Settled :=
-  fun hg => (Frame.Returns.resultInvariant (Frame.Returns.of_exec he hr)).2 hg failed
+  fun hg => (Frame.Returns.resultInvariant (Frame.Returns.of_run he hr)).2 hg failed
 
 theorem committed_of_enter_run {child : Frame} {cr : Frame.Running} {r : Frame.Result}
-    (he : enter child = .run cr) (hr : (exec cr >>= settle child) = .ok r) :
+    (he : enter child = .run cr) (hr : (Frame.run cr >>= settle child) = .ok r) :
     r.stateGas.committedSpill = 0 :=
-  (Frame.Returns.resultInvariant (Frame.Returns.of_exec he hr)).1
+  (Frame.Returns.resultInvariant (Frame.Returns.of_run he hr)).1
 
 /-- A nonterminal instruction running directly or through a completed child. -/
 def NextOp.Run (ctx : CallContext) (s : Frame.State) (n : Jaune.NextOp) (t : Frame.State) : Prop :=

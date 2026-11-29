@@ -130,7 +130,7 @@ theorem calls_childResult {r out} {t : Frame.Run r (.exit out)} {c : Call} (h : 
   | some n =>
     rw [hran] at hv
     obtain ⟨he, hres⟩ := hv
-    have hexec : exec n.start = n.exit := (exec_iff ..).mp ⟨n.run⟩
+    have hexec : Frame.run n.start = n.exit := (_root_.Jaune.Frame.run_iff ..).mp ⟨n.run⟩
     rw [hres, ← hexec]
     exact .ran he
 

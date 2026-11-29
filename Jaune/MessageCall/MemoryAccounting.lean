@@ -373,15 +373,15 @@ private theorem gasLeft_at_most_result_gasMeasure (r : Frame.Result) : r.gasLeft
   omega
 
 /-- A completed execution pays for its exit state and for its entire output, including reverts. -/
-theorem execFueled_memory_accounting_output :
+theorem Frame.runFueled_memory_accounting_output :
     ∀ (fuel : Nat) (run : Frame.Running) {e : Frame.Exit}, run.context.block.rules.stateGas = none →
-      (execFueled run fuel).run = some (.ok e) → Frame.Exit.MemoryAccounted (Machine.memoryPotential run.state.machine) e := by
+      (Frame.runFueled run fuel).run = some (.ok e) → Frame.Exit.MemoryAccounted (Machine.memoryPotential run.state.machine) e := by
   intro fuel
   induction fuel with
   | zero => intro r e hn hr; cases hr
   | succ fuel ih =>
     intro r e hn hr
-    rw [execFueled] at hr
+    rw [Frame.runFueled] at hr
     cases hstep : step r with
     | error f => rw [hstep] at hr; cases hr
     | ok next =>
@@ -403,7 +403,7 @@ theorem execFueled_memory_accounting_output :
               cases hs; exact (gasLeft_at_most_result_gasMeasure _).trans (enter_done_gasLe hent)
             | run cr =>
               simp only [hent] at hs
-              cases hc : (execFueled cr fuel).run with
+              cases hc : (Frame.runFueled cr fuel).run with
               | none => rw [hc] at hs; cases hs
               | some xr =>
                 rw [hc] at hs
@@ -411,7 +411,7 @@ theorem execFueled_memory_accounting_output :
                 | error f => cases hs
                 | ok ex =>
                   have hsettle : settle child ex = .ok result := Option.some.inj hs
-                  have hchild := execFueled_settledGasLe fuel cr hc
+                  have hchild := Frame.runFueled_settledGasLe fuel cr hc
                   rw [enter_run_gasMeasure hent] at hchild
                   exact (gasLeft_at_most_result_gasMeasure _).trans (settle_gasLe hchild hsettle)
           split at hr
@@ -428,27 +428,27 @@ theorem execFueled_memory_accounting_output :
             exact accounted_of_le (hbudget.le.trans ((Nat.add_le_add_left hg _).trans ha.1))
               (ih ⟨pc, r.context, s⟩ hn hr)
 
-private theorem seeded_run_of_ok {run : Frame.Running} {e : Frame.Exit} (h : exec run = .ok e) :
-    (execFueled run (sufficientFuel run.state.machine.gasMeasure)).run = some (.ok e) := by
-  rw [execFueled_run_sufficientFuel, h]
+private theorem seeded_run_of_ok {run : Frame.Running} {e : Frame.Exit} (h : Frame.run run = .ok e) :
+    (Frame.runFueled run (sufficientFuel run.state.machine.gasMeasure)).run = some (.ok e) := by
+  rw [Frame.runFueled_run_sufficientFuel, h]
 
 /-- Each observable exit of the total machine is accounted from its incoming potential. -/
-theorem exec_memory_accounting_output (run : Frame.Running) {e : Frame.Exit}
-    (hn : run.context.block.rules.stateGas = none) (he : exec run = .ok e) :
+theorem Frame.run_memory_accounting_output (run : Frame.Running) {e : Frame.Exit}
+    (hn : run.context.block.rules.stateGas = none) (he : Frame.run run = .ok e) :
     Frame.Exit.MemoryAccounted (Machine.memoryPotential run.state.machine) e :=
-  execFueled_memory_accounting_output _ run hn (seeded_run_of_ok he)
+  Frame.runFueled_memory_accounting_output _ run hn (seeded_run_of_ok he)
 
 /-- A code frame pays for its full output from its own message gas, including a reverted output. -/
 theorem entered_code_output_cost {child : Frame} {run : Frame.Running} {e : Frame.Exit}
     (hn : child.message.context.block.rules.stateGas = none)
-    (henter : enter child = .run run) (hrun : exec run = .ok e) :
+    (henter : enter child = .run run) (hrun : Frame.run run = .ok e) :
     calculateMemoryGasCost e.output.length ≤ child.message.gas := by
   obtain ⟨hctx, hp⟩ := enter_run_memory henter
-  exact hp ▸ (exec_memory_accounting_output run (hctx ▸ hn) hrun).2
+  exact hp ▸ (Frame.run_memory_accounting_output run (hctx ▸ hn) hrun).2
 
-private theorem settle_exec_gasLe {f : Frame} {run : Frame.Running} {e : Frame.Exit} {r : Frame.Result}
-    (he : enter f = .run run) (hx : exec run = .ok e) (hs : settle f e = .ok r) : r.gasMeasure ≤ f.message.gas := by
-  have hbound := execFueled_settledGasLe _ run (seeded_run_of_ok hx)
+private theorem settle_run_gasLe {f : Frame} {run : Frame.Running} {e : Frame.Exit} {r : Frame.Result}
+    (he : enter f = .run run) (hx : Frame.run run = .ok e) (hs : settle f e = .ok r) : r.gasMeasure ≤ f.message.gas := by
+  have hbound := Frame.runFueled_settledGasLe _ run (seeded_run_of_ok hx)
   rw [enter_run_gasMeasure he] at hbound
   exact settle_gasLe hbound hs
 
@@ -470,7 +470,7 @@ private theorem enter_done_output_bound {f : Frame} {r : Frame.Result} (h : ente
 private def childResult (f : Frame) : Except Fault Frame.Result :=
   match enter f with
   | .done result => result
-  | .run r => exec r >>= settle f
+  | .run r => Frame.run r >>= settle f
 
 private theorem child_result_output_bound
     {child : Frame} {result : Frame.Result} (hn : child.message.context.block.rules.stateGas = none)
@@ -493,7 +493,7 @@ theorem call_spawn_enter_reply_bound
     (hdata : child.message.context.calldata.length < 2 ^ 160)
     (hgas : child.message.gas < 2 ^ 256 + Gas.callStipend)
     {x : Except (ExceptionalHalt × Frame.State) Frame.State}
-    (h : ((match enter child with | .done result => result | .run run => exec run >>= settle child) >>=
+    (h : ((match enter child with | .done result => result | .run run => Frame.run run >>= settle child) >>=
       resume rules p child.checkpoint) = .ok x) :
     (match x with | .ok s | .error (_, s) => s.returnData.length) < 2 ^ 160 := by
   change (childResult child >>= resume rules p child.checkpoint) = .ok x at h
@@ -703,7 +703,7 @@ theorem call_spawn_code_reply_bound
     {child : Frame} {p : Pending} {run : Frame.Running} {rules : ForkRules} {e : Frame.Exit}
     {oi ol : Nat} (ht : p.target = .call oi ol)
     (hn : child.message.context.block.rules.stateGas = none) (hgas : child.message.gas < 2 ^ 256 + Gas.callStipend)
-    (henter : enter child = .run run) (hrun : exec run = .ok e) :
+    (henter : enter child = .run run) (hrun : Frame.run run = .ok e) :
     e.output.length < 2 ^ 160 ∧ (∀ r, settle child e = .ok r → r.output.length < 2 ^ 160) ∧
       ∀ x, (settle child e >>= resume rules p child.checkpoint) = .ok x →
         (match x with | .ok t | .error (_, t) => t.returnData.length) < 2 ^ 160 := by
@@ -748,7 +748,7 @@ theorem MessageOp.step_call_returnData_length_lt_two_pow_160 (ctx : CallContext)
     match MessageOp.step ctx s .call with
     | .done x => ∀ post, x = .ok post → post.returnData.length < 2 ^ 160
     | .spawn child p => ∀ post, ((match enter child with
-        | .done result => result | .run cr => exec cr >>= settle child) >>=
+        | .done result => result | .run cr => Frame.run cr >>= settle child) >>=
         resume ctx.block.rules p child.checkpoint) = .ok (.ok post) → post.returnData.length < 2 ^ 160 := by
   exact call_reply_paid ctx s hn hpot
 
@@ -760,7 +760,7 @@ theorem MessageOp.step_call_returnData_length_lt_two_pow_160_of_input_size (ctx 
     match MessageOp.step ctx s .call with
     | .done x => ∀ post, x = .ok post → post.returnData.length < 2 ^ 160
     | .spawn child p => ∀ post, ((match enter child with
-        | .done result => result | .run cr => exec cr >>= settle child) >>=
+        | .done result => result | .run cr => Frame.run cr >>= settle child) >>=
         resume ctx.block.rules p child.checkpoint) = .ok (.ok post) → post.returnData.length < 2 ^ 160 := by
   exact call_reply_fixed ctx s gas callee value ii il oi ol rest hs hn (Or.inr hi)
 
@@ -776,15 +776,15 @@ theorem zero_call_spawn_resume_raw_accounting
       (MessageCall.gasCostAndChildGas 0 gas.toNat before.gasLeft (before.memoryExpansionCost [(ii, il), (oi, ol)]) extra cs).2
       0 caller target codeAddress transfer staticCall ii il oi ol code disabled = .spawn child p)
     (henter : enter child = .run run)
-    (hres : ((exec run >>= settle child) >>= resume rules p child.checkpoint) = .ok x) :
-    ∃ r : Frame.Result, (exec run >>= settle child) = .ok r ∧ r.gasMeasure ≤ gas.toNat ∧
+    (hres : ((Frame.run run >>= settle child) >>= resume rules p child.checkpoint) = .ok x) :
+    ∃ r : Frame.Result, (Frame.run run >>= settle child) = .ok r ∧ r.gasMeasure ≤ gas.toNat ∧
       let post := match x with | .ok t | .error (_, t) => t
       post.memory.size = memorySizeAfterAccesses before.memory.size [(ii, il), (oi, ol)] ∧
       Machine.memoryPotential post.machine + extra ≤ Machine.memoryPotential before.machine ∧
       (∀ t, x = .ok t → t.memory = (charged.extendMemoryForAccesses [(ii, il), (oi, ol)]).memory.write oi (r.output.take ol)) := by
   obtain ⟨r, hsettled, hx⟩ := Except.bind_eq_ok hres
   obtain ⟨e, hrun, hs⟩ := Except.bind_eq_ok hsettled
-  have hb := zero_call_resume_bounds hc hspawn (settle_exec_gasLe henter hrun hs) hx
+  have hb := zero_call_resume_bounds hc hspawn (settle_run_gasLe henter hrun hs) hx
   refine ⟨r, hsettled, hb.1, hb.2.1, hb.2.2, ?_⟩
   intro t ht; subst x
   exact zero_call_resume_size hspawn hx

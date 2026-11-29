@@ -1774,7 +1774,7 @@ def checkBlockAccessListGasLimit (rules : ForkRules) (blockGasLimit : Nat)
     else .ok ()
 
 def BlockChain.recentBlockHashes (chain : BlockChain) : List Hash32 :=
-  match chain.blocks.reverse.take 255 with
+  match chain.window.reverse.take 255 with
   | [] => []
   | block :: blocks =>
     let hash : Hash32 := (Header.toRlpItem block.header).toBytes.keccak
@@ -2000,7 +2000,7 @@ def validateHeader (rules : ForkRules) (chain : BlockChain) (header : Header) :
   -- this is a caller-context invariant breach, typed internal and fail-closed
   -- -- never a candidate verdict. Step 10 replaced the untagged legacy string
   -- "No parent block found" here; the arm is unobserved in every corpus.
-  let parent ← chain.blocks.getLast?.toExcept
+  let parent ← chain.window.getLast?.toExcept
     (.internal (.invariant (.text "no parent block found")))
   let blockParentHash := (Header.toRlpItem parent.header).toBytes.keccak
   -- Parentage is settled first. Every check below reads the parent's header, so
@@ -2152,7 +2152,7 @@ def getWithdrawalsRoot (bout : BlockOutput) : Hash32 :=
     ⟨arg.fst.toNibbles, arg.snd.toRlpItem.toBytes⟩
   trie <| Std.TreeMap.ofList (List.map aux bout.withdrawalsTrie.toList) _
 
-def appendBlock (blks : List Block) (blk : Block) : List Block :=
+def advanceWindow (blks : List Block) (blk : Block) : List Block :=
   (blk :: blks.reverse.take 254).reverse
 
 /-- The strict legacy-transaction decoder over the nine-field list shape. Split

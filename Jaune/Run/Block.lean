@@ -66,22 +66,22 @@ end Body
 
 
 /-- A block's decoded transactions and ordered Checked operations over its parent. -/
-structure BlockRun where
+structure Block.BodyRecord where
   fork : Fork
   parent : BlockChain
   block : Block
   transactions : List Jaune.Transaction
-  operationRuns : List BodyOperationRun
+  operationResults : List Body.OperationResult
   final : Jaune.Body.Prefix
 
 /-- The block record the run's frames read. -/
-def BlockRun.context (run : BlockRun) : BlockContext :=
+def Block.BodyRecord.context (run : Block.BodyRecord) : BlockContext :=
   initBlockContext run.fork run.parent run.block.header
 
-def BlockRun.run (fork : Fork) (parent : BlockChain) (block : Block) : Except TransitionError BlockRun := do
+def Block.runBodyRecorded (fork : Fork) (parent : BlockChain) (block : Block) : Except TransitionError Block.BodyRecord := do
   let context := initBlockContext fork parent block.header
   let decoded ← block.transactions.mapM (decodeTransaction context.rules)
-  let (ops, final) ← Body.run context (Jaune.Body.Prefix.init parent.state)
+  let (ops, final) ← Body.runRecorded context (Jaune.Body.Prefix.init parent.state)
     (Body.operations context decoded block.ommers block.withdrawals)
   pure ⟨fork, parent, block, decoded, ops, final⟩
 
@@ -92,10 +92,10 @@ def stateTransitionCoreTyped {ε : Type} (embed : TransitionError → ε)
   Except.mapError embed (validateHeader f.ruleSet ch block.header)
   checkOmmers ()
   let q ← Except.mapError embed
-    (Body.importer (initBlockContext f ch block.header) ch.state block.transactions block.ommers
+    (Block.runBody (initBlockContext f ch block.header) ch.state block.transactions block.ommers
       block.withdrawals)
   Except.mapError (embed ∘ TransitionError.block) <|
     Block.check block.header (Block.Commitments.ofPrefix f.ruleSet q)
-  .ok ⟨appendBlock ch.blocks block, q.state, ch.chainId⟩
+  .ok ⟨advanceWindow ch.window block, q.state, ch.chainId⟩
 
 end Jaune

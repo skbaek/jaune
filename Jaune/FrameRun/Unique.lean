@@ -18,7 +18,7 @@ private theorem prefix_loop {r s} (p : Prefix r s) (hs : s = r) : HEq p (Frame.R
     dsimp only at k
     omega
   | callRan step entry child resume rest =>
-    have fine := (exec_iff ..).mp ⟨child⟩
+    have fine := (_root_.Jaune.Frame.run_iff ..).mp ⟨child⟩
     have h := Frame.Running.call_gasMeasure_lt step (.ran entry) (by simpa only [fine] using resume)
     have k := Prefix.gasMeasure_le rest
     cases hs

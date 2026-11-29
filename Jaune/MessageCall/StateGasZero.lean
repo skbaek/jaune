@@ -128,13 +128,13 @@ theorem resume_stateGasZero {rules : ForkRules} {p : Pending} {saved : Frame.Sta
 
 
 /-- A completed execution returns with state gas disabled on each observable exit. -/
-theorem execFueled_run_stateGasZero (fuel : Nat) (running : Frame.Running)
+theorem Frame.runFueled_run_stateGasZero (fuel : Nat) (running : Frame.Running)
     (h : running.StateGasZero) {exit : Frame.Exit}
-    (hr : (execFueled running fuel).run = some (.ok exit)) : exit.state.StateGasZero := by
+    (hr : (Frame.runFueled running fuel).run = some (.ok exit)) : exit.state.StateGasZero := by
   induction fuel generalizing running with
-  | zero => simp [execFueled] at hr
+  | zero => simp [Frame.runFueled] at hr
   | succ fuel ih =>
-    rw [execFueled] at hr
+    rw [Frame.runFueled] at hr
     cases hs : step running with
     | error fault => rw [hs] at hr; cases hr
     | ok next =>
@@ -158,20 +158,20 @@ theorem execFueled_run_stateGasZero (fuel : Nat) (running : Frame.Running)
               ⟨h.1, resume_stateGasZero h.1 hstep.2.2 hres⟩ hr
 
 /-- With no state gas the execution gas alone measures the frame at exit. -/
-theorem execFueled_run_gasMeasure_eq_gasLeft {fuel : Nat} {running : Frame.Running}
-    (h : running.StateGasZero) {exit : Frame.Exit} (hr : (execFueled running fuel).run = some (.ok exit)) :
+theorem Frame.runFueled_run_gasMeasure_eq_gasLeft {fuel : Nat} {running : Frame.Running}
+    (h : running.StateGasZero) {exit : Frame.Exit} (hr : (Frame.runFueled running fuel).run = some (.ok exit)) :
     exit.state.machine.gasMeasure = exit.state.machine.gasLeft := by
-  have hz := execFueled_run_stateGasZero fuel running h hr
+  have hz := Frame.runFueled_run_stateGasZero fuel running h hr
   simp only [Frame.State.StateGasZero] at hz
   simp [Machine.gasMeasure, hz, StateGasMeter.zero]
 
-theorem exec_stateGasZero {running : Frame.Running} (h : running.StateGasZero)
-    {exit : Frame.Exit} (hr : exec running = .ok exit) : exit.state.StateGasZero := by
-  unfold exec at hr
+theorem Frame.run_stateGasZero {running : Frame.Running} (h : running.StateGasZero)
+    {exit : Frame.Exit} (hr : Frame.run running = .ok exit) : exit.state.StateGasZero := by
+  unfold Frame.run at hr
   split at hr
   · next result he =>
     subst result
-    exact execFueled_run_stateGasZero _ _ h he
+    exact Frame.runFueled_run_stateGasZero _ _ h he
   · cases hr
 
 end Jaune

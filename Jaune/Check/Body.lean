@@ -199,7 +199,7 @@ private def bodyPowBlockWith (ommers : List Header) : Header :=
   { bodyPowAt bodyPowParent 20 bodyPowCoinbase with
       ommersHash := bodyOmmersListHash ommers }
 private def bodyPowChain : BlockChain :=
-  { blocks := [bodyPowGenesis, bodyPowParent].map
+  { window := [bodyPowGenesis, bodyPowParent].map
       (fun h => { header := h, transactions := [], ommers := [], withdrawals := [] })
     state := .empty
     chainId := 1 }
@@ -285,4 +285,4 @@ end Jaune
 
 -- The audit row of `Jaune/Check/Transaction.lean`'s last line, on the W1
 -- `Jaune.Transaction.settleRun_state` (`Run/BodyFacts.lean`), for its Checked counterpart.
-#expect_axioms Jaune.Transaction.settleRun_state [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Transaction.settle_state [Classical.choice, Quot.sound, propext]

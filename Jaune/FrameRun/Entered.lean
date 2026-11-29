@@ -203,7 +203,7 @@ private theorem eventsFrom_entered {r out} (t : Frame.Run r (.exit out)) (path k
       · exact eventsFrom_entered child _ _ _ _ _ hcr.gas (fun _ => hcr) v hv
       · rcases List.mem_cons.mp hv with hv | hv
         · cases hv
-        · have hout := (exec_iff ..).mp ⟨child⟩
+        · have hout := (_root_.Jaune.Frame.run_iff ..).mp ⟨child⟩
           have hlt := Frame.Running.call_gasMeasure_lt hs (.ran he) (by simpa only [hout] using hr)
           exact eventsFrom_entered rest _ _ _ _ _ (hlt.trans gas) (fun h => by cases h) v hv
   | callRanEnd hs he child hr =>

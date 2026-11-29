@@ -67,7 +67,7 @@ theorem keptStep_iff_runBlock {cfg : ChainConfig} {fork : Fork} {parent post : B
 /-- A kept step's block is strictly later than its parent's tip. -/
 theorem KeptStep.timestamp_lt {cfg : ChainConfig} {fork : Fork} {parent post : BlockChain}
     {block tip : Block} (h : KeptStep cfg fork parent block post)
-    (htip : parent.blocks.getLast? = some tip) :
+    (htip : parent.window.getLast? = some tip) :
     tip.header.timestamp < block.header.timestamp :=
   BlockChain.runBlock_timestamp_lt htip (keptStep_iff_runBlock.mp h).2
 

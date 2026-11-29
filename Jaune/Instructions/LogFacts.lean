@@ -203,13 +203,13 @@ theorem PlainOp.logRow?_eq_some {op : Jaune.PlainOp} {row : LogRow} :
 /-- **Table lemma (`LOG0`–`LOG4`):** the row, lifted by `Frame.State.liftLog`, is `PlainOp.run`. -/
 theorem PlainOp.logRow?_run_eq {op : Jaune.PlainOp} {row : LogRow}
     (hrow : PlainOp.logRow? op = some row) (r : Frame.Running) :
-    r.state.liftLog (row.step r.context r.state.machine) = PlainOp.run r op := by
-  simp only [PlainOp.run, PlainOp.runCore, PlainOp.logRow?_eq_some.1 hrow, Family.run]
+    r.state.liftLog (row.step r.context r.state.machine) = PlainOp.step r op := by
+  simp only [PlainOp.step, PlainOp.stepCore, PlainOp.logRow?_eq_some.1 hrow, Family.step]
 
 /-- `LOG0`–`LOG4` keep the world and the trail, and of the substate change only the logs. -/
 theorem PlainOp.log_run_keeps {op : Jaune.PlainOp} (hrow : (PlainOp.logRow? op).isSome)
     (r : Frame.Running) :
-    (match PlainOp.run r op with
+    (match PlainOp.step r op with
       | .ok s' | .error (_, s') =>
         s'.world = r.state.world ∧ s'.trail = r.state.trail ∧
           s'.substate = { r.state.substate with logs := s'.substate.logs }) := by
@@ -220,7 +220,7 @@ theorem PlainOp.log_run_keeps {op : Jaune.PlainOp} (hrow : (PlainOp.logRow? op).
     exact Frame.State.liftLog_keeps _ _
 
 theorem PlainOp.log_run_gasMeasure_lt {op : Jaune.PlainOp} (hrow : (PlainOp.logRow? op).isSome)
-    (r : Frame.Running) {s' : Frame.State} (hok : PlainOp.run r op = .ok s') :
+    (r : Frame.Running) {s' : Frame.State} (hok : PlainOp.step r op = .ok s') :
     s'.machine.gasMeasure < r.state.machine.gasMeasure := by
   cases h : PlainOp.logRow? op with
   | none => simp [h] at hrow
@@ -237,8 +237,8 @@ theorem PlainOp.log_run_gasMeasure_lt {op : Jaune.PlainOp} (hrow : (PlainOp.logR
 /-- `LOG0`–`LOG4` do not depend on the fork at all. -/
 theorem PlainOp.log_run_congr_fork {op : Jaune.PlainOp} (hrow : (PlainOp.logRow? op).isSome)
     (r : Frame.Running) (f' : Fork) :
-    PlainOp.run { r with context := { r.context with block := { r.context.block with fork := f' } } } op =
-      PlainOp.run r op := by
+    PlainOp.step { r with context := { r.context with block := { r.context.block with fork := f' } } } op =
+      PlainOp.step r op := by
   cases h : PlainOp.logRow? op with
   | none => simp [h] at hrow
   | some row =>

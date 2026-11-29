@@ -21,29 +21,29 @@ namespace Jaune
 open Jaune
 
 /-- The total interpreter over the driver `Checked.execFueled`. -/
-def exec (r : Frame.Running) : Except Fault Frame.Exit :=
-  match (execFueled r (sufficientFuel r.state.machine.gasMeasure)).run with
+def Frame.run (r : Frame.Running) : Except Fault Frame.Exit :=
+  match (Frame.runFueled r (sufficientFuel r.state.machine.gasMeasure)).run with
   | some x => x
   | none => .error (.internal (.invariant .none))
 
 /-- A settled top-level frame and the running machine it entered with, if it ran code. -/
-structure Frame.TopRun where
+structure Frame.TopResult where
   root : Option Frame.Running
   result : Frame.Result
 
 /-- Run a top-level frame from its checkpoint and retain the entered root. A frame that
 finishes on entry, such as a precompile, has a settled result and no running root. -/
-def Frame.runTopWithRoot (f : Frame) : Except Fault Frame.TopRun :=
+def Frame.runTopWithRoot (f : Frame) : Except Fault Frame.TopResult :=
   match enterWith f f.checkpoint with
   | .done result => result.map (fun value => ⟨none, value⟩)
-  | .run r => (exec r >>= settle f).map (fun value => ⟨some r, value⟩)
+  | .run r => (Frame.run r >>= settle f).map (fun value => ⟨some r, value⟩)
 
 /-- The settled result of a top-level frame. -/
 def Frame.runTop (f : Frame) : Except Fault Frame.Result :=
-  (f.runTopWithRoot).map Frame.TopRun.result
+  (f.runTopWithRoot).map Frame.TopResult.result
 
 /-- The root of a run is exactly the running state produced by entry. -/
-theorem Frame.runTopWithRoot_root {f : Frame} {run : Frame.TopRun}
+theorem Frame.runTopWithRoot_root {f : Frame} {run : Frame.TopResult}
     (h : f.runTopWithRoot = .ok run) : run.root =
     match enterWith f f.checkpoint with
     | .done _ => none
@@ -55,20 +55,20 @@ theorem Frame.runTopWithRoot_root {f : Frame} {run : Frame.TopRun}
     cases result <;> cases h <;> rfl
   | run root =>
     rw [entry] at h
-    change Except.map (fun value => (⟨some root, value⟩ : Frame.TopRun))
-      (exec root >>= settle f) = .ok run at h
-    cases evaluated : (exec root >>= settle f) <;> rw [evaluated] at h <;> cases h <;> rfl
+    change Except.map (fun value => (⟨some root, value⟩ : Frame.TopResult))
+      (Frame.run root >>= settle f) = .ok run at h
+    cases evaluated : (Frame.run root >>= settle f) <;> rw [evaluated] at h <;> cases h <;> rfl
 
 theorem Frame.runTop_eq (f : Frame) : f.runTop =
     match enterWith f f.checkpoint with
     | .done result => result
-    | .run r => exec r >>= settle f := by
+    | .run r => Frame.run r >>= settle f := by
   unfold Frame.runTop Frame.runTopWithRoot
   cases enterWith f f.checkpoint with
   | done result => cases result <;> rfl
   | run r =>
-    change Except.map Frame.TopRun.result (Except.map _ (exec r >>= settle f)) = (exec r >>= settle f)
-    cases (exec r >>= settle f) <;> rfl
+    change Except.map Frame.TopResult.result (Except.map _ (Frame.run r >>= settle f)) = (Frame.run r >>= settle f)
+    cases (Frame.run r >>= settle f) <;> rfl
 
 namespace TopLevel
 
@@ -85,13 +85,13 @@ inductive Preparation where
 
 /-- A refusal has no frame. An executed frame always has a settled result, and
 has a running root exactly when it entered the interpreter. -/
-inductive Run where
+inductive Result where
   | refused (reason : Refusal)
-  | frame (frame : Frame) (authorizationRefund : Nat) (run : Frame.TopRun)
+  | frame (frame : Frame) (authorizationRefund : Nat) (run : Frame.TopResult)
 
 /-- The settled frame's refund, plus the authorization refund on forks without state gas.
 A successful frame with a negative refund counter faults. -/
-def Run.refundCounter : Run → Except Fault Nat
+def Result.refundCounter : Result → Except Fault Nat
   | .refused _ => .ok 0
   | .frame f authorizationRefund run =>
     let refund : Except Fault Nat := match run.result with
@@ -103,7 +103,7 @@ def Run.refundCounter : Run → Except Fault Nat
     | none => (authorizationRefund + ·) <$> refund
     | some _ => refund
 
-def Preparation.run : Preparation → Except Fault Run
+def Preparation.run : Preparation → Except Fault Result
   | .refused reason => .ok (.refused reason)
   | .frame f refund => f.runTopWithRoot.map (.frame f refund)
 

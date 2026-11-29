@@ -319,7 +319,7 @@ private def orderingGuardSummary (r : Except (ExceptionalHalt × Frame.State) Fr
 private def orderingGuardTstore (fork : Fork) (gas : Nat) (stack : List U256) :=
   let input := orderingGuardInputOn fork gas orderingGuardState (isStatic := true)
   orderingGuardSummary
-    (PlainOp.runCore 0 input.message.context (input.checkpoint.withStack stack) .tstore)
+    (PlainOp.stepCore 0 input.message.context (input.checkpoint.withStack stack) .tstore)
 
 -- Amsterdam follows `storage.py.tstore`: the static error precedes stack
 -- access and charging. The `none` lane retains the pre-Amsterdam order.

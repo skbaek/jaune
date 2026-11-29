@@ -630,7 +630,7 @@ example (chain : BlockChain) (blockRlp : Bytes) :
 -- channel answers through exactly those declared labels.
 
 private def guardEmptyChain : BlockChain :=
-  { blocks := [], state := .empty, chainId := 1 }
+  { window := [], state := .empty, chainId := 1 }
 
 private def guardTestHeader : Header := {
   parentHash := 0
@@ -802,7 +802,7 @@ private def guardParentHeader : Header :=
     blobGasUsed := some (21 * 131072) }
 
 private def guardParentChain : BlockChain :=
-  { blocks := [{ header := guardParentHeader, transactions := [], ommers := [], withdrawals := [] }]
+  { window := [{ header := guardParentHeader, transactions := [], ommers := [], withdrawals := [] }]
     state := .empty
     chainId := 1 }
 
@@ -1133,7 +1133,7 @@ private def guardHeaderPrefixRlpItem (n : Nat) : Rlp.Item :=
 
 /-- A one-block chain ending at `parent`. -/
 private def guardChainAt (parent : Header) : BlockChain :=
-  { blocks := [{ header := parent, transactions := [], ommers := [], withdrawals := [] }]
+  { window := [{ header := parent, transactions := [], ommers := [], withdrawals := [] }]
     state := .empty
     chainId := 1 }
 
@@ -1286,7 +1286,7 @@ private def guardPowBlockWith (ommers : List Header) : Header :=
   { guardPowAt guardPowParent 20 guardPowCoinbase with
       ommersHash := ommersListHash ommers }
 private def guardPowChain : BlockChain :=
-  { blocks := [guardPowGenesis, guardPowParent].map
+  { window := [guardPowGenesis, guardPowParent].map
       (fun h => { header := h, transactions := [], ommers := [], withdrawals := [] })
     state := .empty
     chainId := 1 }
@@ -1347,7 +1347,7 @@ private def guardPowLine : Nat → List Header
 
 private def guardPowLineChain : BlockChain :=
   { guardPowChain with
-      blocks := (guardPowLine 7).map
+      window := (guardPowLine 7).map
         (fun h => { header := h, transactions := [], ommers := [], withdrawals := [] }) }
 
 private def guardPowLineBlockWith (ommers : List Header) : Header :=
@@ -1393,34 +1393,34 @@ private def guardSystemCallCode : ByteArray := ⟨#[0x60, 0x01, 0x60, 0x00, 0x55
 -- short chain above block zero, and it fails.
 
 private def guardHistoryChain (blocks : List Block) : BlockChain :=
-  { blocks := blocks, state := .empty, chainId := 1 }
+  { window := blocks, state := .empty, chainId := 1 }
 
 private def guardParentBlock : Block :=
   { header := guardParentHeader, transactions := [], ommers := [], withdrawals := [] }
 
 private def guardHistoryChild : Block := guardChildBlock 1 1966080
 
-#guard (guardHistoryChain [guardParentBlock]).RetainedHistoryValid
-#guard (guardHistoryChain [guardParentBlock, guardHistoryChild]).RetainedHistoryValid
+#guard (guardHistoryChain [guardParentBlock]).WindowValid
+#guard (guardHistoryChain [guardParentBlock, guardHistoryChild]).WindowValid
 -- A short chain that does not begin at block zero cannot cover the window.
-#guard ¬ (guardHistoryChain [guardHistoryChild]).RetainedHistoryValid
+#guard ¬ (guardHistoryChain [guardHistoryChild]).WindowValid
 -- A broken parent-hash link, with the numbering left intact.
 #guard ¬ (guardHistoryChain [guardParentBlock,
   { guardHistoryChild with
-      header := { guardHistoryChild.header with parentHash := 0 } }]).RetainedHistoryValid
+      header := { guardHistoryChild.header with parentHash := 0 } }]).WindowValid
 -- A broken number, with the hash link left intact.
 #guard ¬ (guardHistoryChain [guardParentBlock,
   { guardHistoryChild with
-      header := { guardHistoryChild.header with number := 5 } }]).RetainedHistoryValid
+      header := { guardHistoryChild.header with number := 5 } }]).WindowValid
 -- A header that no strict decode could have produced (a short bloom).
 #guard ¬ (guardHistoryChain [{ guardParentBlock with
-  header := { guardParentHeader with logsBloom := [] } }]).RetainedHistoryValid
+  header := { guardParentHeader with logsBloom := [] } }]).WindowValid
 
 -- Retention, as measured in design report §3.6: `appendBlock` keeps exactly
 -- 255 blocks, and the hash list it feeds reaches 256 entries because the
 -- oldest retained block contributes its `parentHash` as well.
-#guard (appendBlock (List.replicate 300 guardParentBlock) guardHistoryChild).length = 255
-#guard (appendBlock (List.replicate 3 guardParentBlock) guardHistoryChild).length = 4
+#guard (advanceWindow (List.replicate 300 guardParentBlock) guardHistoryChild).length = 255
+#guard (advanceWindow (List.replicate 3 guardParentBlock) guardHistoryChild).length = 4
 #guard (BlockChain.recentBlockHashes
   (guardHistoryChain (List.replicate 300 guardParentBlock))).length = 256
 #guard (BlockChain.recentBlockHashes
@@ -1437,17 +1437,17 @@ private def guardCheckedBlock : Block :=
     transactions := [], ommers := [], withdrawals := [] }
 
 private def guardCheckedChain : BlockChain :=
-  { blocks := [guardCheckedBlock], state := .empty, chainId := 1 }
+  { window := [guardCheckedBlock], state := .empty, chainId := 1 }
 
 #guard guardCheckedChain.check.isSome
 -- The genesis header of the history guards commits to root 0, which no state
 -- has: a real tip with an unrelated world.
 #guard (guardHistoryChain [guardParentBlock]).check.isNone
-#guard { guardCheckedChain with blocks := [] : BlockChain }.check.isNone
+#guard { guardCheckedChain with window := [] : BlockChain }.check.isNone
 -- Retained history is part of the context, so a snapshot that fails it fails
 -- the checker even when its tip and root agree.
 #guard { guardCheckedChain with
-  blocks := [guardCheckedBlock, guardCheckedBlock] : BlockChain }.check.isNone
+  window := [guardCheckedBlock, guardCheckedBlock] : BlockChain }.check.isNone
 #guard guardCheckedChain.check.map CheckedBlockChain.tipHash
   = some guardCheckedBlock.header.hash
 -- The configured pair demands a validated schedule and an agreeing identity.

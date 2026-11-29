@@ -6,7 +6,7 @@ import Jaune.Instructions.LogFacts
 /-! Axiom rows for the Shuffle, push and Log families (S4): each family law and each bridge to
 the checked interpreter uses only the standard axioms. -/
 
-#expect_axioms Jaune.Shuffle.run_eq [Quot.sound, propext]
+#expect_axioms Jaune.Shuffle.step_eq [Quot.sound, propext]
 #expect_axioms Jaune.ShuffleRow.step_ok [Quot.sound, propext]
 #expect_axioms Jaune.ShuffleRow.step_error [Quot.sound, propext]
 #expect_axioms Jaune.ShuffleRow.step_frame [Quot.sound, propext]

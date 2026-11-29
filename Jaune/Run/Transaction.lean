@@ -254,7 +254,7 @@ section
 open Jaune
 namespace Jaune
 /-- The typed message execution and the settled observations of a signed transaction. -/
-structure TransactionRun where
+structure Transaction.Result where
   index : Nat
   transaction : Jaune.Transaction
   sender : Address
@@ -262,7 +262,7 @@ structure TransactionRun where
   blobGasUsed : Nat
   effectiveGasPrice : Nat
   entry : TopLevel.Input
-  message : TopLevel.Run
+  message : TopLevel.Result
   gasSettlement : TransactionGasSettlement
   state : State
   receipt : Fin 5 × Receipt
@@ -274,9 +274,9 @@ section
 open Jaune
 namespace Jaune
 /-- Settle gas and account effects, then record the receipt and block access list. -/
-def Transaction.settleRun (admitted : Transaction.Admitted) (prepared : Transaction.Prepared)
-    (tx : Jaune.Transaction) (index : Nat) (run : TopLevel.Run) :
-    Except TransitionError (TransactionRun × BlockOutput) := do
+def Transaction.settle (admitted : Transaction.Admitted) (prepared : Transaction.Prepared)
+    (tx : Jaune.Transaction) (index : Nat) (run : TopLevel.Result) :
+    Except TransitionError (Transaction.Result × BlockOutput) := do
   let refund ← run.refundCounter.mapError (fun fault => TransitionError.vm fault.toEvmError)
   let bout := prepared.blockOutput
   let block := prepared.input.message.context.block
@@ -320,11 +320,11 @@ namespace Jaune
 /-- Admit, prepare, execute and settle a signed transaction through the Checked message entry.
 The transaction starts on `state`, which becomes its original state. -/
 def Transaction.run (block : BlockContext) (state : State) (bout : BlockOutput) (tx : Jaune.Transaction)
-    (index : Nat) : Except TransitionError (TransactionRun × BlockOutput) := do
+    (index : Nat) : Except TransitionError (Transaction.Result × BlockOutput) := do
   let admitted ← admit block state bout tx index
   let prepared ← prepare block state admitted tx
   let message ← (TopLevel.run prepared.input).mapError
     (fun fault => TransitionError.vm fault.toEvmError)
-  settleRun admitted prepared tx index message
+  settle admitted prepared tx index message
 end Jaune
 end

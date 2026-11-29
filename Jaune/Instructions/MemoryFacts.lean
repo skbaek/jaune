@@ -356,13 +356,13 @@ theorem PlainOp.memoryRow?_eq_some {op : Jaune.PlainOp} {row : MemoryRow} :
 `PlainOp.run`. -/
 theorem PlainOp.memoryRow?_run_eq {op : Jaune.PlainOp} {row : MemoryRow}
     (hrow : PlainOp.memoryRow? op = some row) (r : Frame.Running) :
-    r.state.liftMachine (row.step r.context.block.rules.opcodes r.context) = PlainOp.run r op := by
-  simp only [PlainOp.run, PlainOp.runCore, PlainOp.memoryRow?_eq_some.1 hrow, Family.run]
+    r.state.liftMachine (row.step r.context.block.rules.opcodes r.context) = PlainOp.step r op := by
+  simp only [PlainOp.step, PlainOp.stepCore, PlainOp.memoryRow?_eq_some.1 hrow, Family.step]
 
 theorem PlainOp.memoryRow?_run_fork_eq (f : Fork) {op : Jaune.PlainOp} {row : MemoryRow}
     (hrow : PlainOp.memoryRow? op = some row) (r : Frame.Running)
     (hf : r.context.block.fork = f) :
-    r.state.liftMachine (row.step (Fork.ruleSet f).opcodes r.context) = PlainOp.run r op := by
+    r.state.liftMachine (row.step (Fork.ruleSet f).opcodes r.context) = PlainOp.step r op := by
   have hr : r.context.block.rules = Fork.ruleSet f := by simp only [BlockContext.rules, hf]
   rw [← hr]
   exact PlainOp.memoryRow?_run_eq hrow r
@@ -373,8 +373,8 @@ theorem PlainOp.memory_run_congr_fork {op : Jaune.PlainOp}
     (hmem : (PlainOp.memoryRow? op).isSome) (r : Frame.Running) (f' : Fork)
     (h : PlainOp.memoryRuleReads op (Fork.ruleSet r.context.block.fork) =
       PlainOp.memoryRuleReads op (Fork.ruleSet f')) :
-    PlainOp.run { r with context := { r.context with block := { r.context.block with fork := f' } } } op =
-      PlainOp.run r op := by
+    PlainOp.step { r with context := { r.context with block := { r.context.block with fork := f' } } } op =
+      PlainOp.step r op := by
   cases hrow : PlainOp.memoryRow? op with
   | none => simp [hrow] at hmem
   | some row =>
@@ -388,7 +388,7 @@ theorem PlainOp.memory_run_congr_fork {op : Jaune.PlainOp}
 /-- By type: a Memory opcode keeps the world, on both channels. -/
 theorem PlainOp.memory_run_world {op : Jaune.PlainOp}
     (hmem : (PlainOp.memoryRow? op).isSome) (r : Frame.Running) :
-    (match PlainOp.run r op with | .ok s' | .error (_, s') => s'.world) = r.state.world := by
+    (match PlainOp.step r op with | .ok s' | .error (_, s') => s'.world) = r.state.world := by
   cases hrow : PlainOp.memoryRow? op with
   | none => simp [hrow] at hmem
   | some row =>
@@ -399,7 +399,7 @@ theorem PlainOp.memory_run_world {op : Jaune.PlainOp}
 /-- By type: a Memory opcode keeps the substate, on both channels. -/
 theorem PlainOp.memory_run_substate {op : Jaune.PlainOp}
     (hmem : (PlainOp.memoryRow? op).isSome) (r : Frame.Running) :
-    (match PlainOp.run r op with | .ok s' | .error (_, s') => s'.substate) = r.state.substate := by
+    (match PlainOp.step r op with | .ok s' | .error (_, s') => s'.substate) = r.state.substate := by
   cases hrow : PlainOp.memoryRow? op with
   | none => simp [hrow] at hmem
   | some row =>
@@ -410,7 +410,7 @@ theorem PlainOp.memory_run_substate {op : Jaune.PlainOp}
 /-- By type: a Memory opcode keeps the trail, on both channels. -/
 theorem PlainOp.memory_run_trail {op : Jaune.PlainOp}
     (hmem : (PlainOp.memoryRow? op).isSome) (r : Frame.Running) :
-    (match PlainOp.run r op with | .ok s' | .error (_, s') => s'.trail) = r.state.trail := by
+    (match PlainOp.step r op with | .ok s' | .error (_, s') => s'.trail) = r.state.trail := by
   cases hrow : PlainOp.memoryRow? op with
   | none => simp [hrow] at hmem
   | some row =>
@@ -421,7 +421,7 @@ theorem PlainOp.memory_run_trail {op : Jaune.PlainOp}
 /-- A successful Memory opcode lowers the termination measure. -/
 theorem PlainOp.memory_run_gasMeasure_lt {op : Jaune.PlainOp}
     (hmem : (PlainOp.memoryRow? op).isSome) (r : Frame.Running) {s' : Frame.State}
-    (hok : PlainOp.run r op = .ok s') :
+    (hok : PlainOp.step r op = .ok s') :
     s'.machine.gasMeasure < r.state.machine.gasMeasure := by
   cases hrow : PlainOp.memoryRow? op with
   | none => simp [hrow] at hmem

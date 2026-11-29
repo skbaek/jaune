@@ -19,7 +19,7 @@ theorem interpreter_outOfGasRun {r : Frame.Running}
     (decoded : NextOp.At r.context.code r.pc (.push bytes width))
     (gas : r.state.machine.gasLeft < SymbolicPush.cost bytes)
     (hgate : bytes ≠ [] ∨ r.context.block.rules.opcodes.push0) :
-    exec r = .ok (.halted (.outOfGas .none) r.state) :=
-  (Frame.Run.exec_iff _ _).mp ⟨outOfGasRun bytes width decoded gas hgate⟩
+    Frame.run r = .ok (.halted (.outOfGas .none) r.state) :=
+  (Frame.run_iff _ _).mp ⟨outOfGasRun bytes width decoded gas hgate⟩
 
 end Consumer

@@ -312,14 +312,14 @@ read view, is `PlainOp.run`, on both channels with their touches. -/
 theorem PlainOp.readRow?_run_eq {op : Jaune.PlainOp} {row : ReadRow}
     (hrow : PlainOp.readRow? op = some row) (r : Frame.Running) :
     r.state.liftRead r.context.block.rules
-        (row.step r.context.block.rules r.context r.state.readView) = PlainOp.run r op := by
-  simp only [PlainOp.run, PlainOp.runCore, PlainOp.readRow?_eq_some.1 hrow, Family.run]
+        (row.step r.context.block.rules r.context r.state.readView) = PlainOp.step r op := by
+  simp only [PlainOp.step, PlainOp.stepCore, PlainOp.readRow?_eq_some.1 hrow, Family.step]
 
 theorem PlainOp.readRow?_run_fork_eq (f : Fork) {op : Jaune.PlainOp} {row : ReadRow}
     (hrow : PlainOp.readRow? op = some row) (r : Frame.Running)
     (hf : r.context.block.fork = f) :
     r.state.liftRead (Fork.ruleSet f)
-        (row.step (Fork.ruleSet f) r.context r.state.readView) = PlainOp.run r op := by
+        (row.step (Fork.ruleSet f) r.context r.state.readView) = PlainOp.step r op := by
   have hr : r.context.block.rules = Fork.ruleSet f := by simp only [BlockContext.rules, hf]
   rw [← hr]
   exact PlainOp.readRow?_run_eq hrow r
@@ -328,7 +328,7 @@ theorem PlainOp.readRow?_run_fork_eq (f : Fork) {op : Jaune.PlainOp} {row : Read
 the self-destructs, the touched accounts and the created accounts, on both channels. -/
 theorem PlainOp.read_run_keeps {op : Jaune.PlainOp} (hread : (PlainOp.readRow? op).isSome)
     (r : Frame.Running) :
-    let s' := match PlainOp.run r op with | .ok s' | .error (_, s') => s'
+    let s' := match PlainOp.step r op with | .ok s' | .error (_, s') => s'
     s'.world = r.state.world ∧ s'.substate.logs = r.state.substate.logs ∧
       s'.substate.refund = r.state.substate.refund ∧
       s'.substate.selfDestructs = r.state.substate.selfDestructs ∧
@@ -346,8 +346,8 @@ theorem PlainOp.read_run_congr_fork {op : Jaune.PlainOp} (hread : (PlainOp.readR
     (r : Frame.Running) (f' : Fork)
     (h : PlainOp.readRuleReads op (Fork.ruleSet r.context.block.fork) =
       PlainOp.readRuleReads op (Fork.ruleSet f')) :
-    PlainOp.run { r with context := { r.context with block := { r.context.block with fork := f' } } } op =
-      PlainOp.run r op := by
+    PlainOp.step { r with context := { r.context with block := { r.context.block with fork := f' } } } op =
+      PlainOp.step r op := by
   cases hrow : PlainOp.readRow? op with
   | none => simp [hrow] at hread
   | some row =>

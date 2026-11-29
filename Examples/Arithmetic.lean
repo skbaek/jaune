@@ -172,12 +172,12 @@ theorem result (ctx : CallContext) (base : Frame.State) (a b : UInt8) (g : Nat) 
 /-- Adequacy connects the run to the checked total interpreter. -/
 theorem interpreter (ctx : CallContext) (base : Frame.State) (a b : UInt8) (g : Nat) (s : List U256)
     (gas : 9 ≤ g) (room : s.length < 1023) :
-    exec ⟨0, context ctx a b, initial base g s⟩ = .ok (.finished [] (finalState base a b g s)) :=
-  (Frame.Run.exec_iff _ _).mp ⟨execution ctx base a b g s gas room⟩
+    Frame.run ⟨0, context ctx a b, initial base g s⟩ = .ok (.finished [] (finalState base a b g s)) :=
+  (Frame.run_iff _ _).mp ⟨execution ctx base a b g s gas room⟩
 
 /-- The premises are satisfiable: exactly nine gas and an empty stack. -/
 theorem concrete (ctx : CallContext) (base : Frame.State) (a b : UInt8) :
-    exec ⟨0, context ctx a b, initial base 9 []⟩ = .ok (.finished [] (finalState base a b 9 [])) ∧
+    Frame.run ⟨0, context ctx a b, initial base 9 []⟩ = .ok (.finished [] (finalState base a b 9 [])) ∧
       (finalState base a b 9 []).machine.gasLeft = 0 :=
   ⟨interpreter ctx base a b 9 [] (by decide) (by decide), final_gas base a b 9 []⟩
 
@@ -213,7 +213,7 @@ is false
 -/
 #guard_msgs in
 example (ctx : CallContext) (base : Frame.State) (a b : UInt8) :
-    exec ⟨0, context ctx a b, initial base 8 []⟩ = .ok (.finished [] (finalState base a b 8 [])) :=
+    Frame.run ⟨0, context ctx a b, initial base 8 []⟩ = .ok (.finished [] (finalState base a b 8 [])) :=
   interpreter ctx base a b 8 [] (by decide) (by decide)
 
 end Examples.Arithmetic

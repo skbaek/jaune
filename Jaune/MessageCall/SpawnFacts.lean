@@ -250,7 +250,7 @@ theorem step_spawn_message {r : Frame.Running} {child : Frame} {p : Pending} {pc
     | _ => exact absurd ho (ofHalt_ne_spawn _ _ _ _ _)
   · simp only [Step.ofJump] at h; split at h <;> cases h
   · rename_i op _
-    cases he : HaltOp.run r.context r.state op <;> rw [he] at h <;> cases h
+    cases he : HaltOp.step r.context r.state op <;> rw [he] at h <;> cases h
 
 /-- Creation messages have no code address and call messages have one. -/
 def Message.KindCoherent (m : Message) : Prop :=

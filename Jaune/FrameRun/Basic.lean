@@ -18,13 +18,13 @@ def resumeCaller (rules : ForkRules) (child : Frame) (pending : Pending) :
     | .ok (.error (reason, state)) => .error (.ok (.halted reason state))
     | .ok (.ok state) => .ok state
 
-theorem execFueled_spawn_done {r : Frame.Running} {fuel : Nat} {child pending pc result}
+theorem Frame.runFueled_spawn_done {r : Frame.Running} {fuel : Nat} {child pending pc result}
     (hs : step r = .ok (.spawn child pending pc)) (he : enter child = .done result) :
-    execFueled r (fuel + 1) =
+    Frame.runFueled r (fuel + 1) =
       match resumeCaller r.context.block.rules child pending result with
       | .error out => Fueled.ofExcept out
-      | .ok state => execFueled ⟨pc, r.context, state⟩ fuel := by
-  rw [execFueled, hs]
+      | .ok state => Frame.runFueled ⟨pc, r.context, state⟩ fuel := by
+  rw [Frame.runFueled, hs]
   dsimp only
   rw [he]
   cases result with
@@ -34,20 +34,20 @@ theorem execFueled_spawn_done {r : Frame.Running} {fuel : Nat} {child pending pc
     rcases resume r.context.block.rules pending child.checkpoint v with
       f | ⟨reason, state⟩ | state <;> rfl
 
-theorem execFueled_spawn_run {r : Frame.Running} {fuel : Nat} {child pending pc cr}
+theorem Frame.runFueled_spawn_run {r : Frame.Running} {fuel : Nat} {child pending pc cr}
     (hs : step r = .ok (.spawn child pending pc)) (he : enter child = .run cr) :
-    execFueled r (fuel + 1) =
-      match (execFueled cr fuel).run with
+    Frame.runFueled r (fuel + 1) =
+      match (Frame.runFueled cr fuel).run with
       | none => Fueled.exhausted
       | some raw =>
         match resumeCaller r.context.block.rules child pending (raw >>= settle child) with
         | .error out => Fueled.ofExcept out
-        | .ok state => execFueled ⟨pc, r.context, state⟩ fuel := by
-  rw [execFueled, hs]
+        | .ok state => Frame.runFueled ⟨pc, r.context, state⟩ fuel := by
+  rw [Frame.runFueled, hs]
   dsimp only
   rw [he]
   dsimp only
-  cases hc : (execFueled cr fuel).run with
+  cases hc : (Frame.runFueled cr fuel).run with
   | none => rfl
   | some raw =>
     dsimp only [Option.map]
@@ -112,7 +112,7 @@ theorem step_of_next {r : Frame.Running} {n : NextOp} (h : NextOp.At r.context.c
 
 /-- A decoded halting instruction exits with its own result. -/
 theorem step_of_halt {r : Frame.Running} {l : HaltOp} (h : HaltOp.At r.context.code r.pc l) :
-    step r = (HaltOp.run r.context r.state l).map Step.exit := by
+    step r = (HaltOp.step r.context r.state l).map Step.exit := by
   unfold step
   rw [show r.getOp = some (.halt l) from h]
 

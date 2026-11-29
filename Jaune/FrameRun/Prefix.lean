@@ -5,7 +5,7 @@ namespace Jaune
 /-- The child result supplied to the caller, either at entry or after the completed child run. -/
 inductive Frame.ChildResult (child : Frame) : Except Fault Frame.Result → Prop
   | done {res} (h : enter child = .done res) : Frame.ChildResult child res
-  | ran {cr} (h : enter child = .run cr) : Frame.ChildResult child (exec cr >>= settle child)
+  | ran {cr} (h : enter child = .run cr) : Frame.ChildResult child (Frame.run cr >>= settle child)
 
 /-- A successful instruction continuation strictly decreases the running machine's gas measure. -/
 theorem Frame.Running.step_next_gasMeasure_lt {r : Frame.Running} {pc s}
@@ -23,11 +23,11 @@ theorem Frame.Running.call_gasMeasure_lt {r : Frame.Running} {child pending pc r
     | done he => rintro v rfl; exact enter_done_gasLe he
     | @ran cr he =>
       intro v hv
-      cases hx : exec cr with
+      cases hx : Frame.run cr with
       | error fault => rw [hx] at hv; contradiction
       | ok exit =>
         rw [hx] at hv
-        have bound := execFueled_settledGasLe _ cr ((execFueled_run_sufficientFuel cr).trans (congrArg some hx))
+        have bound := Frame.runFueled_settledGasLe _ cr ((Frame.runFueled_run_sufficientFuel cr).trans (congrArg some hx))
         rw [enter_run_gasMeasure he] at bound
         exact settle_gasLe bound hv
   cases result with
@@ -57,7 +57,7 @@ theorem prefix_induction {P : Frame.Running → Prop}
   | next hs rest => exact prefix_induction next call rest (next hs initial)
   | callDone hs he hr rest => exact prefix_induction next call rest (call hs (.done he) hr initial)
   | callRan hs he child hr rest =>
-    have hout := (exec_iff ..).mp ⟨child⟩
+    have hout := (_root_.Jaune.Frame.run_iff ..).mp ⟨child⟩
     exact prefix_induction next call rest (call hs (.ran he) (by simpa only [hout] using hr) initial)
 termination_by sizeOf p
 
