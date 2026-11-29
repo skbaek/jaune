@@ -1948,68 +1948,6 @@ theorem stateTransitionAt_eq_ok {f : Fork} {ch ch' : BlockChain}
   unfold stateTransitionTyped at h
   exact BlockChain.runBlockWith_eq_ok h
 
-/-- The whole output witness of a successful transition from a checked
-snapshot, assembled from what the transition already established: `Step 4`'s
-canonicality preservation, header validation's parent link, the checked
-envelope's wire well-formedness, and the block checks' own state-root
-comparison. No root is recomputed. -/
-theorem BlockChain.validContext_of_transition {f : Fork}
-    {cc : CheckedBlockChain} {cb : CanonicalBlock} {ch' : BlockChain}
-    (h : stateTransitionAt f cc.val cb.block = .ok ch') :
-    ch'.window.getLast? = some cb.block ∧ ch'.WindowValid ∧
-      ch'.state.Canonical ∧ ch'.state.root = cb.block.header.stateRoot := by
-  obtain ⟨hvh, hblocks, hroot⟩ := stateTransitionAt_eq_ok h
-  obtain ⟨hph, hnum⟩ := validateHeader_links cc.tip_is_last hvh
-  refine ⟨?_, ?_, stateTransitionAt_canonical (f := f) cc.canonicalState h, hroot⟩
-  · rw [hblocks]; exact advanceWindow_getLast? _ _
-  · exact BlockChain.windowValid_advanceWindow cc.windowValid
-      cc.tip_is_last ⟨hnum, hph⟩ cb.rlpCanonical.1 hblocks
-
---------------- CHECKED TRANSITION AND IMPORT CORES ---------------
-
-/-- The checked transition core: it accepts only a checked snapshot and a
-canonical envelope, and it is definitionally the typed core on their values,
-so every result about `stateTransitionE` transfers by `rfl`. Its output
-witness is `CheckedBlockChain.ofTransition` below. -/
-def stateTransitionChecked (f : Fork) (cc : CheckedBlockChain)
-    (cb : CanonicalBlock) :
-    Except TransitionError BlockChain :=
-  stateTransitionTyped f cc.val cb.block
-
-theorem stateTransitionChecked_eq (f : Fork) (cc : CheckedBlockChain)
-    (cb : CanonicalBlock) :
-    stateTransitionChecked f cc cb
-      = stateTransitionTyped f cc.val cb.block := rfl
-
-/-- The checked output of a successful checked transition.
-
-This is the P0.2 fast path: the returned snapshot's four facts are proofs, not
-computations, so a repeated client pays exactly one state-root computation --
-the one `stateTransitionChecks` already performed on the child -- and never a
-second one on the parent. -/
-def CheckedBlockChain.ofTransition {f : Fork} {cc : CheckedBlockChain}
-    {cb : CanonicalBlock} {ch' : BlockChain}
-    (h : stateTransitionChecked f cc cb = .ok ch') : CheckedBlockChain :=
-  CheckedBlockChain.ofEvidence ch' cb.block
-    (BlockChain.validContext_of_transition
-      (stateTransitionAt_eq_ok_iff.mpr h)).1
-    (BlockChain.validContext_of_transition
-      (stateTransitionAt_eq_ok_iff.mpr h)).2.1
-    (BlockChain.validContext_of_transition
-      (stateTransitionAt_eq_ok_iff.mpr h)).2.2.1
-    (BlockChain.validContext_of_transition
-      (stateTransitionAt_eq_ok_iff.mpr h)).2.2.2
-
-theorem CheckedBlockChain.ofTransition_val {f : Fork}
-    {cc : CheckedBlockChain} {cb : CanonicalBlock} {ch' : BlockChain}
-    (h : stateTransitionChecked f cc cb = .ok ch') :
-    (CheckedBlockChain.ofTransition h).val = ch' := rfl
-
-theorem CheckedBlockChain.ofTransition_tip {f : Fork}
-    {cc : CheckedBlockChain} {cb : CanonicalBlock} {ch' : BlockChain}
-    (h : stateTransitionChecked f cc cb = .ok ch') :
-    (CheckedBlockChain.ofTransition h).tip = cb.block := rfl
-
 /-- Inversion of the legacy canonical-envelope import adapter, stated over the
 legacy transition name for stringly clients. -/
 theorem addBlockToChainCanonical_eq_ok_inl {f : Fork}
@@ -2047,50 +1985,6 @@ theorem BlockChain.runCanonical_ok_iff {cfg : ChainConfig} {fork : Fork}
   unfold runCanonical
   rw [importCore_accepts_iff]
   cases h : runBlockAt cfg fork parent.val candidate.block <;> simp [Except.mapError]
-
---------------- CONFIGURED CHECKED ENTRY POINTS ---------------
-
-/-- The configured checked transition. The chain-ID check the raw configured
-entry point performs is discharged by the pair's own witness rather than
-repeated, and the snapshot is not rechecked at all; what remains is the rule
-lookup, which is the only part that depends on the candidate's timestamp. -/
-def stateTransitionConfigured (pc : ConfiguredChain) (cb : CanonicalBlock) :
-    Except RulesLookupError (Except TransitionError BlockChain) := do
-  let f ← pc.config.forkAt cb.block.header.number cb.block.header.timestamp
-  BlockChain.runBlockAt pc.config f pc.chain.val cb.block
-
-/-- The configured checked path agrees with the raw configured entry point on
-every input, through the renderer: what it drops is exactly the check its
-witness already carries. Replaces the pre-Step-10 same-carrier equation. -/
-theorem stateTransitionConfigured_eq (pc : ConfiguredChain) (cb : CanonicalBlock) :
-    (match stateTransitionConfigured pc cb with
-      | .error e => .error e.render
-      | .ok r => r.mapError TransitionError.render)
-      = stateTransitionUsing pc.config pc.chain.val cb.block := by
-  unfold stateTransitionConfigured stateTransitionUsing
-  rw [pc.checkChainId_eq_ok]
-  simp only [bind, Except.bind, Except.mapError]
-  cases hr : pc.config.forkAt cb.block.header.number cb.block.header.timestamp <;> simp
-
-theorem ConfiguredChain.validContext_of_transition {pc : ConfiguredChain}
-    {cb : CanonicalBlock} {r : Except TransitionError BlockChain} {ch' : BlockChain}
-    (h : stateTransitionConfigured pc cb = .ok r) (hr : r = .ok ch') :
-    ch'.window.getLast? = some cb.block ∧ ch'.WindowValid ∧
-      ch'.state.Canonical ∧ ch'.state.root = cb.block.header.stateRoot := by
-  obtain ⟨f, _, hst⟩ := Except.bind_eq_ok h
-  rw [hr] at hst
-  exact BlockChain.validContext_of_scheduled (cc := pc.chain) hst
-
-/-- The checked output of a successful configured checked transition. -/
-def CheckedBlockChain.ofConfiguredTransition {pc : ConfiguredChain}
-    {cb : CanonicalBlock} {r : Except TransitionError BlockChain} {ch' : BlockChain}
-    (h : stateTransitionConfigured pc cb = .ok r) (hr : r = .ok ch') :
-    CheckedBlockChain :=
-  CheckedBlockChain.ofEvidence ch' cb.block
-    (ConfiguredChain.validContext_of_transition h hr).1
-    (ConfiguredChain.validContext_of_transition h hr).2.1
-    (ConfiguredChain.validContext_of_transition h hr).2.2.1
-    (ConfiguredChain.validContext_of_transition h hr).2.2.2
 
 /-- Any snapshot a checked value carries passes the checker, so a raw client
 that checks first and a checked client that never rechecks agree on which
