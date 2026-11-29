@@ -93,6 +93,12 @@ def ofRunBlock {parent post : BlockChain} {block : Block}
     rw [recorded] at ok
     cases ok)
 
+/-- Every accepted block has a corresponding recorded run. -/
+theorem of_runBlock {parent post : BlockChain} {block : Block}
+    (accepted : BlockChain.runBlock cfg parent block = .ok post) :
+    ∃ r : Block.Run cfg, r.parent = parent ∧ r.block = block ∧ r.post = post :=
+  ⟨(ofRunBlock accepted).val, (ofRunBlock accepted).property⟩
+
 /-- A3, block level, both directions: a record of a block the chain ran from `parent`
 to `post` exists exactly when the block function returns `post`. -/
 theorem iff {parent post : BlockChain} {block : Block} :
@@ -101,9 +107,7 @@ theorem iff {parent post : BlockChain} {block : Block} :
   constructor
   · rintro ⟨r, rfl, rfl, rfl⟩
     exact r.ran
-  · intro h
-    obtain ⟨body, hb⟩ := exists_body h
-    exact ⟨⟨parent, block, post, body, h, hb⟩, rfl, rfl, rfl⟩
+  · exact of_runBlock
 
 /-- A3 determinacy, block level: a record is determined by its parent and block. -/
 theorem unique {r r' : Block.Run cfg} (hp : r.parent = r'.parent) (hb : r.block = r'.block) :

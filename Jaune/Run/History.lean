@@ -177,6 +177,22 @@ def calls (hist : History) : List Frame.Run.Call := hist.runs.flatMap fun r => r
 
 def keptCalls (hist : History) : List Frame.Run.Call := hist.runs.flatMap fun r => r.body.keptCalls
 
+/-- An extension appends the new block's roots, frames, calls and kept calls in order. -/
+theorem extend_views {hist next : History} {block : Block} (extended : hist.extend block = .ok next) :
+    ∃ r : Block.Run hist.cfg, r.block = block ∧
+      next.roots = hist.roots ++ r.body.roots ∧
+      next.frames = hist.frames ++ r.body.frames ∧
+      next.calls = hist.calls ++ r.body.calls ∧
+      next.keptCalls = hist.keptCalls ++ r.body.keptCalls := by
+  unfold extend at extended
+  split at extended
+  · cases extended
+  · rename_i post accepted
+    cases extended
+    refine ⟨(Block.Run.ofRunBlock accepted).val, (Block.Run.ofRunBlock accepted).property.2.1, ?_⟩
+    simp only [roots, frames, calls, keptCalls, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
+      List.append_nil, and_self]
+
 theorem frames_toKept (hist : History) : Jaune.IsHistory.frames (hist.runs.map Block.Run.toKept) = hist.frames := by
   rw [Jaune.IsHistory.frames, List.flatMap_map]
   rfl
