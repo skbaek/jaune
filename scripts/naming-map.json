@@ -23112,62 +23112,71 @@
       "kind": "namespace",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/Run/Body.lean:33: What one step of a block body records (`Body.step`). What the level's `run` returns is its `Result`, under the thing run (5.1 decisions 4, 6); uppercase `Run` is kept for relations. Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2, r5.",
+      "source": "Jaune/Run/Body.lean:33: What one recorded step of a block body keeps (`Body.stepRecorded`). What the level's `run` returns is its `Result`, under the thing run (5.1 decisions 4, 6); uppercase `Run` is kept for relations. Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2, r5.",
       "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 + 5.3 r2, r5; batch: W2-2"
     },
     {
       "old": "Jaune.BlockRun",
-      "new": "Jaune.Block.BodyResult",
+      "new": "Jaune.Block.BodyRecord",
       "kind": "namespace",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/Run/Block.lean:68: What `Block.runBody` returns. What the level's `run` returns is its `Result`, under the thing run (5.1 decisions 4, 6); uppercase `Run` is kept for relations. Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2, r5.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 + 5.3 r2, r5; batch: W2-2"
+      "source": "Jaune/Run/Block.lean:68: What `Block.runBodyRecorded` returns: the body's decoded transactions, every operation's result and the final prefix. (user 2026-11-29, master/intent jaune-rename-map-decisions) Bare `run`/`step` is what the fixtures execute; the variant that keeps every operation's result, for proofs only, takes the suffix `Recorded` (amended 5.3 rule 3). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r3 (amended).",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.3 r3 (amended); batch: W2-2"
     },
     {
       "old": "Jaune.BlockRun.run",
-      "new": "Jaune.Block.runBody",
+      "new": "Jaune.Block.runBodyRecorded",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/Run/Block.lean:81: \"`BlockRun.run` becomes `Block.runBody`\" (user, 2026-11-29). Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d6.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d6; batch: W2-2"
+      "source": "Jaune/Run/Block.lean:81: Proof device: not run by the fixture runner; runs a block body keeping every operation's result. (user 2026-11-29, master/intent jaune-rename-map-decisions) Bare `run`/`step` is what the fixtures execute; the variant that keeps every operation's result, for proofs only, takes the suffix `Recorded` (amended 5.3 rule 3). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r3 (amended).",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.3 r3 (amended); batch: W2-2"
     },
     {
       "old": "Jaune.BlockRun.run_prefix",
-      "new": "Jaune.Block.runBody_final",
+      "new": "Jaune.Block.runBodyRecorded_final",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/FrameRun/Facts.lean:643: The full body run's final prefix is the streaming body run's result. Goal jaune-adequacy-and-names-v1 Appendix A + 5.3 r2.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: Appendix A + 5.3 r2; batch: W2-2"
+      "source": "Jaune/FrameRun/Facts.lean:643: The recorded body run's final prefix is `Block.runBody`'s result. (user 2026-11-29, master/intent jaune-rename-map-decisions) Goal jaune-adequacy-and-names-v1 5.2 + Appendix A + 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + Appendix A + 5.3 r2; batch: W2-2"
     },
     {
       "old": "Jaune.BlockRun.run_eq",
-      "new": "Jaune.Block.runBody_eq",
+      "new": "Jaune.Block.runBodyRecorded_eq",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/FrameRun/EnteredRoots.lean:642: The unfolding equation of `Block.runBody`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "source": "Jaune/FrameRun/EnteredRoots.lean:642: The unfolding equation of `Block.runBodyRecorded`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
       "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-2"
     },
     {
       "old": "Jaune.BlockRun.operationRuns",
-      "new": "Jaune.Block.BodyResult.operationResults",
+      "new": "Jaune.Block.BodyRecord.operationResults",
       "kind": "field",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/Run/Block.lean:74: The list of `Body.OperationResult`, named for its element type. Goal jaune-adequacy-and-names-v1 5.3 r2.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-2"
+      "source": "Jaune/Run/Block.lean:74: The list of `Body.OperationResult`, named for its element type. (user 2026-11-29, master/intent jaune-rename-map-decisions) Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.3 r2; batch: W2-2"
     },
     {
-      "old": "Jaune.exists_blockRun",
-      "new": "Jaune.Block.exists_runBody",
+      "old": "Jaune.BlockRun.phases",
+      "new": "Jaune.Block.BodyRecord.phases",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/FrameRun/Facts.lean:657: An accepted block core has a `Block.runBody` result whose final state is the post-state. Goal jaune-adequacy-and-names-v1 5.3 r1, r5.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r1, r5; batch: W2-2"
+      "source": "Jaune/Run/BodyPhases.lean:44: The five phases as a view of `Block.BodyRecord` (H3); added after the inventory, at Jaune `f944b1687`. Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d9 (H3).",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 + 5.1 d9 (H3); batch: W2-2"
+    },
+    {
+      "old": "Jaune.exists_blockRun",
+      "new": "Jaune.Block.exists_runBodyRecorded",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:657: An accepted block core has a `Block.runBodyRecorded` record whose final state is the post-state. Goal jaune-adequacy-and-names-v1 5.3 r1, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r1, r5; batch: W2-2"
     },
     {
       "old": "Jaune.processSystemRun",
@@ -23252,111 +23261,138 @@
     },
     {
       "old": "Jaune.Body.importer",
-      "new": "Jaune.Block.runBodyStreaming",
+      "new": "Jaune.Block.runBody",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/Run/Body.lean:236: \"`Body.importer` becomes `Block.runBodyStreaming`\" (user, 2026-11-29): it imports nothing; it decodes and runs a block body, keeping only the final prefix. Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d12.",
+      "source": "Jaune/Run/Body.lean:236: It imports nothing; it decodes and runs a block body, keeping only the final prefix, and is what the fixtures execute. (user 2026-11-29, master/intent jaune-rename-map-decisions) W3-runBody gives it the arguments `(fork, parent, block)`; this row renames only. Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d12.",
       "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d12; batch: W2-3"
     },
     {
-      "old": "Jaune.Body.importer_canonical",
-      "new": "Jaune.Block.runBodyStreaming_canonical",
-      "kind": "declaration",
-      "layer": "execution",
-      "rule": "4, 7",
-      "source": "Jaune/Run/Canonical.lean:526: Named for `Block.runBodyStreaming`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-3"
-    },
-    {
       "old": "Jaune.Body.importer_legacyGasAccounting",
-      "new": "Jaune.Block.runBodyStreaming_legacyGasAccounting",
+      "new": "Jaune.Block.runBody_legacyGasAccounting",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/FrameRun/Facts.lean:385: Named for `Block.runBodyStreaming`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-3"
+      "source": "Jaune/FrameRun/Facts.lean:385: Named for `Block.runBody`. (user 2026-11-29, master/intent jaune-rename-map-decisions) Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.3 r2; batch: W2-3"
     },
     {
-      "old": "Jaune.Body.step",
-      "new": "Jaune.Body.stepStreaming",
+      "old": "Jaune.Body.importer_canonical",
+      "new": "Jaune.Block.runBody_canonical",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/Run/Body.lean:103: The streaming step keeps only the next prefix; a real second function (no record allocation), so it takes the suffix `Block.runBodyStreaming` already uses. Goal jaune-adequacy-and-names-v1 5.2 row Body.step + 5.3 r3.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 row Body.step + 5.3 r3; batch: W2-3a"
-    },
-    {
-      "old": "Jaune.Body.step_canonical",
-      "new": "Jaune.Body.stepStreaming_canonical",
-      "kind": "declaration",
-      "layer": "execution",
-      "rule": "4, 7",
-      "source": "Jaune/Run/Canonical.lean:491: Named for `Body.stepStreaming`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-3a"
-    },
-    {
-      "old": "Jaune.Body.step_legacyGasAccounting",
-      "new": "Jaune.Body.stepStreaming_legacyGasAccounting",
-      "kind": "declaration",
-      "layer": "execution",
-      "rule": "4, 7",
-      "source": "Jaune/FrameRun/Facts.lean:336: Named for `Body.stepStreaming`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-3a"
+      "source": "Jaune/Run/Canonical.lean:526: Named for `Block.runBody`. (user 2026-11-29, master/intent jaune-rename-map-decisions) Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.3 r2; batch: W2-3"
     },
     {
       "old": "Jaune.Body.stepRun",
-      "new": "Jaune.Body.step",
+      "new": "Jaune.Body.stepRecorded",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/Run/Body.lean:113: The bare name returns the fuller result: the operation's record and the next prefix. Goal jaune-adequacy-and-names-v1 5.2 row Body.step + 5.3 r3.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 row Body.step + 5.3 r3; batch: W2-3b"
+      "source": "Jaune/Run/Body.lean:113: Proof device: not run by the fixture runner; the body step that also returns the operation's result. `Body.step` keeps its name: it is what the fixtures execute. (user 2026-11-29, master/intent jaune-rename-map-decisions) Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r3 (amended).",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.3 r3 (amended); batch: W2-3"
     },
     {
       "old": "Jaune.Body.stepRun_prefix",
-      "new": "Jaune.Body.step_streaming",
+      "new": "Jaune.Body.stepRecorded_next",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/Run/Body.lean:123: The full step's next prefix is the streaming step's. Goal jaune-adequacy-and-names-v1 5.3 r2.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-3b"
+      "source": "Jaune/Run/Body.lean:123: The recorded step's next prefix is `Body.step`'s. (user 2026-11-29, master/intent jaune-rename-map-decisions) Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.3 r2; batch: W2-3"
     },
     {
       "old": "Jaune.Body.stepRun_canonical",
-      "new": "Jaune.Body.step_canonical",
+      "new": "Jaune.Body.stepRecorded_canonical",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/Run/Canonical.lean:447: Named for `Body.step`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-3b"
+      "source": "Jaune/Run/Canonical.lean:447: Named for `Body.stepRecorded`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-3"
     },
     {
       "old": "Jaune.Body.stepRun_summary",
-      "new": "Jaune.Body.step_summary",
+      "new": "Jaune.Body.stepRecorded_summary",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/FrameRun/Facts.lean:409: Named for `Body.step`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-3b"
+      "source": "Jaune/FrameRun/Facts.lean:409: Named for `Body.stepRecorded`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-3"
     },
     {
       "old": "Jaune.stepRun_root_calldata",
-      "new": "Jaune.Body.step_root_calldata",
+      "new": "Jaune.Body.stepRecorded_root_calldata",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/FrameRun/Sized.lean:586: Named for `Body.step` (private). Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2, r5; batch: W2-3b"
+      "source": "Jaune/FrameRun/Sized.lean:586: Named for `Body.stepRecorded` (private). Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-3"
     },
     {
       "old": "Jaune.stepRun_root_entered",
-      "new": "Jaune.Body.step_root_entered",
+      "new": "Jaune.Body.stepRecorded_root_entered",
       "kind": "declaration",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/FrameRun/EnteredRoots.lean:474: Named for `Body.step` (private). Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
-      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2, r5; batch: W2-3b"
+      "source": "Jaune/FrameRun/EnteredRoots.lean:474: Named for `Body.stepRecorded` (private). Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-3"
+    },
+    {
+      "old": "Jaune.Body.run",
+      "new": "Jaune.Body.runRecorded",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Body.lean:146: Proof device: not run by the fixture runner; folds `Body.stepRecorded`, returning every operation's result and the final prefix. (user 2026-11-29, master/intent jaune-rename-map-decisions) Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r3 (amended).",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.3 r3 (amended); batch: W2-3"
+    },
+    {
+      "old": "Jaune.Body.run_prefix",
+      "new": "Jaune.Body.runRecorded_final",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:498: The recorded fold's final prefix is the fold of `Body.step` (as `Block.runBodyRecorded_final`). Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-3"
+    },
+    {
+      "old": "Jaune.Body.run_append",
+      "new": "Jaune.Body.runRecorded_append",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:512: Named for `Body.runRecorded`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-3"
+    },
+    {
+      "old": "Jaune.Body.run_canonical",
+      "new": "Jaune.Body.runRecorded_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Canonical.lean:503: Named for `Body.runRecorded`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-3"
+    },
+    {
+      "old": "Jaune.Body.run_split",
+      "new": "Jaune.Body.runRecorded_split",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:545: Named for `Body.runRecorded`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-3"
+    },
+    {
+      "old": "Jaune.Body.run_summary",
+      "new": "Jaune.Body.runRecorded_summary",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:465: Named for `Body.runRecorded`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-3"
     },
     {
       "old": "Jaune.HaltOp.run",
@@ -23873,11 +23909,11 @@
     },
     {
       "old": "Jaune.BodyRun",
-      "new": "Jaune.Block.BodyResult.Phases",
+      "new": "Jaune.Block.BodyRecord.Phases",
       "kind": "namespace",
       "layer": "execution",
       "rule": "4, 7",
-      "source": "Jaune/FrameRun/Facts.lean:579: The five phases become a view of `Block.BodyResult` (H3); the name is the executor's. Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d9 (H3).",
+      "source": "Jaune/FrameRun/Facts.lean:579: The five phases become a view of `Block.BodyRecord` (H3). (user 2026-11-29, master/intent jaune-rename-map-decisions) Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d9 (H3).",
       "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d9 (H3); batch: W3-phases"
     },
     {

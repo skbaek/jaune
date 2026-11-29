@@ -53,10 +53,10 @@ class Rows:
         return f"{d['file']}:{d['line']}" if d else None
 
     def add(self, old, new, kind, status, goal_rule, batch, why, rule='4, 7', layer='execution',
-            require=True):
+            require=True, loc=None):
         if old in self.seen:
             return
-        loc = self.where(old)
+        loc = loc or self.where(old)
         if require and loc is None and kind != 'namespace':
             raise SystemExit(f'not declared in the inventory: {old}')
         self.seen.add(old)
@@ -82,6 +82,7 @@ class Rows:
 def build(decls):
     R = Rows(decls)
     D, F, S = 'decided', 'follows', 'suggested-by-executor'
+    USER = '(user 2026-11-29, master/intent jaune-rename-map-decisions)'
 
     # ---------------- W2-1: the frame function (N1, decision 3) ----------------
     run_why = ("`exec`/`execute` leave declaration names; lowercase `run` is the executable, terminating "
@@ -159,19 +160,28 @@ def build(decls):
     R.add('Jaune.SystemRun', 'Jaune.SystemCall.Result', 'namespace', F, '5.2; 5.3 r2, r5', 'W2-2',
           'What `SystemCall.run` returns. ' + res_why)
     R.add('Jaune.BodyOperationRun', 'Jaune.Body.OperationResult', 'namespace', F, '5.2; 5.3 r2, r5', 'W2-2',
-          'What one step of a block body records (`Body.step`). ' + res_why)
-    R.add('Jaune.BlockRun', 'Jaune.Block.BodyResult', 'namespace', F, '5.2; 5.3 r2, r5', 'W2-2',
-          'What `Block.runBody` returns. ' + res_why)
-    R.add('Jaune.BlockRun.run', 'Jaune.Block.runBody', 'declaration', D, '5.2; 5.1 d6', 'W2-2',
-          '"`BlockRun.run` becomes `Block.runBody`" (user, 2026-11-29).')
-    R.add('Jaune.BlockRun.run_prefix', 'Jaune.Block.runBody_final', 'declaration', S, 'Appendix A; 5.3 r2',
-          'W2-2', 'The full body run\'s final prefix is the streaming body run\'s result.')
-    R.add('Jaune.BlockRun.run_eq', 'Jaune.Block.runBody_eq', 'declaration', F, '5.3 r2', 'W2-2',
-          'The unfolding equation of `Block.runBody`.')
-    R.add('Jaune.BlockRun.operationRuns', 'Jaune.Block.BodyResult.operationResults', 'field', F,
-          '5.3 r2', 'W2-2', 'The list of `Body.OperationResult`, named for its element type.')
-    R.add('Jaune.exists_blockRun', 'Jaune.Block.exists_runBody', 'declaration', S, '5.3 r1, r5', 'W2-2',
-          'An accepted block core has a `Block.runBody` result whose final state is the post-state.')
+          'What one recorded step of a block body keeps (`Body.stepRecorded`). ' + res_why)
+    rec = USER + ' Bare `run`/`step` is what the fixtures execute; the variant that keeps every ' \
+          'operation\'s result, for proofs only, takes the suffix `Recorded` (amended 5.3 rule 3).'
+    R.add('Jaune.BlockRun', 'Jaune.Block.BodyRecord', 'namespace', D, '5.2; 5.3 r3 (amended)', 'W2-2',
+          'What `Block.runBodyRecorded` returns: the body\'s decoded transactions, every operation\'s '
+          'result and the final prefix. ' + rec)
+    R.add('Jaune.BlockRun.run', 'Jaune.Block.runBodyRecorded', 'declaration', D, '5.2; 5.3 r3 (amended)',
+          'W2-2', 'Proof device: not run by the fixture runner; runs a block body keeping every '
+          'operation\'s result. ' + rec)
+    R.add('Jaune.BlockRun.run_prefix', 'Jaune.Block.runBodyRecorded_final', 'declaration', D,
+          '5.2; Appendix A; 5.3 r2', 'W2-2',
+          'The recorded body run\'s final prefix is `Block.runBody`\'s result. ' + USER)
+    R.add('Jaune.BlockRun.run_eq', 'Jaune.Block.runBodyRecorded_eq', 'declaration', F, '5.3 r2', 'W2-2',
+          'The unfolding equation of `Block.runBodyRecorded`.')
+    R.add('Jaune.BlockRun.operationRuns', 'Jaune.Block.BodyRecord.operationResults', 'field', D,
+          '5.2; 5.3 r2', 'W2-2', 'The list of `Body.OperationResult`, named for its element type. ' + USER)
+    R.add('Jaune.BlockRun.phases', 'Jaune.Block.BodyRecord.phases', 'declaration', F, '5.2; 5.1 d9 (H3)',
+          'W2-2', 'The five phases as a view of `Block.BodyRecord` (H3); added after the inventory, at '
+          'Jaune `f944b1687`.', loc='Jaune/Run/BodyPhases.lean:44')
+    R.add('Jaune.exists_blockRun', 'Jaune.Block.exists_runBodyRecorded', 'declaration', F, '5.3 r1, r5',
+          'W2-2', 'An accepted block core has a `Block.runBodyRecorded` record whose final state is the '
+          'post-state.')
     R.add('Jaune.processSystemRun', 'Jaune.SystemCall.run', 'declaration', S, '5.2; 5.3 r2, r5', 'W2-2',
           'Runs a protocol system call (EELS `process_unchecked_system_transaction`) and returns '
           '`SystemCall.Result`.')
@@ -192,25 +202,33 @@ def build(decls):
     R.family(r'Jaune\.Transaction\.settleRun_(.+)', r'Jaune.Transaction.settle_\1', S, '5.3 r2', 'W2-2',
              'Named for `Transaction.settle`.')
 
-    # ---- W2-3: the streaming body and the body step (5.2 decided row; 5.3 rule 3)
-    R.add('Jaune.Body.importer', 'Jaune.Block.runBodyStreaming', 'declaration', D, '5.2; 5.1 d12', 'W2-3',
-          '"`Body.importer` becomes `Block.runBodyStreaming`" (user, 2026-11-29): it imports nothing; it '
-          'decodes and runs a block body, keeping only the final prefix.')
-    R.family(r'Jaune\.Body\.importer_(.+)', r'Jaune.Block.runBodyStreaming_\1', F, '5.3 r2', 'W2-3',
-             'Named for `Block.runBodyStreaming`.')
-    R.add('Jaune.Body.step', 'Jaune.Body.stepStreaming', 'declaration', S, '5.2 row Body.step; 5.3 r3',
-          'W2-3a', 'The streaming step keeps only the next prefix; a real second function (no record '
-          'allocation), so it takes the suffix `Block.runBodyStreaming` already uses.')
-    R.family(r'Jaune\.Body\.step_(.+)', r'Jaune.Body.stepStreaming_\1', S, '5.3 r2', 'W2-3a',
-             'Named for `Body.stepStreaming`.')
-    R.add('Jaune.Body.stepRun', 'Jaune.Body.step', 'declaration', S, '5.2 row Body.step; 5.3 r3', 'W2-3b',
-          'The bare name returns the fuller result: the operation\'s record and the next prefix.')
-    R.add('Jaune.Body.stepRun_prefix', 'Jaune.Body.step_streaming', 'declaration', S, '5.3 r2', 'W2-3b',
-          'The full step\'s next prefix is the streaming step\'s.')
-    R.family(r'Jaune\.Body\.stepRun_(.+)', r'Jaune.Body.step_\1', S, '5.3 r2', 'W2-3b',
-             'Named for `Body.step`.')
-    R.family(r'Jaune\.stepRun_(.+)', r'Jaune.Body.step_\1', S, '5.3 r2, r5', 'W2-3b',
-             'Named for `Body.step` (private).')
+    # ---- W2-3: the block body function and the recorded body step (5.2 decided rows; amended 5.3 rule 3)
+    R.add('Jaune.Body.importer', 'Jaune.Block.runBody', 'declaration', D, '5.2; 5.1 d12', 'W2-3',
+          'It imports nothing; it decodes and runs a block body, keeping only the final prefix, and is '
+          'what the fixtures execute. ' + USER + ' W3-runBody gives it the arguments `(fork, parent, '
+          'block)`; this row renames only.')
+    R.add('Jaune.Body.importer_legacyGasAccounting', 'Jaune.Block.runBody_legacyGasAccounting',
+          'declaration', D, '5.2; 5.3 r2', 'W2-3', 'Named for `Block.runBody`. ' + USER)
+    R.add('Jaune.Body.importer_canonical', 'Jaune.Block.runBody_canonical', 'declaration', D,
+          '5.2; 5.3 r2', 'W2-3', 'Named for `Block.runBody`. ' + USER)
+    R.family(r'Jaune\.Body\.importer_(.+)', r'Jaune.Block.runBody_\1', F, '5.3 r2', 'W2-3',
+             'Named for `Block.runBody`.')
+    R.add('Jaune.Body.stepRun', 'Jaune.Body.stepRecorded', 'declaration', D, '5.2; 5.3 r3 (amended)', 'W2-3',
+          'Proof device: not run by the fixture runner; the body step that also returns the operation\'s '
+          'result. `Body.step` keeps its name: it is what the fixtures execute. ' + USER)
+    R.add('Jaune.Body.stepRun_prefix', 'Jaune.Body.stepRecorded_next', 'declaration', D, '5.2; 5.3 r2',
+          'W2-3', 'The recorded step\'s next prefix is `Body.step`\'s. ' + USER)
+    R.family(r'Jaune\.Body\.stepRun_(.+)', r'Jaune.Body.stepRecorded_\1', F, '5.3 r2', 'W2-3',
+             'Named for `Body.stepRecorded`.')
+    R.family(r'Jaune\.stepRun_(.+)', r'Jaune.Body.stepRecorded_\1', F, '5.3 r2, r5', 'W2-3',
+             'Named for `Body.stepRecorded` (private).')
+    R.add('Jaune.Body.run', 'Jaune.Body.runRecorded', 'declaration', D, '5.2; 5.3 r3 (amended)', 'W2-3',
+          'Proof device: not run by the fixture runner; folds `Body.stepRecorded`, returning every '
+          'operation\'s result and the final prefix. ' + USER)
+    R.add('Jaune.Body.run_prefix', 'Jaune.Body.runRecorded_final', 'declaration', F, '5.3 r2', 'W2-3',
+          'The recorded fold\'s final prefix is the fold of `Body.step` (as `Block.runBodyRecorded_final`).')
+    R.family(r'Jaune\.Body\.run_(.+)', r'Jaune.Body.runRecorded_\1', F, '5.3 r2', 'W2-3',
+             'Named for `Body.runRecorded`.')
 
     # ---- W2-4: one word for single-operation semantics (5.2 suggested row)
     step_why = ('The semantics of one instruction is a step, as `NextOp.step` and `MessageOp.step` '
@@ -287,9 +305,8 @@ def build(decls):
           'W3-block-run', 'A successful `runBlock` gives a `Block.Run cfg` (one direction of A3).')
     R.add('Jaune.KeptStep.gasLimit_lt', 'Jaune.Block.Run.gasLimit_lt', 'declaration', S, '5.3 r5',
           'W3-block-run', 'Moves with the record `KeptStep` is folded into.')
-    R.add('Jaune.BodyRun', 'Jaune.Block.BodyResult.Phases', 'namespace', D, '5.2; 5.1 d9 (H3)',
-          'W3-phases', 'The five phases become a view of `Block.BodyResult` (H3); the name is the '
-          'executor\'s.')
+    R.add('Jaune.BodyRun', 'Jaune.Block.BodyRecord.Phases', 'namespace', D, '5.2; 5.1 d9 (H3)',
+          'W3-phases', 'The five phases become a view of `Block.BodyRecord` (H3). ' + USER)
     R.add('Jaune.BodyPhase', 'Jaune.Body.Phase', 'namespace', S, '5.3 r5', 'W3-phases',
           'One phase of a body run, under `Body` (5.3 rule 5).')
     R.add('Jaune.Frame.runTopWithRoot', 'Jaune.Frame.runTop', 'declaration', F, '5.2; 5.3 r3', 'W3-top',
