@@ -40,7 +40,7 @@ name the previous one vacates runs after it.
 | W2-3 | 15 | `Body.importer` → `Block.runBody` (names only; its arguments change in W3-runBody), `Body.stepRun` → `Body.stepRecorded`, `Body.stepRun_prefix` → `Body.stepRecorded_next`, `Body.run` → `Body.runRecorded` and their theorem families; `Body.step` and `Body.Prefix` keep their names |
 | W2-4 | 30 | one word for one instruction: `HaltOp`, `JumpOp`, `PlainOp`, `Family`, `Shuffle` `.run`/`.runCore` → `.step`/`.stepCore` |
 | W2-5 | 7 | the tracer's certified outputs: `Trace.…Result` → `Trace.Certified…` |
-| W2-6 | 13 | the window: field `BlockChain.blocks` → `BlockChain.window`, `appendBlock` → `advanceWindow`, `retained` → `servedWindow`, `RetainedHistoryValid` → `WindowValid` |
+| W2-6 | 13 | the window: field `BlockChain.blocks` → `BlockChain.window`, `appendBlock` → `advanceWindow`, `retained` → `servedWindow`, `RetainedHistoryValid` → `WindowValid`. The same commit rewrites `servedWindow`'s docstring (user, 2026-11-29): the 255 newest blocks, whose own hashes are the newest 255 of the 256 that `BLOCKHASH` serves; the oldest served hash is the oldest block's `parentHash`. |
 | W2-7 | 1 | `KeptHistory` → `IsHistory` (its index type changes in W3) |
 | W2-8 | 2 | `fixtureImportFork` → `fixtureBlockFork`, `stateTransitionOmmersCheck` → `checkNoOmmers` |
 
