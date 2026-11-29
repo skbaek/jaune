@@ -623,14 +623,14 @@ def logObservedMessage (err : String) : IO Unit := do
 A static label names its fork outright. A transition label is a *schedule*, so
 each block's own timestamp decides which rules it runs under -- which is the
 whole content of a transition fixture -- and the schedule's usability and
-chain identity are checked first, in the order `addBlockToChainUsing` checks
+chain identity are checked first, in the same order the raw fixture ingress checks
 them. -/
 def fixtureBlockFork (spec : NetworkSpec) (chainId : UInt64)
     (parent : CheckedBlockChain) (header : Header) : Except ImportFailure Fork := do
   match spec with
   | .static f => .ok f
   | .transition t =>
-    -- Exactly what `addBlockToChainUsingE` checks, in its order: the schedule
+    -- Check in fixture ingress order: the schedule
     -- is usable, it names this chain, and only then does the candidate's own
     -- timestamp select the fork.
     let cfg := t.chainConfig chainId
@@ -711,11 +711,11 @@ def evaluateFixtureBlockObserved (spec : NetworkSpec) (chainId : UInt64)
           match fixtureBlockFork spec chainId parent canon.header with
           | .error failure => .error failure
           | .ok f =>
-            match accepted : BlockChain.runCanonical (fixtureChainConfig spec chainId) f parent
+            match accepted : BlockChain.runCanonical (fixtureChainConfig spec chainId) f parent.val
                 (CanonicalBlock.ofDecode hnorm) with
             | .error failure => .error failure
             | .ok (.inr rejection) => .ok (.inr rejection)
-            | .ok (.inl _) => .ok (.inl (CheckedBlockChain.ofRunCanonical accepted))
+            | .ok (.inl _) => .ok (.inl (CheckedBlockChain.ofRunCanonical (parent := parent) accepted))
         ⟨some canon.header.parentHash, some parent, outcome⟩
 
 /-- Strict and diagnostic policies project the same single checked evaluator. -/

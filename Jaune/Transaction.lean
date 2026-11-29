@@ -1379,270 +1379,41 @@ def checkBlockRlpSize (limits : BlockLimits) (rawSize : Nat) :
     else
       .ok ()
 
-/-- Import an envelope using its original wire length. The transition function supplies
-the fork semantics and keeps lookup failures outside consensus rejections. -/
-private def importCore
-    (transition : BlockChain → Block → Except ImportFailure (Except TransitionError BlockChain))
-    (limits : BlockLimits) (chain : BlockChain) (candidate : CanonicalBlock) :
-    Except ImportFailure (ImportOutcome BlockChain) := do
-  match checkBlockRlpSize limits candidate.rawSize with
+/-- Check a canonical envelope's original wire length before running the block
+at its selected fork. The caller selects the fork and checks the chain identity.
+Operational failures and block rejections have separate channels. -/
+def BlockChain.runCanonical (cfg : ChainConfig) (fork : Fork) (parent : BlockChain)
+    (candidate : CanonicalBlock) : Except ImportFailure (ImportOutcome BlockChain) := do
+  match checkBlockRlpSize fork.ruleSet.block candidate.rawSize with
   | .error error => return .inr (.block error)
   | .ok () =>
-    match ← transition chain candidate.block with
+    match ← (runBlockAt cfg fork parent candidate.block).mapError ImportFailure.ofLookup with
     | .ok next => return .inl next
     | .error error =>
       match error.split with
       | .inl failure => throw failure
       | .inr rejection => return .inr rejection
 
-/-- A canonical-envelope import step accepts exactly when the size check passes and the
-transition it was given succeeds. -/
-private theorem importCore_accepts_iff
-    {transition : BlockChain → Block → Except ImportFailure (Except TransitionError BlockChain)}
-    {limits : BlockLimits} {chain next : BlockChain} {candidate : CanonicalBlock} :
-    importCore transition limits chain candidate = .ok (.inl next) ↔
-      checkBlockRlpSize limits candidate.rawSize = .ok () ∧
-        transition chain candidate.block = .ok (.ok next) := by
-  cases hs : checkBlockRlpSize limits candidate.rawSize with
-  | error e => simp [importCore, hs, pure, Except.pure]
+/-- A canonical envelope is accepted exactly when its original size is valid
+and the selected block transition succeeds. -/
+theorem BlockChain.runCanonical_ok_iff {cfg : ChainConfig} {fork : Fork}
+    {parent post : BlockChain} {candidate : CanonicalBlock} :
+    runCanonical cfg fork parent candidate = .ok (.inl post) ↔
+      checkBlockRlpSize fork.ruleSet.block candidate.rawSize = .ok () ∧
+        runBlockAt cfg fork parent candidate.block = .ok (.ok post) := by
+  cases hsize : checkBlockRlpSize fork.ruleSet.block candidate.rawSize with
+  | error e => simp [runCanonical, hsize, pure, Except.pure]
   | ok u =>
     cases u
-    cases ht : transition chain candidate.block with
-    | error e => simp [importCore, hs, ht, bind, Except.bind]
+    cases hrun : runBlockAt cfg fork parent candidate.block with
+    | error e => simp [runCanonical, hsize, hrun, Except.mapError, bind, Except.bind, pure, Except.pure]
     | ok result =>
       cases result with
-      | ok out => simp [importCore, hs, ht, bind, Except.bind, pure, Except.pure]
+      | ok next => simp [runCanonical, hsize, hrun, Except.mapError, bind, Except.bind, pure, Except.pure]
       | error e =>
         cases he : e.split <;>
-          simp [importCore, hs, ht, bind, Except.bind, pure, Except.pure, he, throw,
-            throwThe, MonadExceptOf.throw]
-
-/-- Block import from a canonical outer-block envelope, under an explicit rule
-set. This is the checked import core; every public import path below is a
-named raw compatibility wrapper that validates its bytes and then calls it.
-
-Both quantities the previous three-argument shape received as *independent*
-parameters are now derived from the envelope: the header hash is
-`cb.headerHash`, computed from the decoded header, and the EIP-7934 size is
-`cb.rawSize`, the length of the bytes the peer actually supplied. That shape's
-first act was to reject a block whose recomputed header hash differed from the
-supplied one, a comparison that was tautological at every call site (design
-report §3.4); with the envelope there is nothing left to compare, so the check
-is *removed* rather than preserved as a no-op.
-
-Check precedence is unchanged. Strict decode and the byte-for-byte round trip
-are harness prerequisites, discharged before an envelope can exist at all;
-among consensus checks EIP-7934 is first, before `stateTransitionAt` reaches
-header validation, exactly as EELS. The two failure channels are unchanged:
-`.error` is a harness-level failure, `.inr` is a block this chain rejects. -/
-def addBlockToChainCanonicalTyped (f : Fork) (chain : BlockChain)
-    (cb : CanonicalBlock) : Except ImportFailure (ImportOutcome BlockChain) :=
-  importCore (fun ch block => .ok (stateTransitionTyped f ch block)) f.ruleSet.block chain cb
-
-/-- Canonical-envelope configured import after the containing fork lookup.
-Size rejection precedes the shared transition. Ommer lookup failures are
-operational import failures and can never become scored block rejections. -/
-def addBlockToChainScheduledCanonicalTyped (cfg : ChainConfig) (f : Fork)
-    (chain : BlockChain) (cb : CanonicalBlock) :
-    Except ImportFailure (ImportOutcome BlockChain) :=
-  (importCore (fun ch block => (BlockChain.runBlockAt cfg f ch block).mapError ImportFailure.ofLookup)
-    f.ruleSet.block chain cb)
-
-/-- A scheduled ommer lookup failure stays operational at the import boundary. -/
-theorem addBlockToChainScheduledCanonicalTyped_lookup_error {cfg : ChainConfig} {f : Fork}
-    {chain : BlockChain} {cb : CanonicalBlock} {e : RulesLookupError}
-    (hsize : checkBlockRlpSize f.ruleSet.block cb.rawSize = .ok ())
-    (hlookup : BlockChain.runBlockAt cfg f chain cb.block = .error e) :
-    addBlockToChainScheduledCanonicalTyped cfg f chain cb = .error (ImportFailure.ofLookup e) := by
-  simp [addBlockToChainScheduledCanonicalTyped, importCore, hsize, hlookup, Except.mapError, bind, Except.bind]
-
-theorem addBlockToChainScheduledCanonicalTyped_eq_ok_inl {cfg : ChainConfig} {f : Fork}
-    {chain chain' : BlockChain} {cb : CanonicalBlock}
-    (h : addBlockToChainScheduledCanonicalTyped cfg f chain cb = .ok (.inl chain')) :
-    checkBlockRlpSize f.ruleSet.block cb.rawSize = .ok () ∧
-      BlockChain.runBlockAt cfg f chain cb.block = .ok (.ok chain') := by
-  obtain ⟨hs, ht⟩ := importCore_accepts_iff.mp h
-  refine ⟨hs, ?_⟩
-  cases hrun : BlockChain.runBlockAt cfg f chain cb.block with
-  | error e => simp [hrun, Except.mapError] at ht
-  | ok result => simpa [hrun, Except.mapError] using ht
-
-/-- Collapse a typed import result onto the legacy stringly channels: the
-operational failure renders on the outer `.error`, the candidate rejection on
-the inner `.inr`. This is the single renderer every legacy import adapter
-goes through. -/
-def ImportOutcome.renderLegacy :
-    Except ImportFailure (ImportOutcome BlockChain) →
-    Except String (BlockChain ⊕ String)
-  | .error failure => .error failure.render
-  | .ok (.inl chain) => .ok (.inl chain)
-  | .ok (.inr rejection) => .ok (.inr rejection.render)
-
-/-- Legacy renderer adapter over the canonical-envelope import core. -/
-def addBlockToChainCanonical (f : Fork) (chain : BlockChain)
-    (cb : CanonicalBlock) :
-    Except String (BlockChain ⊕ String) :=
-  ImportOutcome.renderLegacy (addBlockToChainCanonicalTyped f chain cb)
-
-/-- Block import from raw bytes under an explicit rule set: the typed core of
-the raw compatibility wrapper. It carries no evidence, so it validates on
-every call (fixed decision 2) -- strict decode plus the exact round trip --
-and hands the checked core an envelope built from that decode alone.
-
-Channel decision, per the Step-1 producer/channel matrix: every strict decode
-failure of the candidate bytes is a *candidate rejection* (`.inr .decode`),
-because the audited fixture ordering scores each of the seven decode reasons
-as a block exception. The legacy wrapper's old habit of reporting them on the
-outer channel was the accidental nesting design report §8 names, and is
-deliberately not preserved. `RawImportFailure.strictDecode` therefore retains
-no producer on this path; it remains the declared ingress channel for a
-future decoder whose failures are *not* candidate verdicts. -/
-def addBlockToChainAtTyped (f : Fork) (chain : BlockChain)
-    (blockRlp : Bytes) : Except ImportFailure (ImportOutcome BlockChain) :=
-  match h : rlpToBlockTyped blockRlp with
-  | .error reason => .ok (.inr (.decode reason))
-  | .ok ⟨_, _⟩ =>
-    addBlockToChainCanonicalTyped f chain
-      (CanonicalBlock.ofDecode (rlpToBlock_eq_ok_iff.mpr h))
-
-/-- Legacy renderer adapter over `addBlockToChainAtE`. Retained by type:
-Blanc's protected `addBlockToChain_preserves_solvent` is its Prague instance.
-Same rendered diagnostics; the decode-failure channel moved from the outer
-`.error` to the inner `.inr` deliberately (see the core's docstring and the
-Step-10 report).
-
-Named `addBlockToChainWith` and taking a `ForkRules` until goal
-`jaune-forks-by-construction-v1`; with a machine carrying a `Fork` the
-rules-taking adapter and the fork-taking one had the same domain, and the
-duplicate layer was retired into this name. Its `.support` channel remains
-for an absent rule record. Earlier historical waves used that route for
-pre-Berlin forks; this candidate resolves their records too. -/
-def addBlockToChainAt (f : Fork) (chain : BlockChain) (blockRlp : Bytes) :
-    Except String (BlockChain ⊕ String) :=
-  ImportOutcome.renderLegacy (addBlockToChainAtTyped f chain blockRlp)
-
-/-- Typed block import on a configured chain, deriving the active fork from
-the block's own timestamp and the chain's activation schedule.
-
-Checks schedule usability and chain identity before touching the candidate
-bytes at all -- P0.1 and P0.5's frozen ordering (design report §3.3): a
-contradictory or unusable configuration is a context failure regardless of
-what the caller supplied as a block, so it must not depend on decoding
-succeeding first. The era a decoded timestamp falls in is checked after
-decode, inside `cfg.forkAt` below, because no number or timestamp exists before
-decode. -/
-def addBlockToChainUsingTyped (cfg : ChainConfig) (chain : BlockChain)
-    (blockRlp : Bytes) : Except ImportFailure (ImportOutcome BlockChain) := do
-  Except.mapError ImportFailure.context cfg.validate
-  Except.mapError ImportFailure.context (cfg.checkChainId chain)
-  match h : rlpToBlockTyped blockRlp with
-  | .error reason => .ok (.inr (.decode reason))
-  | .ok ⟨block, _⟩ =>
-    let fork ←
-      Except.mapError ImportFailure.ofLookup
-        (cfg.forkAt block.header.number block.header.timestamp)
-    addBlockToChainScheduledCanonicalTyped cfg fork chain
-      (CanonicalBlock.ofDecode (rlpToBlock_eq_ok_iff.mpr h))
-
-/-- Legacy renderer adapter over `addBlockToChainUsingE`. -/
-def addBlockToChainUsing (cfg : ChainConfig) (chain : BlockChain)
-    (blockRlp : Bytes) : Except String (BlockChain ⊕ String) :=
-  ImportOutcome.renderLegacy (addBlockToChainUsingTyped cfg chain blockRlp)
-
-/-- Prague block import.
-
-Retained with its original name, type, and behaviour; downstream proofs state
-their results about this name. -/
-def addBlockToChain (chain : BlockChain) (blockRlp : Bytes) :
-  Except String (BlockChain ⊕ String) :=
-  addBlockToChainAt .prague chain blockRlp
-
---------------- IMPORT BRIDGE AND INVERSION LEMMAS ---------------
-
--- Stated entirely over `rlpToBlock`, `checkBlockRlpSize` and
--- `stateTransitionAt`. A downstream proof client -- Blanc, in practice --
--- can invert an import with these and never unfold `CanonicalBlock`,
--- `addBlockToChainCanonical`, or the raw wrapper's dependent match.
-
-/-- A raw import whose bytes do not strictly decode *rejects the candidate*
-with exactly the decoder's own diagnostic. Before Step 10 the same diagnostic
-rode the outer harness channel -- the accidental nesting design report §8
-records -- so the channel here is a deliberate move, and the rendered message
-is unchanged. -/
-theorem addBlockToChainAt_decode_error {f : Fork} {chain : BlockChain}
-    {blockRlp : Bytes} {err : String} (h : rlpToBlock blockRlp = .error err) :
-    addBlockToChainAt f chain blockRlp = .ok (.inr err) := by
-  unfold rlpToBlock at h
-  rw [Except.mapError_eq_error_iff] at h
-  obtain ⟨reason, hre, rfl⟩ := h
-  unfold addBlockToChainAt addBlockToChainAtTyped
-  split
-  · rename_i e he
-    rw [hre] at he
-    cases he
-    rfl
-  · rename_i b hs hb
-    rw [hre] at hb
-    exact absurd hb (by simp)
-
-/-- A raw import whose bytes strictly decode is the checked core on the
-envelope that decode produces. This is the bridge: the wrapper adds
-validation, and nothing else. -/
-theorem addBlockToChainAt_eq_canonical {f : Fork} {chain : BlockChain}
-    {blockRlp : Bytes} {block : Block} {hash : Hash32}
-    (h : rlpToBlock blockRlp = .ok ⟨block, hash⟩) :
-    addBlockToChainAt f chain blockRlp
-      = addBlockToChainCanonical f chain (CanonicalBlock.ofDecode h) := by
-  have hE := rlpToBlock_eq_ok_iff.mp h
-  unfold addBlockToChainAt addBlockToChainAtTyped
-  split
-  · rename_i e he
-    rw [hE] at he
-    exact absurd he (by simp)
-  · rename_i f sh hb
-    rw [hE] at hb
-    simp only [Except.ok.injEq, Prod.mk.injEq] at hb
-    obtain ⟨rfl, rfl⟩ := hb
-    rfl
-
-/-- Inversion of the typed canonical-envelope import core. -/
-theorem addBlockToChainCanonicalTyped_eq_ok_inl {f : Fork}
-    {chain chain' : BlockChain} {cb : CanonicalBlock}
-    (h : addBlockToChainCanonicalTyped f chain cb = .ok (.inl chain')) :
-    checkBlockRlpSize f.ruleSet.block cb.rawSize = .ok () ∧
-      stateTransitionTyped f chain cb.block = .ok chain' := by
-  obtain ⟨hs, ht⟩ := importCore_accepts_iff.mp h
-  exact ⟨hs, Except.ok.inj ht⟩
-
-/-- Full inversion of a successful raw import: strict decode, then EIP-7934
-against the *supplied* byte length, then the transition -- in that order.
-Stated over the legacy names, so a downstream stringly client (Blanc) can
-invert an import without unfolding the typed core. -/
-theorem addBlockToChainAt_eq_ok_inl {f : Fork}
-    {chain chain' : BlockChain} {blockRlp : Bytes}
-    (h : addBlockToChainAt f chain blockRlp = .ok (.inl chain')) :
-    ∃ block hash,
-      rlpToBlock blockRlp = .ok ⟨block, hash⟩ ∧
-      checkBlockRlpSize f.ruleSet.block blockRlp.length = .ok () ∧
-      stateTransitionAt f chain block = .ok chain' := by
-  unfold addBlockToChainAt at h
-  cases hE : addBlockToChainAtTyped f chain blockRlp with
-  | error failure =>
-    rw [hE] at h; exact absurd h (by simp [ImportOutcome.renderLegacy])
-  | ok outcome =>
-    rw [hE] at h
-    cases outcome with
-    | inr r => exact absurd h (by simp [ImportOutcome.renderLegacy])
-    | inl ch =>
-      simp only [ImportOutcome.renderLegacy, Except.ok.injEq, Sum.inl.injEq] at h
-      subst h
-      unfold addBlockToChainAtTyped at hE
-      split at hE
-      · exact absurd hE (by simp)
-      · rename_i block hash hd
-        obtain ⟨hsize, hst⟩ := addBlockToChainCanonicalTyped_eq_ok_inl hE
-        exact ⟨block, hash, rlpToBlock_eq_ok_iff.mpr hd, hsize,
-          stateTransitionAt_eq_ok_iff.mpr hst⟩
+          simp [runCanonical, hsize, hrun, Except.mapError, bind, Except.bind, he,
+            pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
 
 /-- Every successful `stateTransitionAt` copies the input snapshot's chain
 identity into its output unconditionally -- the shared fact both configured
@@ -1654,47 +1425,6 @@ theorem stateTransitionAt_preserves_chainId
   rw [stateTransitionAt_eq_ok_iff] at h
   unfold stateTransitionTyped at h
   exact BlockChain.runBlockWith_preserves_chainId h
-
-theorem addBlockToChainUsing_success_chainId_eq
-    {cfg : ChainConfig} {chain : BlockChain} {blockRlp : Bytes} {chain' : BlockChain}
-    (h : addBlockToChainUsing cfg chain blockRlp = .ok (.inl chain')) :
-    cfg.chainId = chain.chainId := by
-  unfold addBlockToChainUsing addBlockToChainUsingTyped at h
-  by_contra hne
-  cases hv : cfg.validate with
-  | error e =>
-    rw [hv] at h
-    simp [Except.mapError, Bind.bind, Except.bind,
-      ImportOutcome.renderLegacy] at h
-  | ok u =>
-    cases u
-    rw [hv] at h
-    simp [ChainConfig.checkChainId, hne, Except.mapError, Bind.bind,
-      Except.bind, ImportOutcome.renderLegacy] at h
-
-theorem addBlockToChainUsing_preserves_chainId
-    {cfg : ChainConfig} {chain : BlockChain} {blockRlp : Bytes} {chain' : BlockChain}
-    (h : addBlockToChainUsing cfg chain blockRlp = .ok (.inl chain')) :
-    chain'.chainId = chain.chainId := by
-  unfold addBlockToChainUsing at h
-  cases hE : addBlockToChainUsingTyped cfg chain blockRlp with
-  | error f => rw [hE] at h; simp [ImportOutcome.renderLegacy] at h
-  | ok outcome =>
-    rw [hE] at h
-    cases outcome with
-    | inr r => simp [ImportOutcome.renderLegacy] at h
-    | inl ch =>
-      simp only [ImportOutcome.renderLegacy, Except.ok.injEq, Sum.inl.injEq] at h
-      subst h
-      unfold addBlockToChainUsingTyped at hE
-      obtain ⟨_, _, hE⟩ := Except.bind_eq_ok hE
-      obtain ⟨_, _, hE⟩ := Except.bind_eq_ok hE
-      split at hE
-      · simp at hE
-      · obtain ⟨rules, _, hE⟩ := Except.bind_eq_ok hE
-        obtain ⟨_, hst⟩ := addBlockToChainScheduledCanonicalTyped_eq_ok_inl hE
-        exact BlockChain.runBlockWith_preserves_chainId
-          (BlockChain.runBlockAt_eq_ok_iff.mp hst)
 
 --------------- CANONICALITY THROUGH EXECUTION (P0.4, STEP 4) ---------------
 
@@ -1862,44 +1592,6 @@ theorem stateTransitionAt_eq_ok {f : Fork} {ch ch' : BlockChain}
   rw [stateTransitionAt_eq_ok_iff] at h
   unfold stateTransitionTyped at h
   exact BlockChain.runBlockWith_eq_ok h
-
-/-- Inversion of the legacy canonical-envelope import adapter, stated over the
-legacy transition name for stringly clients. -/
-theorem addBlockToChainCanonical_eq_ok_inl {f : Fork}
-    {chain chain' : BlockChain} {cb : CanonicalBlock}
-    (h : addBlockToChainCanonical f chain cb = .ok (.inl chain')) :
-    checkBlockRlpSize f.ruleSet.block cb.rawSize = .ok () ∧
-      stateTransitionAt f chain cb.block = .ok chain' := by
-  unfold addBlockToChainCanonical at h
-  cases hE : addBlockToChainCanonicalTyped f chain cb with
-  | error f => rw [hE] at h; exact absurd h (by simp [ImportOutcome.renderLegacy])
-  | ok outcome =>
-    rw [hE] at h
-    cases outcome with
-    | inr r => exact absurd h (by simp [ImportOutcome.renderLegacy])
-    | inl ch =>
-      simp only [ImportOutcome.renderLegacy, Except.ok.injEq, Sum.inl.injEq] at h
-      subst h
-      obtain ⟨hsize, hst⟩ := addBlockToChainCanonicalTyped_eq_ok_inl hE
-      exact ⟨hsize, stateTransitionAt_eq_ok_iff.mpr hst⟩
-
-/-- Check the envelope's original size, then run the block at its selected fork.
-The result distinguishes operational failures from candidate rejections. -/
-def BlockChain.runCanonical (cfg : ChainConfig) (fork : Fork) (parent : CheckedBlockChain)
-    (candidate : CanonicalBlock) : Except ImportFailure (ImportOutcome BlockChain) :=
-  importCore (fun chain block => (BlockChain.runBlockAt cfg fork chain block).mapError ImportFailure.ofLookup)
-    fork.ruleSet.block parent.val candidate
-
-/-- A canonical envelope is accepted exactly when its original size is valid
-and the selected block transition succeeds. -/
-theorem BlockChain.runCanonical_ok_iff {cfg : ChainConfig} {fork : Fork}
-    {parent : CheckedBlockChain} {candidate : CanonicalBlock} {post : BlockChain} :
-    runCanonical cfg fork parent candidate = .ok (.inl post) ↔
-      checkBlockRlpSize fork.ruleSet.block candidate.rawSize = .ok () ∧
-        runBlockAt cfg fork parent.val candidate.block = .ok (.ok post) := by
-  unfold runCanonical
-  rw [importCore_accepts_iff]
-  cases h : runBlockAt cfg fork parent.val candidate.block <;> simp [Except.mapError]
 
 /-- Any snapshot a checked value carries passes the checker, so a raw client
 that checks first and a checked client that never rechecks agree on which

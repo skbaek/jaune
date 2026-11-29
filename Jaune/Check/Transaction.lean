@@ -604,19 +604,6 @@ private def shortWidthScalar : Bytes := 0x01 :: List.replicate 30 0x00
 
 ---------------- FORK ARCHITECTURE CHECKS ----------------
 
--- The Prague entry points are not merely *compatible* with the rules-explicit
--- core at Prague: they are that core, for every input. `rfl` is the point --
--- an equality on sample data would leave room for a wrapper that diverges
--- somewhere else, and downstream proofs state their results about these names.
-
-example (chain : BlockChain) (blockRlp : Bytes) :
-    addBlockToChain chain blockRlp
-      = addBlockToChainAt .prague chain blockRlp := rfl
-
-example (chain : BlockChain) (blockRlp : Bytes) :
-    addBlockToChainAt .prague chain blockRlp = addBlockToChain chain blockRlp :=
-  rfl
-
 -- A block whose fork a build cannot run would be refused *before* anything is
 -- decoded or executed, so an unimplemented fork could never be mistaken for a
 -- rule the build actually applied. Eight forks are in that state here:
@@ -752,6 +739,25 @@ private def guardBlobParent (baseFee blobGasUsed : Nat) : Header :=
 -- `guardTestHeader`'s reviewed values and is pinned to `guardHeader16`, and
 -- drops the fork-driven duplicate.)
 
+private def guardRunWireAt (fork : Fork) (parent : BlockChain) (raw : Bytes) :
+    Except ImportFailure (ImportOutcome BlockChain) :=
+  match decoded : rlpToBlockTyped raw with
+  | .error reason => .ok (.inr (.decode reason))
+  | .ok ⟨_, _⟩ =>
+    BlockChain.runCanonical (ChainConfig.single parent.chainId fork) fork parent
+      (CanonicalBlock.ofDecode (rlpToBlock_eq_ok_iff.mpr decoded))
+
+private def guardRunWire (cfg : ChainConfig) (parent : BlockChain) (raw : Bytes) :
+    Except ImportFailure (ImportOutcome BlockChain) := do
+  Except.mapError ImportFailure.context cfg.validate
+  Except.mapError ImportFailure.context (cfg.checkChainId parent)
+  match decoded : rlpToBlockTyped raw with
+  | .error reason => return .inr (.decode reason)
+  | .ok ⟨block, _⟩ =>
+    let fork ←
+      Except.mapError ImportFailure.ofLookup (cfg.forkAt block.header.number block.header.timestamp)
+    BlockChain.runCanonical cfg fork parent (CanonicalBlock.ofDecode (rlpToBlock_eq_ok_iff.mpr decoded))
+
 -- Every fork this build runs reaches execution; none is refused for want of
 -- rules. Each probe block carries exactly the fork-dependent fields its rules
 -- define (`guardBlockAtRules`), so field presence passes and each verdict is
@@ -761,7 +767,7 @@ private def guardBlobParent (baseFee blobGasUsed : Nat) : Header :=
   match f.rules with
   | .error _ => false
   | .ok rules =>
-    match addBlockToChainAtTyped f guardEmptyChain
+    match guardRunWireAt f guardEmptyChain
         (guardBlockAtRules rules 0).toRlpItem.toBytes with
     | .error (.support _) => false
     | _ => true)
@@ -781,7 +787,7 @@ private def guardBlobParent (baseFee blobGasUsed : Nat) : Header :=
 -- supported fork when Amsterdam resolved. The later historical waves moved
 -- that refusal boundary to the five pre-Berlin forks; this candidate resolves
 -- their records too. This snapshot is not a conformance claim.
-#guard (match addBlockToChainAtTyped .amsterdam guardEmptyChain
+#guard (match guardRunWireAt .amsterdam guardEmptyChain
     (guardBlockAt 0).toRlpItem.toBytes with
   | .error (.support _) => false
   | _ => true)
@@ -1562,21 +1568,21 @@ private def guardOsakaToBpo1Config : ChainConfig :=
 private def guardChildRlp (timestamp excessBlobGas : Nat) : Bytes :=
   (guardChildBlock timestamp excessBlobGas).toRlpItem.toBytes
 
-#guard (match verdictOf (addBlockToChainUsingTyped guardOsakaToBpo1Config
+#guard (match verdictOf (guardRunWire guardOsakaToBpo1Config
     guardParentChain (guardChildRlp 15000 0)) with
   | some (.inr (.block (.excessBlobGas _))) => true
   | _ => false)
-#guard verdictOf (addBlockToChainUsingTyped guardOsakaToBpo1Config guardParentChain
+#guard verdictOf (guardRunWire guardOsakaToBpo1Config guardParentChain
     (guardChildRlp 15000 0))
-  = verdictOf (addBlockToChainAtTyped .bpo1 guardParentChain
+  = verdictOf (guardRunWireAt .bpo1 guardParentChain
     (guardChildRlp 15000 0))
-#guard verdictOf (addBlockToChainUsingTyped guardOsakaToBpo1Config guardParentChain
+#guard verdictOf (guardRunWire guardOsakaToBpo1Config guardParentChain
     (guardChildRlp 14999 0))
-  = verdictOf (addBlockToChainAtTyped .osaka guardParentChain
+  = verdictOf (guardRunWireAt .osaka guardParentChain
     (guardChildRlp 14999 0))
-#guard verdictOf (addBlockToChainUsingTyped guardOsakaToBpo1Config guardParentChain
+#guard verdictOf (guardRunWire guardOsakaToBpo1Config guardParentChain
     (guardChildRlp 15000 0))
-  ≠ verdictOf (addBlockToChainUsingTyped guardOsakaToBpo1Config guardParentChain
+  ≠ verdictOf (guardRunWire guardOsakaToBpo1Config guardParentChain
     (guardChildRlp 14999 0))
 
 -- A Prague-only configuration is the Prague wrapper, at every timestamp.
@@ -1598,18 +1604,18 @@ private def guardChildRlp (timestamp excessBlobGas : Nat) : Bytes :=
 -- the acceptance evidence's own example. The mismatch is a context failure on
 -- the outer channel -- never `.inr`, so never scored as an invalid block --
 -- and it fires before decoding even touches the candidate bytes: `[0xFF]` is
--- not valid block RLP at all, yet `addBlockToChainUsing` still reports the
+-- not valid block RLP at all, yet the configured ingress still reports the
 -- mismatch rather than a decode error, because the check runs first.
 private def guardMismatchConfig : ChainConfig := ChainConfig.mk 7 [.atTime .prague 0]
 
 #guard guardTransitionError guardMismatchConfig guardEmptyChain (guardBlockAt 0)
   = some (ChainContextError.render (.chainIdMismatch 7 1))
-#guard verdictOf (addBlockToChainUsingTyped guardMismatchConfig guardParentChain [0xFF])
+#guard verdictOf (guardRunWire guardMismatchConfig guardParentChain [0xFF])
   = some (.inl (.context (.chainIdMismatch 7 1)))
 -- The same malformed bytes, past a matching-ID configuration, are rejected on
 -- the ordinary decode channel instead -- confirming the mismatch guard above
 -- is what changed the verdict, not something incidental to the garbage input.
-#guard verdictOf (addBlockToChainUsingTyped guardOsakaToBpo1Config guardParentChain [0xFF])
+#guard verdictOf (guardRunWire guardOsakaToBpo1Config guardParentChain [0xFF])
   = some (.inr (.decode
       (DecodeError.structure "block RLP" "cannot decode the outer RLP item")))
 

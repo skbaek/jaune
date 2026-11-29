@@ -164,9 +164,9 @@ inductive Origin (genesis : CheckedBlockChain) : Entry → Prop
   | step {parent : Entry} {cb : CanonicalBlock} {child : BlockChain}
       (previous : Origin genesis parent)
       (imported : BlockChain.runCanonical
-        (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain cb =
+        (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain.val cb =
         .ok (.inl child)) :
-      Origin genesis (nextEntry parent (CheckedBlockChain.ofRunCanonical imported))
+      Origin genesis (nextEntry parent (CheckedBlockChain.ofRunCanonical (parent := parent.chain) imported))
 
 private theorem nextEntry_phase_bounds (parent : Entry) (child : CheckedBlockChain)
     (h : match parent.phase with
@@ -248,11 +248,11 @@ theorem origin_terminal_crossing {g : CheckedBlockChain} {entry : Entry}
     (h : Origin g entry) (phase : entry.phase = .terminalProofOfWork) :
     ∃ (parent : Entry) (cb : CanonicalBlock) (child : BlockChain)
       (accepted : BlockChain.runCanonical
-        (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain cb =
+        (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain.val cb =
         .ok (.inl child)),
       Origin g parent ∧ parent.phase = .preTerminal ∧ parent.totalDifficulty < threshold ∧
       threshold ≤ parent.totalDifficulty + cb.block.header.difficulty ∧
-      entry = nextEntry parent (CheckedBlockChain.ofRunCanonical accepted) := by
+      entry = nextEntry parent (CheckedBlockChain.ofRunCanonical (parent := parent.chain) accepted) := by
   cases h with
   | genesis hg => cases phase
   | @step parent cb child previous imported =>
@@ -269,9 +269,9 @@ inductive ParisLineage (g : CheckedBlockChain) : Entry → Prop
   | step {parent : Entry} {cb : CanonicalBlock} {child : BlockChain}
       (previous : ParisLineage g parent) (post : parent.phase ≠ .preTerminal)
       (imported : BlockChain.runCanonical
-        (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain cb =
+        (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain.val cb =
         .ok (.inl child)) :
-      ParisLineage g (nextEntry parent (CheckedBlockChain.ofRunCanonical imported))
+      ParisLineage g (nextEntry parent (CheckedBlockChain.ofRunCanonical (parent := parent.chain) imported))
 
 /-- No post-terminal origin can be manufactured by merely setting TD high. -/
 theorem origin_paris_lineage {g : CheckedBlockChain} {entry : Entry}
@@ -281,7 +281,7 @@ theorem origin_paris_lineage {g : CheckedBlockChain} {entry : Entry}
   | @step parent cb child previous imported ih =>
     intro post
     by_cases hp : parent.phase = .preTerminal
-    · have terminal : (nextEntry parent (CheckedBlockChain.ofRunCanonical imported)).phase =
+    · have terminal : (nextEntry parent (CheckedBlockChain.ofRunCanonical (parent := parent.chain) imported)).phase =
           .terminalProofOfWork := by
         simp only [nextEntry, hp] at post ⊢
         split <;> simp_all
@@ -291,9 +291,9 @@ theorem origin_paris_lineage {g : CheckedBlockChain} {entry : Entry}
 /-- Static checked import preserves chain identity without a second check. -/
 private theorem import_chainId {parent : Entry} {cb : CanonicalBlock} {child : BlockChain}
     (h : BlockChain.runCanonical
-      (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain cb =
+      (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain.val cb =
       .ok (.inl child)) :
-    (CheckedBlockChain.ofRunCanonical h).val.chainId = parent.chain.val.chainId := by
+    (CheckedBlockChain.ofRunCanonical (parent := parent.chain) h).val.chainId = parent.chain.val.chainId := by
   have run := (BlockChain.runCanonical_single_accepts_iff.mp h).2
   obtain ⟨_, _, _, _, _, chainId⟩ := BlockChain.runBlock_eq_ok run
   exact chainId
@@ -358,9 +358,9 @@ theorem find_phase_bounds (store : Store) (h : store.find? key = some entry) :
 private def insertAccepted (store : Store) {key : Hash32} {parent : Entry}
     (found : store.find? key = some parent) {cb : CanonicalBlock} {child : BlockChain}
     (imported : BlockChain.runCanonical
-      (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain cb =
+      (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain.val cb =
       .ok (.inl child)) : Store :=
-  let entry := nextEntry parent (CheckedBlockChain.ofRunCanonical imported)
+  let entry := nextEntry parent (CheckedBlockChain.ofRunCanonical (parent := parent.chain) imported)
   ⟨store.entries.insert entry.chain.tipHash entry, by
     obtain ⟨g, hg, hv⟩ := store.valid
     refine ⟨g, hg, ?_⟩
@@ -375,11 +375,11 @@ private def insertAccepted (store : Store) {key : Hash32} {parent : Entry}
 private theorem insertAccepted_lookup (store : Store) {key : Hash32} {parent : Entry}
     (found : store.find? key = some parent) {cb : CanonicalBlock} {child : BlockChain}
     (imported : BlockChain.runCanonical
-      (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain cb =
+      (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain.val cb =
       .ok (.inl child)) (hash : Hash32) :
     (Store.insertAccepted store found imported).find? hash =
-      if (nextEntry parent (CheckedBlockChain.ofRunCanonical imported)).chain.tipHash = hash
-      then some (nextEntry parent (CheckedBlockChain.ofRunCanonical imported))
+      if (nextEntry parent (CheckedBlockChain.ofRunCanonical (parent := parent.chain) imported)).chain.tipHash = hash
+      then some (nextEntry parent (CheckedBlockChain.ofRunCanonical (parent := parent.chain) imported))
       else store.find? hash := by
   simp only [insertAccepted, find?, Std.TreeMap.getElem?_insert, Std.compare_eq_iff_eq]
 
@@ -444,9 +444,9 @@ inductive Faithful (store : Store) (raw : Bytes) : CheckedBlockChain → Store �
       (normalized : rlpToBlock block.toRlpItem.toBytes = .ok (canon, canonHash))
       (sameNormalized : canon.header = block.header)
       (accepted : BlockChain.runCanonical
-        (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain
+        (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain.val
         (CanonicalBlock.ofDecode normalized) = .ok (.inl chain)) :
-      Faithful store raw (CheckedBlockChain.ofRunCanonical accepted)
+      Faithful store raw (CheckedBlockChain.ofRunCanonical (parent := parent.chain) accepted)
         (Store.insertAccepted store found accepted)
 
 /-- No caller can construct an accepted child independently of its atomic next ledger. -/
@@ -482,12 +482,12 @@ private def importBody (store : Store) (raw : Bytes) (header : Header)
         | .ok (canon, _) =>
           if sameNormalized : canon.header = block.header then
             match accepted : BlockChain.runCanonical
-              (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain
+              (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain.val
                 (CanonicalBlock.ofDecode normalized) with
             | .error failure => .error failure
             | .ok (.inr reason) => .ok (.inr reason)
             | .ok (.inl _) =>
-              .ok (.inl ⟨CheckedBlockChain.ofRunCanonical accepted,
+              .ok (.inl ⟨CheckedBlockChain.ofRunCanonical (parent := parent.chain) accepted,
                 Store.insertAccepted store found accepted,
                 .imported structural found selected decoded sameHeader normalized sameNormalized accepted⟩)
           else .error (.internal (.assertion (.text
@@ -551,13 +551,13 @@ theorem accepted_selected_decode_import {store : Store} {raw : Bytes}
       (block canon : Block) (hash canonHash : Hash32) (chain : BlockChain)
       (normalized : rlpToBlock block.toRlpItem.toBytes = .ok (canon, canonHash))
       (accepted : BlockChain.runCanonical
-        (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain
+        (ChainConfig.single parent.chain.val.chainId (phaseFork parent.phase)) (phaseFork parent.phase) parent.chain.val
         (CanonicalBlock.ofDecode normalized) = .ok (.inl chain)),
       StructuralHeader raw header ∧ store.find? header.parentHash = some parent ∧
       (phaseFork parent.phase).rules = .ok rules ∧
       rlpToBlockTypedAt rules raw = .ok (block, hash) ∧
       block.header = header ∧ canon.header = header ∧
-      result.child = CheckedBlockChain.ofRunCanonical accepted ∧
+      result.child = CheckedBlockChain.ofRunCanonical (parent := parent.chain) accepted ∧
       result.child.tip = canon := by
   obtain ⟨child, next, faithful⟩ := result
   cases faithful with
@@ -578,11 +578,11 @@ theorem accepted_preserves_valid {genesis : CheckedBlockChain} {store : Store}
     refine ⟨valid.1, ?_⟩
     intro key entry he
     change (store.entries.insert
-      (nextEntry parent (CheckedBlockChain.ofRunCanonical accepted)).chain.tipHash
-      (nextEntry parent (CheckedBlockChain.ofRunCanonical accepted)))[key]? = some entry at he
+      (nextEntry parent (CheckedBlockChain.ofRunCanonical (parent := parent.chain) accepted)).chain.tipHash
+      (nextEntry parent (CheckedBlockChain.ofRunCanonical (parent := parent.chain) accepted)))[key]? = some entry at he
     rw [Std.TreeMap.getElem?_insert] at he
     split at he
-    · have hk : (nextEntry parent (CheckedBlockChain.ofRunCanonical accepted)).chain.tipHash =
+    · have hk : (nextEntry parent (CheckedBlockChain.ofRunCanonical (parent := parent.chain) accepted)).chain.tipHash =
           key := Std.compare_eq_iff_eq.mp ‹_›
       cases Option.some.inj he
       exact ⟨hk.symm, .step (valid.2 _ _ found).2 accepted⟩
@@ -635,14 +635,14 @@ theorem accepted_overwrite_lookup {store : Store} {raw : Bytes}
   cases faithful with
   | @imported header parent rules block canon blockHash canonHash chain structural found
       selected decoded sameHeader normalized sameNormalized accepted =>
-    let entry := nextEntry parent (CheckedBlockChain.ofRunCanonical accepted)
+    let entry := nextEntry parent (CheckedBlockChain.ofRunCanonical (parent := parent.chain) accepted)
     refine ⟨entry, ?_, nextEntry_chain _ _, ?_⟩
     · rw [Store.insertAccepted_lookup, nextEntry_chain]
       simp [entry]
     · change ((store.entries.insert entry.chain.tipHash entry).insert
-        (CheckedBlockChain.ofRunCanonical accepted).tipHash entry)[hash]? =
+        (CheckedBlockChain.ofRunCanonical (parent := parent.chain) accepted).tipHash entry)[hash]? =
           (store.entries.insert entry.chain.tipHash entry)[hash]?
-      rw [← nextEntry_chain parent (CheckedBlockChain.ofRunCanonical accepted)]
+      rw [← nextEntry_chain parent (CheckedBlockChain.ofRunCanonical (parent := parent.chain) accepted)]
       exact Store.overwrite_lookup store.entries entry hash
 
 /-- Apply only the admitted original-genesis contract after shared fixture
