@@ -63,8 +63,9 @@ theorem post_state (r : Block.Run cfg) : r.body.final.state = r.post.state := by
 theorem toKeptStep (r : Block.Run cfg) : KeptStep cfg r.fork r.parent r.block r.post :=
   keptStep_iff_runBlock.mpr ⟨r.forkAt_eq, r.ran⟩
 
-theorem gasLimit_lt (r : Block.Run cfg) : r.block.header.gasLimit < 2 ^ 63 :=
-  r.toKeptStep.gasLimit_lt
+theorem gasLimit_lt (r : Block.Run cfg) : r.block.header.gasLimit < 2 ^ 63 := by
+  obtain ⟨_, _, header, _⟩ := BlockChain.runBlock_eq_ok r.ran
+  exact validateHeader_gasLimit_lt header
 
 /-- The record's block is strictly later than its parent's tip. -/
 theorem timestamp_lt (r : Block.Run cfg) {tip : Block} (htip : r.parent.window.getLast? = some tip) :
@@ -80,6 +81,17 @@ theorem exists_body {parent post : BlockChain} {block : Block}
   obtain ⟨_, fork, hf, hs⟩ := BlockChain.runBlock_eq_ok_iff.mp h
   obtain ⟨run, hrun, _⟩ := Block.exists_runBodyRecorded (stateTransitionScheduledTyped_eq_ok_iff.mp hs)
   exact ⟨run, by rw [BlockChain.selectedFork_eq h hf]; exact hrun⟩
+
+/-- Recover the body record of an accepted block by running the recording function. -/
+def ofRunBlock {parent post : BlockChain} {block : Block}
+    (accepted : BlockChain.runBlock cfg parent block = .ok post) :
+    {r : Block.Run cfg // r.parent = parent ∧ r.block = block ∧ r.post = post} :=
+  match recorded : Block.runBodyRecorded (BlockChain.selectedFork accepted) parent block with
+  | .ok body => ⟨⟨parent, block, post, body, accepted, recorded⟩, rfl, rfl, rfl⟩
+  | .error _ => False.elim (by
+    obtain ⟨body, ok⟩ := exists_body accepted
+    rw [recorded] at ok
+    cases ok)
 
 /-- A3, block level, both directions: a record of a block the chain ran from `parent`
 to `post` exists exactly when the block function returns `post`. -/
