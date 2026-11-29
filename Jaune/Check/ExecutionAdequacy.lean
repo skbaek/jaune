@@ -63,14 +63,14 @@ example {cfg : ChainConfig} {parent post : BlockChain} {block : Block} :
 
 /-- The executable block fold succeeds exactly when its linked records exist. -/
 example {cfg : ChainConfig} {start now : BlockChain} {blocks : List Block} :
-    (∃ runs, runs.map Block.Run.block = blocks ∧ Block.Run.IsHistory cfg start runs now) ↔
+    (∃ runs, runs.map Block.Run.block = blocks ∧ IsHistory cfg start runs now) ↔
       BlockChain.runBlocks cfg start blocks = .ok now :=
-  Block.Run.IsHistory.iff
+  IsHistory.iff
 
 /-- A fixed start, configuration and input list determine the records and tip. -/
 example {cfg : ChainConfig} {start now now' : BlockChain}
     {runs runs' : List (Block.Run cfg)}
-    (h : Block.Run.IsHistory cfg start runs now) (h' : Block.Run.IsHistory cfg start runs' now')
+    (h : IsHistory cfg start runs now) (h' : IsHistory cfg start runs' now')
     (sameBlocks : runs.map Block.Run.block = runs'.map Block.Run.block) :
     runs = runs' ∧ now = now' :=
   h.unique h' sameBlocks
@@ -107,8 +107,8 @@ end Jaune
 #expect_axioms Jaune.Frame.runTop_eq [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Block.runBodyRecorded_final [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Block.Run.iff [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.Block.Run.IsHistory.iff [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.Block.Run.IsHistory.unique [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.IsHistory.iff [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.IsHistory.unique [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.History.iff [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Block.Run.roots_run_entered [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Block.Run.frames_run_entered [Classical.choice, Quot.sound, propext]

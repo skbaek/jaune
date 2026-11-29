@@ -5,8 +5,6 @@ import Jaune.FrameRun.CallsHistory
 
 namespace Jaune
 
-namespace Block.Run
-
 /-- The records in a history link the start state to the final state. -/
 inductive IsHistory (cfg : ChainConfig) (start : BlockChain) : List (Block.Run cfg) → BlockChain → Prop
   | refl : IsHistory cfg start [] start
@@ -14,35 +12,6 @@ inductive IsHistory (cfg : ChainConfig) (start : BlockChain) : List (Block.Run c
       IsHistory cfg start runs last.parent → IsHistory cfg start (runs ++ [last]) last.post
 
 namespace IsHistory
-
-theorem toKept {cfg : ChainConfig} {start now : BlockChain} {runs : List (Block.Run cfg)}
-    (h : IsHistory cfg start runs now) : Jaune.IsHistory cfg start (runs.map Block.Run.toKept) now := by
-  induction h with
-  | refl => exact .refl
-  | @step runs last _ prior =>
-    simpa only [List.map_append, List.map_singleton] using Jaune.IsHistory.step_run (r := last) prior
-
-private theorem exists_ofKept {cfg : ChainConfig} {start now : BlockChain} {blocks : List KeptBlock}
-    (h : Jaune.IsHistory cfg start blocks now) :
-    ∃ runs, runs.map Block.Run.toKept = blocks ∧ IsHistory cfg start runs now := by
-  induction h with
-  | refl => exact ⟨[], rfl, .refl⟩
-  | @step blocks last _ checked ih =>
-    obtain ⟨runs, mapEq, linked⟩ := ih
-    let record := Block.Run.ofKept last checked
-    refine ⟨runs ++ [record], ?_, .step linked⟩
-    simp only [List.map_append, List.map_singleton, mapEq, record, Block.Run.toKept_ofKept]
-
-/-- The legacy and recorded histories agree on the mapped list of records. -/
-theorem toKept_iff {cfg : ChainConfig} {start now : BlockChain} {runs : List (Block.Run cfg)} :
-    Jaune.IsHistory cfg start (runs.map Block.Run.toKept) now ↔ IsHistory cfg start runs now := by
-  constructor
-  · intro h
-    obtain ⟨records, mapEq, linked⟩ := exists_ofKept h
-    have eq := (List.map_inj_right (fun a b e => Block.Run.unique
-      (congrArg KeptBlock.parent e) (congrArg KeptBlock.block e))).mp mapEq
-    rwa [eq] at linked
-  · exact toKept
 
 /-- Every history is a successful fold of the fixture block function. -/
 theorem runBlocks_eq {cfg : ChainConfig} {start now : BlockChain} {runs : List (Block.Run cfg)}
@@ -132,7 +101,6 @@ theorem timestamp_le {cfg : ChainConfig} {start now : BlockChain} {tip : Block}
   (timestamp_bounds h htip).2
 
 end IsHistory
-end Block.Run
 
 /-- A history of blocks run under its recorded chain configuration. -/
 structure History where
@@ -140,7 +108,7 @@ structure History where
   start : BlockChain
   runs : List (Block.Run cfg)
   now : BlockChain
-  isHistory : Block.Run.IsHistory cfg start runs now
+  isHistory : IsHistory cfg start runs now
 
 namespace History
 
@@ -193,19 +161,6 @@ theorem extend_views {hist next : History} {block : Block} (extended : hist.exte
     simp only [roots, frames, calls, keptCalls, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
       List.append_nil, and_self]
 
-theorem frames_toKept (hist : History) : Jaune.IsHistory.frames (hist.runs.map Block.Run.toKept) = hist.frames := by
-  rw [Jaune.IsHistory.frames, List.flatMap_map]
-  rfl
-
-theorem calls_toKept (hist : History) : Jaune.IsHistory.calls (hist.runs.map Block.Run.toKept) = hist.calls := by
-  rw [Jaune.IsHistory.calls, List.flatMap_map]
-  rfl
-
-theorem keptCalls_toKept (hist : History) :
-    Jaune.IsHistory.keptCalls (hist.runs.map Block.Run.toKept) = hist.keptCalls := by
-  rw [Jaune.IsHistory.keptCalls, List.flatMap_map]
-  rfl
-
 theorem iff {cfg : ChainConfig} {start now : BlockChain} {blocks : List Block} :
     (∃ hist : History, hist.cfg = cfg ∧ hist.start = start ∧ hist.now = now ∧
       hist.runs.map (fun r => r.block) = blocks) ↔ BlockChain.runBlocks cfg start blocks = .ok now := by
@@ -214,7 +169,7 @@ theorem iff {cfg : ChainConfig} {start now : BlockChain} {blocks : List Block} :
     rw [← mapEq]
     exact linked.runBlocks_eq
   · intro ran
-    obtain ⟨runs, mapEq, linked⟩ := Block.Run.IsHistory.iff.mpr ran
+    obtain ⟨runs, mapEq, linked⟩ := IsHistory.iff.mpr ran
     exact ⟨⟨cfg, start, runs, now, linked⟩, rfl, rfl, rfl, mapEq⟩
 
 /-- Each entered root is a run of the executable from its recorded entry state. -/

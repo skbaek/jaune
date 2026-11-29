@@ -1,4 +1,5 @@
 import AxiomAudit
+import Jaune.Run.HistoryFacts
 import Jaune.MessageCall.KeccakFacts
 import Jaune.MessageCall.StaticcallEffects
 import Jaune.MessageCall.NativePrecompile
@@ -109,7 +110,7 @@ frame): each module's constants reach only the three standard axioms. -/
 #expect_axioms Jaune.TopLevel.run_root_calldata [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Transaction.run_root_calldata_length_lt [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Block.BodyRecord.roots_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.IsHistory.roots_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.IsHistory.frames_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.IsHistory.frames_spine_childResult_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.IsHistory.calls_result_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.History.roots_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.History.frames_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.History.frames_spine_childResult_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.History.calls_result_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]

@@ -508,30 +508,14 @@ theorem Prefix.warm {r s} (p : Prefix r s) {a : Address} (ha : a ∈ r.state.acc
 
 end Frame.Run
 
-/-! ### Over top-level roots and kept histories
+/-! ### Over top-level roots
 
-The run facts need no premise, so the lifts need none: every frame of every top-level root a
-kept history enters starts with every address accessed when its root started. -/
+Every frame of an entered root starts with every address accessed when its root started. -/
 
 /-- Every frame a top-level root enters starts with every address accessed when the root
 starts. -/
 theorem Root.frames_warm (root : Root) {a : Address} (ha : a ∈ root.running.state.accessedAddresses)
     {n : Frame.Run.Node} (hn : n ∈ root.run.frames) : a ∈ n.start.state.accessedAddresses :=
   Frame.Run.frames_warm root.run ha hn
-
-/-- In every block of a kept history, every frame a top-level root enters starts with every
-address accessed when the root starts. -/
-theorem IsHistory.frames_warm (blocks : List KeptBlock) :
-    ∀ block ∈ blocks, ∀ root ∈ block.run.roots, ∀ n ∈ root.run.frames,
-      ∀ a ∈ root.running.state.accessedAddresses, a ∈ n.start.state.accessedAddresses :=
-  fun _ _ root _ _ hn _ ha => root.frames_warm ha hn
-
-/-- Every call of a top-level root of a kept history that ran started its child with every
-address accessed when that root started. -/
-theorem IsHistory.calls_ran_warm {blocks : List KeptBlock} {block : KeptBlock} (_hb : block ∈ blocks)
-    {root : Root} (_hr : root ∈ block.run.roots) {c : Frame.Run.Call} (hc : c ∈ root.run.calls)
-    {n : Frame.Run.Node} (hran : c.ran = some n) {a : Address}
-    (ha : a ∈ root.running.state.accessedAddresses) : a ∈ n.start.state.accessedAddresses :=
-  Frame.Run.calls_ran_warm root.run ha hc hran
 
 end Jaune

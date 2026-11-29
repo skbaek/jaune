@@ -381,7 +381,7 @@ theorem Body.fold_legacyGasAccounting {block : BlockContext} (hnone : block.rule
     obtain ⟨p', hs, h⟩ := Except.bind_eq_ok h
     exact Body.fold_legacyGasAccounting hnone ops p' q (Body.step_legacyGasAccounting hnone hp hs) h
 
-theorem Block.runBody_legacyGasAccounting {block : BlockContext} {state : State}
+theorem Body.runStreaming_legacyGasAccounting {block : BlockContext} {state : State}
     (hnone : block.rules.stateGas = none)
     {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal}
     {q : Jaune.Body.Prefix} (h : Body.runStreaming block state txs ommers wds = .ok q) :
@@ -403,7 +403,7 @@ theorem applyBody_legacyGasAccounting {block : BlockContext} {state : State}
   | ok q =>
     simp only [h, Functor.map, Except.map, Except.ok.injEq] at hp
     subst hp
-    exact Block.runBody_legacyGasAccounting hnone h
+    exact Body.runStreaming_legacyGasAccounting hnone h
 
 /-- Every operation except the access-list build and its limit check reads only the summary
 for its operation record and the next summary. -/
@@ -530,20 +530,20 @@ theorem Body.runRecorded_append (block : BlockContext) (p : Jaune.Body.Prefix) (
         cases runRecorded block mid ys <;> rfl
 
 /-- A recorded phase and the prefix consumed by the following phase. -/
-structure BodyPhase where
+structure Body.Phase where
   records : List Body.OperationResult
   final : Jaune.Body.Prefix
 
-def BodyPhase.Ran (phase : BodyPhase) (block : BlockContext) (start : Jaune.Body.Prefix)
+def Body.Phase.Ran (phase : Body.Phase) (block : BlockContext) (start : Jaune.Body.Prefix)
     (ops : List BodyOperation) : Prop := Body.runRecorded block start ops = .ok (phase.records, phase.final)
 
-def BodyPhase.roots (phase : BodyPhase) : List Root := phase.records.filterMap Body.OperationResult.enteredRoot
+def Body.Phase.roots (phase : Body.Phase) : List Root := phase.records.filterMap Body.OperationResult.enteredRoot
 
-def BodyPhase.frames (phase : BodyPhase) : List Frame.Run.Kept := phase.roots.flatMap Root.frames
+def Body.Phase.frames (phase : Body.Phase) : List Frame.Run.Kept := phase.roots.flatMap Root.frames
 
 theorem Body.runRecorded_split {block start opsLeft opsRight records final}
     (accepted : runRecorded block start (opsLeft ++ opsRight) = .ok (records, final)) :
-    ∃ left right : BodyPhase, left.Ran block start opsLeft ∧ right.Ran block left.final opsRight ∧
+    ∃ left right : Body.Phase, left.Ran block start opsLeft ∧ right.Ran block left.final opsRight ∧
       records = left.records ++ right.records ∧ final = right.final := by
   rw [runRecorded_append] at accepted
   obtain ⟨⟨left, mid⟩, hleft, accepted⟩ := Except.bind_eq_ok accepted
@@ -551,9 +551,9 @@ theorem Body.runRecorded_split {block start opsLeft opsRight records final}
   cases accepted
   exact ⟨⟨left, mid⟩, ⟨right, final⟩, hleft, hright, rfl, rfl⟩
 
-theorem BodyPhase.exists_of_fold {block start ops final}
+theorem Body.Phase.exists_of_fold {block start ops final}
     (accepted : ops.foldlM (Body.step block) start = .ok final) :
-    ∃ phase : BodyPhase, phase.Ran block start ops ∧ phase.final = final := by
+    ∃ phase : Body.Phase, phase.Ran block start ops ∧ phase.final = final := by
   rw [← Body.runRecorded_final] at accepted
   cases execution : Body.runRecorded block start ops with
   | error => rw [execution] at accepted; cases accepted
@@ -561,83 +561,34 @@ theorem BodyPhase.exists_of_fold {block start ops final}
     rw [execution] at accepted
     exact ⟨⟨pair.1, pair.2⟩, execution, Except.ok.inj accepted⟩
 
-def PreRoots (block : BlockContext) (state : State) (phase : BodyPhase) : Prop :=
+def PreRoots (block : BlockContext) (state : State) (phase : Body.Phase) : Prop :=
   phase.Ran block (.init state) (Body.preExecutionOperations block)
 
-def RequestRoots (block : BlockContext) (index : Nat) (start : Jaune.Body.Prefix) (phase : BodyPhase) : Prop :=
+def RequestRoots (block : BlockContext) (index : Nat) (start : Jaune.Body.Prefix) (phase : Body.Phase) : Prop :=
   phase.Ran block start (Body.requestOperations block index)
 
 theorem exists_preRoots {block state final}
     (accepted : (Body.preExecutionOperations block).foldlM (Body.step block) (.init state) = .ok final) :
-    ∃ phase, PreRoots block state phase ∧ phase.final = final := BodyPhase.exists_of_fold accepted
+    ∃ phase, PreRoots block state phase ∧ phase.final = final := Body.Phase.exists_of_fold accepted
 
 theorem exists_requestRoots {block index start final}
     (accepted : (Body.requestOperations block index).foldlM (Body.step block) start = .ok final) :
-    ∃ phase, RequestRoots block index start phase ∧ phase.final = final := BodyPhase.exists_of_fold accepted
+    ∃ phase, RequestRoots block index start phase ∧ phase.final = final := Body.Phase.exists_of_fold accepted
 
-structure BodyRun where
+structure Block.BodyRecord.Phases where
   decoded : List Jaune.Transaction
-  pre : BodyPhase
-  transactions : BodyPhase
-  withdrawals : BodyPhase
-  requests : BodyPhase
-  finish : BodyPhase
+  pre : Body.Phase
+  transactions : Body.Phase
+  withdrawals : Body.Phase
+  requests : Body.Phase
+  finish : Body.Phase
 
-def BodyRun.records (run : BodyRun) : List Body.OperationResult :=
+def Block.BodyRecord.Phases.records (run : Block.BodyRecord.Phases) : List Body.OperationResult :=
   run.pre.records ++ run.transactions.records ++ run.withdrawals.records ++ run.requests.records ++ run.finish.records
 
-def BodyRun.roots (run : BodyRun) : List Root := run.records.filterMap Body.OperationResult.enteredRoot
+def Block.BodyRecord.Phases.roots (run : Block.BodyRecord.Phases) : List Root := run.records.filterMap Body.OperationResult.enteredRoot
 
-def BodyRun.frames (run : BodyRun) : List Frame.Run.Kept := run.roots.flatMap Root.frames
-
-/-- Every phase reads the previous phase's final prefix, for every configured fork. -/
-structure BodyRoots (block : BlockContext) (state : State) (txs : List (Bytes ⊕ Jaune.Transaction))
-    (ommers : List Header) (wds : List Withdrawal) (final : Jaune.Body.Prefix) (run : BodyRun) : Prop where
-  decoded : txs.mapM (decodeTransaction block.rules) = .ok run.decoded
-  pre : PreRoots block state run.pre
-  transactions : run.transactions.Ran block run.pre.final (Jaune.Body.transactionOperations run.decoded)
-  withdrawals : run.withdrawals.Ran block run.transactions.final
-    (Body.withdrawalOperations block (run.decoded.length + 1) wds)
-  requests : RequestRoots block (run.decoded.length + 1) run.withdrawals.final run.requests
-  finish : run.finish.Ran block run.requests.final (Body.finalOperations block ommers)
-  final_eq : run.finish.final = final
-
-theorem BodyRoots.of_run {block state txs decoded ommers wds records final}
-    (decodedAll : txs.mapM (decodeTransaction block.rules) = .ok decoded)
-    (executed : Body.runRecorded block (.init state) (Body.operations block decoded ommers wds) =
-      .ok (records, final)) : ∃ run, BodyRoots block state txs ommers wds final run ∧ run.records = records := by
-  rw [Body.operations, Body.postExecutionOperations, List.append_assoc] at executed
-  obtain ⟨pre, afterPre, hp, afterPreRun, recordsEq, finalEq⟩ := Body.runRecorded_split executed
-  obtain ⟨txs, afterTxs, ht, afterTxsRun, txRecords, preFinal⟩ := Body.runRecorded_split afterPreRun
-  obtain ⟨wds, afterWds, hw, afterWdsRun, wdRecords, txFinal⟩ := Body.runRecorded_split afterTxsRun
-  obtain ⟨requests, finish, hq, hf, requestRecords, wdFinal⟩ := Body.runRecorded_split afterWdsRun
-  exact ⟨⟨decoded, pre, txs, wds, requests, finish⟩,
-    ⟨decodedAll, hp, ht, hw, hq, hf, (finalEq.trans (preFinal.trans (txFinal.trans wdFinal))).symm⟩,
-    by simp only [BodyRun.records, recordsEq, txRecords, wdRecords, requestRecords, List.append_assoc]⟩
-
-/-- The actual streaming importer is represented by the five ordered Checked phases. -/
-theorem exists_bodyRoots {block state txs ommers wds final}
-    (accepted : Body.runStreaming block state txs ommers wds = .ok final) :
-    ∃ run, BodyRoots block state txs ommers wds final run := by
-  unfold Body.runStreaming at accepted
-  obtain ⟨decoded, hd, folded⟩ := Except.bind_eq_ok accepted
-  obtain ⟨phase, executed, last⟩ := BodyPhase.exists_of_fold folded
-  obtain ⟨run, body, _⟩ := BodyRoots.of_run hd executed
-  exact ⟨run, last ▸ body⟩
-
-/-- A block's recorded phases retain exactly its ordered roots and kept frames. -/
-theorem Block.BodyRecord.exists_bodyRoots {fork parent block run}
-    (executed : Block.runBodyRecorded fork parent block = .ok run) :
-    ∃ body, BodyRoots run.context run.parent.state block.transactions block.ommers block.withdrawals
-      run.final body ∧
-      body.roots = run.roots ∧ body.frames = run.frames := by
-  unfold Block.runBodyRecorded at executed
-  obtain ⟨decoded, hd, executed⟩ := Except.bind_eq_ok executed
-  obtain ⟨⟨ops, final⟩, hr, executed⟩ := Except.bind_eq_ok executed
-  cases executed
-  obtain ⟨body, roots, records⟩ := BodyRoots.of_run hd hr
-  exact ⟨body, roots, congrArg (List.filterMap Body.OperationResult.enteredRoot) records,
-    congrArg (fun xs => (xs.filterMap Body.OperationResult.enteredRoot).flatMap Root.frames) records⟩
+def Block.BodyRecord.Phases.frames (run : Block.BodyRecord.Phases) : List Frame.Run.Kept := run.roots.flatMap Root.frames
 
 theorem Block.runBodyRecorded_final (fork : Fork) (parent : BlockChain) (block : Block) :
     (Block.runBodyRecorded fork parent block).map Block.BodyRecord.final =
@@ -669,69 +620,5 @@ theorem Block.exists_runBodyRecorded {ε : Type} {embed : TransitionError → ε
     obtain ⟨_, _, committed⟩ := Except.bind_eq_ok accepted
     cases committed
     exact ⟨run, rfl, rfl⟩
-
-/-- An accepted block with the Checked body run that produced its post-state. -/
-structure KeptBlock where
-  fork : Fork
-  parent : BlockChain
-  block : Block
-  post : BlockChain
-  run : Block.BodyRecord
-  executed : Block.runBodyRecorded fork parent block = .ok run
-  finalState : run.final.state = post.state
-
-def KeptBlock.frames (block : KeptBlock) : List Frame.Run.Kept := block.run.frames
-
-/-- The configured chain identity, fork lookup and typed transition all succeeded. -/
-structure KeptStep (cfg : ChainConfig) (fork : Fork) (parent : BlockChain) (block : Block)
-    (post : BlockChain) : Prop where
-  chainId : cfg.checkChainId parent = .ok ()
-  forkAt : cfg.forkAt block.header.number block.header.timestamp = .ok fork
-  accepted : stateTransitionCoreTyped (Sum.inr (α := RulesLookupError)) fork parent block
-    (fun _ => checkBlockOmmersScheduledTyped cfg fork.ruleSet parent block.header block.ommers) = .ok post
-
-inductive IsHistory (cfg : ChainConfig) (start : BlockChain) : List KeptBlock → BlockChain → Prop
-  | refl : IsHistory cfg start [] start
-  | step {blocks : List KeptBlock} {last : KeptBlock} :
-    IsHistory cfg start blocks last.parent →
-    KeptStep cfg last.fork last.parent last.block last.post →
-    IsHistory cfg start (blocks ++ [last]) last.post
-
-def IsHistory.frames (blocks : List KeptBlock) : List Frame.Run.Kept := blocks.flatMap KeptBlock.frames
-
-theorem IsHistory.frames_step (blocks : List KeptBlock) (last : KeptBlock) :
-    IsHistory.frames (blocks ++ [last]) = IsHistory.frames blocks ++ last.frames := by
-  simp [IsHistory.frames]
-
-theorem KeptStep.exists_block {cfg : ChainConfig} {fork parent block post}
-    (checked : KeptStep cfg fork parent block post) :
-    ∃ kept : KeptBlock, kept.fork = fork ∧ kept.parent = parent ∧ kept.block = block ∧ kept.post = post := by
-  obtain ⟨run, executed, final⟩ := Block.exists_runBodyRecorded checked.accepted
-  exact ⟨⟨fork, parent, block, post, run, executed, final⟩, rfl, rfl, rfl, rfl⟩
-
-theorem IsHistory.exists_concat {cfg : ChainConfig} {start parent post fork block blocks}
-    (history : IsHistory cfg start blocks parent) (checked : KeptStep cfg fork parent block post) :
-    ∃ kept, kept.block = block ∧ IsHistory cfg start (blocks ++ [kept]) post := by
-  obtain ⟨run, executed, final⟩ := Block.exists_runBodyRecorded checked.accepted
-  exact ⟨⟨fork, parent, block, post, run, executed, final⟩, rfl, .step history checked⟩
-
-/-- A successful sequence of configured steps provides all blocks in input order, across forks. -/
-theorem IsHistory.of_fold {ε : Type} {cfg : ChainConfig} {start current post : BlockChain}
-    {blocks : List KeptBlock} {advance : BlockChain → Block → Except ε BlockChain}
-    (checked : ∀ {parent block next}, advance parent block = .ok next → ∃ fork, KeptStep cfg fork parent block next)
-    (prior : IsHistory cfg start blocks current) (inputs : List Block)
-    (accepted : inputs.foldlM advance current = .ok post) :
-    ∃ suffix, suffix.map KeptBlock.block = inputs ∧ IsHistory cfg start (blocks ++ suffix) post := by
-  induction inputs generalizing current blocks with
-  | nil =>
-    cases accepted
-    exact ⟨[], rfl, by simpa using prior⟩
-  | cons first rest ih =>
-    obtain ⟨next, entered, later⟩ := Except.bind_eq_ok accepted
-    obtain ⟨fork, step⟩ := checked entered
-    obtain ⟨kept, inputEq, history⟩ := prior.exists_concat step
-    obtain ⟨suffix, inputRest, full⟩ := ih history later
-    exact ⟨kept :: suffix, by simp [inputEq, inputRest],
-      by simpa only [List.append_assoc, List.singleton_append] using full⟩
 
 end Jaune

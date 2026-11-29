@@ -6,9 +6,8 @@ import Jaune.Run.RunBlock
 `Block.Run cfg` is the one record of a block the chain ran under the configuration
 `cfg` (goal `jaune-adequacy-and-names-v1`, H2): the parent, the block, the
 post-state, the recording body run, and, as a field of the record itself, the
-proof that the block function succeeded with that post-state. It sits beside
-`KeptBlock` and `KeptStep`, which it replaces in a later unit; the bridges and the
-block-level equivalence are in `Jaune.Run.BlockRecordFacts`.
+proof that the block function succeeded with that post-state. The block-level
+equivalence and determinacy are in `Jaune.Run.BlockRecordFacts`.
 
 The fork is not a field. `runBlock` selects it from the schedule, so a successful
 run determines it: `BlockChain.selectedFork` reads it back from `ran`.

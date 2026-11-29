@@ -1,4 +1,6 @@
 import AxiomAudit
+import Jaune.Run.BodyPhases
+import Jaune.Run.HistoryFacts
 import Jaune.FrameRun.Calls
 import Jaune.FrameRun.CallsHistory
 import Jaune.FrameRun.Entered
@@ -44,10 +46,9 @@ and the kind coherence of the built top-level inputs.
 #expect_axioms Jaune.Root.keptCalls_of_failed [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Root.keptCalls_of_success [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Root.keptCalls_sublist [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.Block.BodyRecord.exists_bodyRoots_calls [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.IsHistory.calls_append [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.IsHistory.keptCalls_append [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.IsHistory.mem_calls [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Block.BodyRecord.phases_calls [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.History.extend_views [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.History.mem_calls [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Frame.Running.Entered.gasLeft_lt [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Frame.enterWith_run [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Frame.enter_run_entered [Classical.choice, Quot.sound, propext]
@@ -77,13 +78,11 @@ and the kind coherence of the built top-level inputs.
 #expect_axioms Jaune.checkGasLimit_lt [Quot.sound, propext]
 #expect_axioms Jaune.validateHeader_gasLimit_lt [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Block.runBodyRecorded_eq [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.KeptStep.gasLimit_lt [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.IsHistory.roots_entered [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.IsHistory.frames_entered [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.IsHistory.calls_ran_entered [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Block.Run.gasLimit_lt [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.History.calls_ran_entered [Classical.choice, Quot.sound, propext]
 #expect_axioms Examples.RunCalls.calls_length [Classical.choice, Quot.sound, propext]
 #expect_axioms Examples.RunCalls.entry_call [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.KeptStep.of_transition [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Block.Run.of_runBlock [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Family.step_accessedAddresses [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.JumpOp.step_accessedAddresses [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.MessageOp.step_done_accessedAddresses [Classical.choice, Quot.sound, propext]
@@ -95,7 +94,5 @@ and the kind coherence of the built top-level inputs.
 #expect_axioms Jaune.Frame.Run.calls_ran_warm [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Frame.Run.Prefix.warm [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Root.frames_warm [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.IsHistory.frames_warm [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.IsHistory.calls_ran_warm [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Transaction.prepare_kindCoherent [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.TopLevel.systemInput_kindCoherent [Classical.choice, Quot.sound, propext]
