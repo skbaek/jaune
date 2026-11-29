@@ -271,14 +271,17 @@ def relocated_scope(renamer, context):
     return context
 
 
-def replacement(spelling, old, new, renamer=None, type_directed=False, follow_relocations=False):
+def replacement(spelling, old, new, renamer=None, type_directed=False, follow_relocations=False,
+                qualify_moved_declaration=False):
     """New spelling for one compiler reference.
 
     A leading-dot constructor and a generalized field projection (`x.f`) are
     resolved through a type, so they keep their component count. A lexical
     spelling resolves in a namespace: the unspelled prefix of the old name. That
     namespace is renamed by namespace rows (as its `namespace`/`open` syntax is),
-    and the new name must stay inside it; namespace depth below it may change.
+    and namespace depth below it may change. A compiler-resolved public
+    declaration that moves within its root can be spelled as an absolute name
+    when its old spelling namespace no longer contains it.
     """
     leading_dot = spelling.startswith('.')
     bare = spelling[1:] if leading_dot else spelling
@@ -299,6 +302,8 @@ def replacement(spelling, old, new, renamer=None, type_directed=False, follow_re
         renamed = renamer.scope(context)
     prefix = renamed.split('.') if renamed else []
     if new_parts[:len(prefix)] != prefix or len(new_parts) == len(prefix):
+        if qualify_moved_declaration and old_parts[0] == new_parts[0]:
+            return '_root_.' + '.'.join(new_parts)
         raise ValueError(f'rename {old} -> {new} leaves the namespace {context or "<root>"!r} '
                          f'that spelling {spelling!r} resolves in; needs explicit qualification or relocation')
     return '.'.join(new_parts[len(prefix):])
@@ -439,11 +444,13 @@ def authored_locations(index, positions):
     return decls
 
 
-def plan_file(text, index, entries, renamer=None, universe=None, stats=None):
+def plan_file(text, index, entries, renamer=None, universe=None, stats=None, checked_commands=()):
     if index.get('version') != 5:
         raise ValueError('requires Lean ilean format 5')
     renamer = renamer or MAP.Renamer(entries)
     candidates = renamer.words()
+    public_declarations = {row['old'] for row in entries if row['kind'] == 'declaration'
+                           and not row['old'].startswith('_private.')}
     index_module = module_name(index['module'])
     positions = Positions(text)
     offsets = byte_offsets(text)
@@ -557,7 +564,8 @@ def plan_file(text, index, entries, renamer=None, universe=None, stats=None):
                 # its namespace syntax, which a relocation does not rename) follows a
                 # relocated, renamed parent's namespace.
                 renamed = replacement(spelling, const, new, renamer, type_directed=projected,
-                                      follow_relocations=(start, end) not in definitions)
+                                      follow_relocations=(start, end) not in definitions,
+                                      qualify_moved_declaration=const in public_declarations)
             if (start, end) in local_spans and len(comps) == 1:
                 # Field abbreviation `{ gas }` is `{ gas := gas }`: the field is
                 # renamed, the local variable it reads is not.
@@ -761,6 +769,23 @@ def plan_file(text, index, entries, renamer=None, universe=None, stats=None):
     for a, b, name in (metadata.get('imports', []) if metadata.get('version') == 2 else []):
         start, end = char_span(offsets, a, b, text)
         add_cover(components(text, start, end) or [], ('module', name))  # Module rows edit imports.
+    if not renamer.modules:
+        # The audit command reads a literal module prefix. A component of it
+        # may also spell an affected declaration (e.g. Run), but declaration
+        # rows do not change the audited module population.
+        for check in checked_commands:
+            syntax = check['syntax']
+            if not check['literal_names'] or syntax[:2] != [
+                    'syntax', 'Jaune.AxiomAudit.unionAxiomsOfModules']:
+                continue
+            argument = syntax[2][1]
+            if len(argument) != 4 or argument[0] != 'ident':
+                continue  # Quoted macro syntax may carry an antiquotation.
+            _, name, a, b = argument
+            start, end = char_span(offsets, a, b, text)
+            if module_name(text[start:end]) != name:
+                raise ValueError('axiom audit module prefix does not match its compiler range')
+            add_cover(components(text, start, end) or [], ('module', name))
     quoted = metadata.get('quotation_identifiers', []) if metadata.get('version') == 2 else []
     for a, b, name in quoted:
         if a >= b:

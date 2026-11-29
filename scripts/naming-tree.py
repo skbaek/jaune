@@ -201,7 +201,7 @@ def plan_sources(root, candidate, bundles, mapping, consumer=False, extra_names=
             else:
                 stats = {}
                 edits, problems = APPLY.plan_file(text, bundle['index'], mapping['entries'], renamer,
-                                                  universe, stats)
+                                                  universe, stats, bundle.get('checked_commands', ()))
                 for key, value in stats.items():
                     if key == 'local_capture_sites':
                         capture.setdefault('local_capture_qualified', []).extend(
@@ -648,6 +648,7 @@ def build_plan(root, snapshot_path, map_path, consumer=False, dependencies=()):
     for module, row in snapshot['exports'].items():
         data = json.loads((snapshot_path.parent / row['path']).read_bytes())
         bundles[module] = {key: data[key] for key in ('source', 'index')}
+        bundles[module]['checked_commands'] = data.get('checked_commands', ())
         bundles[module]['names'] = sorted(data.get('constants', {}))
     extra, dependency_records = set(), []
     for dependency in dependencies:

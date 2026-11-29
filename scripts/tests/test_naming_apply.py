@@ -416,9 +416,39 @@ class NamingApplyTests(unittest.TestCase):
         edits, problems = M.plan_file(text, index, [entry('Pilot.gVerylow', 'Pilot.Gas.veryLow')])
         self.assertEqual(problems, [])
         self.assertEqual([e['new'] for e in edits], ['Gas.veryLow', 'Pilot.Gas.veryLow'])
-        # Leaving the spelling's namespace needs explicit qualification.
+        # Unmodelled field movement still needs explicit qualification.
         _, problems = M.plan_file(text, index, [entry('Pilot.gVerylow', 'Gas.veryLow')])
         self.assertTrue(any('leaves the namespace' in p['reason'] for p in problems))
+
+    def test_declaration_moves_to_an_enclosing_namespace(self):
+        text = 'namespace Pilot.A.B\ntheorem fact : True := trivial\nexample : True := fact\nend Pilot.A.B\n'
+        old, new = 'Pilot.A.B.fact', 'Pilot.A.fact'
+        index = index_for(text, [('fact', old, 0, True), ('fact', old, 1, False)])
+        scope = 'Pilot.A.B'
+        start, end = text.index(scope), text.rindex(scope)
+        self.syntax(text, index, namespaces=[(start, start + len(scope), 'namespace', scope, ''),
+                                             (end, end + len(scope), 'end', scope, '')])
+        edits, problems = M.plan_file(text, index, [dict(entry(old, new), kind='declaration')])
+        self.assertEqual(problems, [])
+        self.assertEqual([edit['new'] for edit in edits], ['_root_.Pilot.A.fact'] * 2)
+
+    def test_checked_axiom_population_is_a_literal_module_prefix(self):
+        text = '#union_axioms_of_modules Pilot.B.Model\n'
+        old, new = 'Pilot.A.B.fact', 'Pilot.A.fact'
+        index = index_for(text, [])
+        module_name = 'Pilot.B.Model'
+        start = text.index(module_name)
+        check = {'literal_names': True,
+                 'syntax': ['syntax', 'Jaune.AxiomAudit.unionAxiomsOfModules',
+                            [['atom', '#union_axioms_of_modules'],
+                             ['ident', module_name, start, start + len(module_name)],
+                             ['syntax', 'null', []]]]}
+        rows = [dict(entry(old, new), kind='declaration')]
+        _, problems = M.plan_file(text, index, rows)
+        self.assertEqual([text[row['start']:row['end']] for row in problems], ['B'])
+        self.assertEqual(M.plan_file(text, index, rows, checked_commands=[check]), ([], []))
+        with self.assertRaisesRegex(ValueError, 'does not match'):
+            M.plan_file(text.replace('.Model', '.Other'), index, rows, checked_commands=[check])
 
     def test_projection_keeps_component_count_after_type_rename(self):
         text = 'def a (t : Tx) := t.gas'
