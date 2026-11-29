@@ -9,10 +9,8 @@ against the parent, the schedule selects the block's fork, and the scheduled
 transition runs, with every failure on one flat typed channel, `RunError`.
 `BlockChain.runBlocks` folds it over a list of blocks.
 
-Both sit beside the existing entry points and change none of them. The text
-renderer `RunError.render` and its bridge to `stateTransitionUsing` are in
-`Jaune.Run.RunBlockFacts`, because a renderer is fixture vocabulary, which a
-specification module does not declare.
+The text renderer `RunError.render` is in `Jaune.Run.RunBlockFacts` for
+fixtures and other diagnostic consumers.
 -/
 
 namespace Jaune
@@ -202,5 +200,60 @@ theorem BlockChain.runBlock_timestamp_lt {cfg : ChainConfig} {parent post : Bloc
     tip.header.timestamp < block.header.timestamp := by
   obtain ⟨_, _, hv, _⟩ := BlockChain.runBlock_eq_ok h
   exact validateHeader_timestamp_lt htip hv
+
+/-- Configured successful transition preserves canonicality. -/
+theorem stateTransitionUsing_canonical {cfg : ChainConfig} {ch : BlockChain}
+    (h : ch.Canonical) {block : Block} {ch'}
+    (hp : BlockChain.runBlock cfg ch block = .ok ch') : ch'.Canonical := by
+  obtain ⟨_, f, _, hs⟩ := BlockChain.runBlock_eq_ok_iff.mp hp
+  exact BlockChain.runBlockWith_canonical h (BlockChain.runBlockAt_eq_ok_iff.mp hs)
+
+theorem stateTransitionUsing_shapeCoherent {cfg : ChainConfig} {ch ch' : BlockChain}
+    {block : Block} (h : BlockChain.runBlock cfg ch block = .ok ch') :
+    cfg.ShapeCoherent ch' := by
+  obtain ⟨_, f, hf, hrun⟩ := BlockChain.runBlock_eq_ok_iff.mp h
+  intro b hb
+  have hc := BlockChain.runBlockAt_eq_ok_iff.mp hrun
+  have hblocks := (BlockChain.runBlockWith_eq_ok hc).2.1
+  rw [hblocks, advanceWindow_getLast?] at hb
+  cases hb
+  refine ⟨f, hf, ?_⟩
+  have hv := BlockChain.runBlockWith_header hc
+  unfold validateHeader at hv
+  obtain ⟨u, hshape, _⟩ := Except.bind_eq_ok hv
+  cases u
+  exact hshape
+
+/-- The configured fork is no earlier than the parent's scheduled fork. -/
+theorem stateTransitionUsing_fork_mono {cfg : ChainConfig} {ch ch' : BlockChain}
+    {block parent : Block} {f₀ : Fork}
+    (hlast : ch.window.getLast? = some parent)
+    (h₀ : cfg.forkAt parent.header.number parent.header.timestamp = .ok f₀)
+    (h : BlockChain.runBlock cfg ch block = .ok ch') :
+    ∃ f, cfg.forkAt block.header.number block.header.timestamp = .ok f ∧
+      f₀.index ≤ f.index ∧
+      BlockChain.runBlockAt cfg f ch block = .ok (.ok ch') := by
+  obtain ⟨_, f, hf, hrun⟩ := BlockChain.runBlock_eq_ok_iff.mp h
+  obtain ⟨tip, htip, hnum, htime⟩ := validateHeader_succ
+    (BlockChain.runBlockWith_header (BlockChain.runBlockAt_eq_ok_iff.mp hrun))
+  rw [hlast] at htip
+  cases htip
+  exact ⟨f, hf, ChainConfig.forkAt_index_mono (by omega) (by omega) h₀ hf, hrun⟩
+
+/-- On a selected proof-of-stake fork, the original static-success conclusion
+is valid for any schedule; no uniformity premise is added to the frozen theorem. -/
+theorem stateTransitionUsing_fork_mono_static_of_pow_none
+    {cfg : ChainConfig} {ch ch' : BlockChain} {block parent : Block} {f₀ : Fork}
+    (hlast : ch.window.getLast? = some parent)
+    (h₀ : cfg.forkAt parent.header.number parent.header.timestamp = .ok f₀)
+    (h : BlockChain.runBlock cfg ch block = .ok ch') :
+    ∃ f, cfg.forkAt block.header.number block.header.timestamp = .ok f ∧
+      f₀.index ≤ f.index ∧
+      (f.ruleSet.proofOfWork = none → stateTransitionTyped f ch block = .ok ch') := by
+  obtain ⟨f, hf, hm, hs⟩ := stateTransitionUsing_fork_mono hlast h₀ h
+  refine ⟨f, hf, hm, ?_⟩
+  intro hp
+  rw [BlockChain.runBlockAt_of_pow_none cfg f ch block hp] at hs
+  exact Except.ok.inj hs
 
 end Jaune

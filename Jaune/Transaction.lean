@@ -648,44 +648,6 @@ def ChainConfig.checkChainId (cfg : ChainConfig) (chain : BlockChain) :
   else
     .error (.chainIdMismatch cfg.chainId chain.chainId)
 
-/-- The block state transition on a configured chain, deriving the active fork
-from the block's number and timestamp and the chain's activation schedule.
-
-Checks the configuration against the snapshot's chain identity before doing
-anything else -- P0.1's fix -- then proceeds exactly as before. -/
-def stateTransitionUsing (cfg : ChainConfig) (ch : BlockChain) (block : Block) :
-    Except String BlockChain := do
-  Except.mapError ChainContextError.render (cfg.checkChainId ch)
-  let f ← Except.mapError RulesLookupError.render
-    (cfg.forkAt block.header.number block.header.timestamp)
-  match BlockChain.runBlockAt cfg f ch block with
-  | .error e => .error e.render
-  | .ok r => r.mapError TransitionError.render
-
-theorem stateTransitionUsing_run {cfg : ChainConfig} {ch ch' : BlockChain}
-    {block : Block} (h : stateTransitionUsing cfg ch block = .ok ch') :
-    ∃ f, cfg.forkAt block.header.number block.header.timestamp = .ok f ∧
-      BlockChain.runBlockAt cfg f ch block = .ok (.ok ch') := by
-  unfold stateTransitionUsing at h
-  obtain ⟨_, _, h⟩ := Except.bind_eq_ok h
-  obtain ⟨f, hf, h⟩ := Except.bind_eq_ok h
-  refine ⟨f, Except.mapError_eq_ok_iff.mp hf, ?_⟩
-  cases hs : BlockChain.runBlockAt cfg f ch block with
-  | error e => rw [hs] at h; cases h
-  | ok r =>
-    rw [hs] at h
-    have hr : r = .ok ch' := Except.mapError_eq_ok_iff.mp h
-    rw [hr]
-
-/-- The Prague state transition.
-
-Retained with its original name, type, and behaviour. Prague is permanent
-supported protocol, not scaffolding, and downstream proofs state their results
-about this name. -/
-def stateTransition (ch : BlockChain) (block : Block) :
-  Except String BlockChain :=
-  stateTransitionAt .prague ch block
-
 def Rlp.Item.toExceptWithdrawal : Rlp.Item → Except DecodeError Withdrawal
   | .list [
       .bytes globalIndex,
@@ -1682,18 +1644,6 @@ theorem addBlockToChainAt_eq_ok_inl {f : Fork}
         exact ⟨block, hash, rlpToBlock_eq_ok_iff.mpr hd, hsize,
           stateTransitionAt_eq_ok_iff.mpr hst⟩
 
--- P0.1 acceptance evidence: configured success cannot happen across
--- contradictory chain identities, and a successful configured transition
--- preserves the identity it started with.
-
-theorem stateTransitionUsing_success_chainId_eq
-    {cfg : ChainConfig} {ch : BlockChain} {block : Block} {ch' : BlockChain}
-    (h : stateTransitionUsing cfg ch block = .ok ch') :
-    cfg.chainId = ch.chainId := by
-  by_contra hne
-  simp [stateTransitionUsing, ChainConfig.checkChainId, hne, Except.mapError,
-    Bind.bind, Except.bind] at h
-
 /-- Every successful `stateTransitionAt` copies the input snapshot's chain
 identity into its output unconditionally -- the shared fact both configured
 entry points' preservation theorems reduce to. -/
@@ -1704,29 +1654,6 @@ theorem stateTransitionAt_preserves_chainId
   rw [stateTransitionAt_eq_ok_iff] at h
   unfold stateTransitionTyped at h
   exact BlockChain.runBlockWith_preserves_chainId h
-
-theorem stateTransitionUsing_preserves_chainId
-    {cfg : ChainConfig} {ch : BlockChain} {block : Block} {ch' : BlockChain}
-    (h : stateTransitionUsing cfg ch block = .ok ch') :
-    ch'.chainId = ch.chainId := by
-  obtain ⟨f, _, hs⟩ := stateTransitionUsing_run h
-  exact BlockChain.runBlockWith_preserves_chainId (BlockChain.runBlockAt_eq_ok_iff.mp hs)
-
-/-- A same-ID configured transition is exactly the rule-selected core: the
-identity check Step 2 adds is a no-op whenever the caller's IDs already agree,
-so no previously-agreeing caller observes any behavioral change. -/
-theorem stateTransitionUsing_eq_of_chainId_eq
-    {cfg : ChainConfig} {ch : BlockChain} {block : Block}
-    (heq : cfg.chainId = ch.chainId) :
-    stateTransitionUsing cfg ch block
-      = (Except.mapError RulesLookupError.render
-          (cfg.forkAt block.header.number block.header.timestamp)).bind
-          (fun f =>
-            match BlockChain.runBlockAt cfg f ch block with
-            | .error e => .error e.render
-            | .ok r => r.mapError TransitionError.render) := by
-  unfold stateTransitionUsing ChainConfig.checkChainId
-  simp [heq, Except.mapError, Bind.bind, Except.bind]
 
 theorem addBlockToChainUsing_success_chainId_eq
     {cfg : ChainConfig} {chain : BlockChain} {blockRlp : Bytes} {chain' : BlockChain}
@@ -1787,18 +1714,6 @@ theorem stateTransitionAt_canonical {f : Fork} {ch : BlockChain}
   rw [stateTransitionAt_eq_ok_iff] at hp
   unfold stateTransitionTyped at hp
   exact BlockChain.runBlockWith_canonical h hp
-
-theorem stateTransition_canonical {ch : BlockChain} (h : ch.Canonical)
-    {block : Block} {ch'} (hp : stateTransition ch block = .ok ch') :
-    ch'.Canonical :=
-  stateTransitionAt_canonical (f := .prague) h hp
-
-/-- Configured successful transition preserves canonicality. -/
-theorem stateTransitionUsing_canonical {cfg : ChainConfig} {ch : BlockChain}
-    (h : ch.Canonical) {block : Block} {ch'}
-    (hp : stateTransitionUsing cfg ch block = .ok ch') : ch'.Canonical := by
-  obtain ⟨f, _, hs⟩ := stateTransitionUsing_run hp
-  exact BlockChain.runBlockWith_canonical h (BlockChain.runBlockAt_eq_ok_iff.mp hs)
 
 --------------- THE CHECKED TRANSITION (P0.2, STEP 6) ---------------
 
@@ -2062,15 +1977,6 @@ theorem parent_baseFee_none_iff {rules₀ : ForkRules} {parent : Header}
   cases parent.baseFeePerGas <;> simp only [Option.isSome_none, Option.isSome_some,
     reduceCtorEq]
 
-/-- Every configured step of a single-fork schedule is that fork's fixed-fork step. -/
-theorem stateTransitionUsing_single {chainId : UInt64} {f : Fork} {ch : BlockChain}
-    {block : Block} (hid : chainId = ch.chainId) :
-    stateTransitionUsing (ChainConfig.single chainId f) ch block =
-      stateTransitionAt f ch block := by
-  rw [stateTransitionUsing_eq_of_chainId_eq hid, ChainConfig.single_forkAt]
-  simp only [Except.mapError, Except.bind, BlockChain.runBlockAt_single,
-    stateTransitionAt]
-
 /-- A successful step leaves the new block as the chain's last block. -/
 theorem stateTransitionTyped_getLast {f : Fork} {ch ch' : BlockChain} {block : Block}
     (h : stateTransitionTyped f ch block = .ok ch') :
@@ -2083,22 +1989,6 @@ def ChainConfig.ShapeCoherent (cfg : ChainConfig) (ch : BlockChain) : Prop :=
   ∀ b, ch.window.getLast? = some b →
     ∃ f, cfg.forkAt b.header.number b.header.timestamp = .ok f ∧
       checkHeaderShape f.ruleSet b.header = .ok ()
-
-theorem stateTransitionUsing_shapeCoherent {cfg : ChainConfig} {ch ch' : BlockChain}
-    {block : Block} (h : stateTransitionUsing cfg ch block = .ok ch') :
-    cfg.ShapeCoherent ch' := by
-  obtain ⟨f, hf, hrun⟩ := stateTransitionUsing_run h
-  intro b hb
-  have hc := BlockChain.runBlockAt_eq_ok_iff.mp hrun
-  have hblocks := (BlockChain.runBlockWith_eq_ok hc).2.1
-  rw [hblocks, advanceWindow_getLast?] at hb
-  cases hb
-  refine ⟨f, hf, ?_⟩
-  have hv := BlockChain.runBlockWith_header hc
-  unfold validateHeader at hv
-  obtain ⟨u, hshape, _⟩ := Except.bind_eq_ok hv
-  cases u
-  exact hshape
 
 /-- Successful header validation advances number and timestamp independently
 of how the caller selected the rules. -/
@@ -2152,38 +2042,6 @@ theorem stateTransitionTyped_header_succ {f : Fork} {ch ch' : BlockChain} {block
       block.header.number = parent.header.number + 1 ∧
       parent.header.timestamp < block.header.timestamp := by
   exact validateHeader_succ (BlockChain.runBlockWith_header h)
-
-/-- The configured fork is no earlier than the parent's scheduled fork. -/
-theorem stateTransitionUsing_fork_mono {cfg : ChainConfig} {ch ch' : BlockChain}
-    {block parent : Block} {f₀ : Fork}
-    (hlast : ch.window.getLast? = some parent)
-    (h₀ : cfg.forkAt parent.header.number parent.header.timestamp = .ok f₀)
-    (h : stateTransitionUsing cfg ch block = .ok ch') :
-    ∃ f, cfg.forkAt block.header.number block.header.timestamp = .ok f ∧
-      f₀.index ≤ f.index ∧
-      BlockChain.runBlockAt cfg f ch block = .ok (.ok ch') := by
-  obtain ⟨f, hf, hrun⟩ := stateTransitionUsing_run h
-  obtain ⟨tip, htip, hnum, htime⟩ := validateHeader_succ
-    (BlockChain.runBlockWith_header (BlockChain.runBlockAt_eq_ok_iff.mp hrun))
-  rw [hlast] at htip
-  cases htip
-  exact ⟨f, hf, ChainConfig.forkAt_index_mono (by omega) (by omega) h₀ hf, hrun⟩
-
-/-- On a selected proof-of-stake fork, the original static-success conclusion
-is valid for any schedule; no uniformity premise is added to the frozen theorem. -/
-theorem stateTransitionUsing_fork_mono_static_of_pow_none
-    {cfg : ChainConfig} {ch ch' : BlockChain} {block parent : Block} {f₀ : Fork}
-    (hlast : ch.window.getLast? = some parent)
-    (h₀ : cfg.forkAt parent.header.number parent.header.timestamp = .ok f₀)
-    (h : stateTransitionUsing cfg ch block = .ok ch') :
-    ∃ f, cfg.forkAt block.header.number block.header.timestamp = .ok f ∧
-      f₀.index ≤ f.index ∧
-      (f.ruleSet.proofOfWork = none → stateTransitionTyped f ch block = .ok ch') := by
-  obtain ⟨f, hf, hm, hs⟩ := stateTransitionUsing_fork_mono hlast h₀ h
-  refine ⟨f, hf, hm, ?_⟩
-  intro hp
-  rw [BlockChain.runBlockAt_of_pow_none cfg f ch block hp] at hs
-  exact Except.ok.inj hs
 
 /-- Schedule shape coherence identifies the fee activation by rule flags,
 including schedules which skip forks. The actual parent and successful shared

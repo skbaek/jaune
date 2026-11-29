@@ -6,7 +6,7 @@
 -- `jaune-shape-and-names-v1`, unit W0). The default build compiles this module
 -- through `JauneChecks.lean`.
 import AxiomAudit
-import Jaune.Transaction
+import Jaune.Run.RunBlockFacts
 import Jaune.Check.Machine
 
 namespace Jaune
@@ -608,12 +608,6 @@ private def shortWidthScalar : Bytes := 0x01 :: List.replicate 30 0x00
 -- core at Prague: they are that core, for every input. `rfl` is the point --
 -- an equality on sample data would leave room for a wrapper that diverges
 -- somewhere else, and downstream proofs state their results about these names.
-
-example (ch : BlockChain) (block : Block) :
-    stateTransition ch block = stateTransitionAt .prague ch block := rfl
-
-example (ch : BlockChain) (block : Block) :
-    stateTransitionAt .prague ch block = stateTransition ch block := rfl
 
 example (chain : BlockChain) (blockRlp : Bytes) :
     addBlockToChain chain blockRlp
@@ -1528,6 +1522,10 @@ private def guardChainSchedule : ChainConfig :=
   (transitionUsingTyped guardChainSchedule guardParentChain
     (guardChildBlock 300 917504))
 
+private def guardTransitionError (cfg : ChainConfig) (chain : BlockChain) (block : Block) :
+    Option String :=
+  errorText? ((BlockChain.runBlock cfg chain block).mapError BlockChain.RunError.render)
+
 -- Across a sequence of blocks crossing all three activations, one fixed
 -- expectation is correct exactly on the segment whose schedule produced it.
 -- Prague and Osaka share a target, so the first BPO boundary is the first
@@ -1541,15 +1539,18 @@ private def guardChainSchedule : ChainConfig :=
 -- Selecting rules from the schedule is the same thing as naming the fork the
 -- schedule selects -- including the expected value quoted in the diagnostic,
 -- compared here through the legacy adapters' rendered goldens.
-#guard errorText? (stateTransitionUsing guardChainSchedule guardParentChain
-    (guardChildBlock 250 0))
-  = errorText? (stateTransitionAt .bpo1 guardParentChain (guardChildBlock 250 0))
-#guard errorText? (stateTransitionUsing guardChainSchedule guardParentChain
-    (guardChildBlock 350 0))
-  = errorText? (stateTransitionAt .bpo2 guardParentChain (guardChildBlock 350 0))
-#guard errorText? (stateTransitionUsing guardChainSchedule guardParentChain
-    (guardChildBlock 250 0))
-  ≠ errorText? (stateTransitionAt .osaka guardParentChain (guardChildBlock 250 0))
+#guard guardTransitionError guardChainSchedule guardParentChain
+    (guardChildBlock 250 0)
+  = guardTransitionError (ChainConfig.single guardParentChain.chainId .bpo1)
+      guardParentChain (guardChildBlock 250 0)
+#guard guardTransitionError guardChainSchedule guardParentChain
+    (guardChildBlock 350 0)
+  = guardTransitionError (ChainConfig.single guardParentChain.chainId .bpo2)
+      guardParentChain (guardChildBlock 350 0)
+#guard guardTransitionError guardChainSchedule guardParentChain
+    (guardChildBlock 250 0)
+  ≠ guardTransitionError (ChainConfig.single guardParentChain.chainId .osaka)
+      guardParentChain (guardChildBlock 250 0)
 
 -- Block import agrees with the state transition on which fork a timestamp
 -- selects, and a transition label is just another way to write the schedule.
@@ -1579,17 +1580,18 @@ private def guardChildRlp (timestamp excessBlobGas : Nat) : Bytes :=
     (guardChildRlp 14999 0))
 
 -- A Prague-only configuration is the Prague wrapper, at every timestamp.
-#guard errorText? (stateTransitionUsing (ChainConfig.pragueOnly 1) guardEmptyChain
-    (guardBlockAt 0))
-  = errorText? (stateTransition guardEmptyChain (guardBlockAt 0))
-#guard errorText? (stateTransitionUsing (ChainConfig.pragueOnly 1) guardEmptyChain
-    (guardBlockAt 999999999))
-  = errorText? (stateTransition guardEmptyChain (guardBlockAt 999999999))
+#guard guardTransitionError (ChainConfig.pragueOnly 1) guardEmptyChain
+    (guardBlockAt 0)
+  = guardTransitionError (ChainConfig.single guardEmptyChain.chainId .prague)
+      guardEmptyChain (guardBlockAt 0)
+#guard guardTransitionError (ChainConfig.pragueOnly 1) guardEmptyChain
+    (guardBlockAt 999999999)
+  = guardTransitionError (ChainConfig.single guardEmptyChain.chainId .prague)
+      guardEmptyChain (guardBlockAt 999999999)
 
 -- An unusable schedule fails before it selects anything, with the exact
 -- context golden.
-#guard errorText?
-    (stateTransitionUsing (ChainConfig.mk 1 []) guardEmptyChain (guardBlockAt 0))
+#guard guardTransitionError (ChainConfig.mk 1 []) guardEmptyChain (guardBlockAt 0)
   = some (ChainContextError.render .emptySchedule)
 
 -- P0.1 negative guards: config ID 7 against a chain ID 1 snapshot, matching
@@ -1600,8 +1602,7 @@ private def guardChildRlp (timestamp excessBlobGas : Nat) : Bytes :=
 -- mismatch rather than a decode error, because the check runs first.
 private def guardMismatchConfig : ChainConfig := ChainConfig.mk 7 [.atTime .prague 0]
 
-#guard errorText?
-    (stateTransitionUsing guardMismatchConfig guardEmptyChain (guardBlockAt 0))
+#guard guardTransitionError guardMismatchConfig guardEmptyChain (guardBlockAt 0)
   = some (ChainContextError.render (.chainIdMismatch 7 1))
 #guard verdictOf (addBlockToChainUsingTyped guardMismatchConfig guardParentChain [0xFF])
   = some (.inl (.context (.chainIdMismatch 7 1)))
