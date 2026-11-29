@@ -513,9 +513,9 @@ theorem Body.fold_canonical (block : BlockContext) :
 /-- The importer's body over a canonical prestate leaves a canonical state. -/
 theorem Block.runBody_canonical {block : BlockContext} {state : State} (h : state.Canonical)
     {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal}
-    {q : Jaune.Body.Prefix} (hp : Block.runBody block state txs ommers wds = .ok q) :
+    {q : Jaune.Body.Prefix} (hp : Body.runStreaming block state txs ommers wds = .ok q) :
     q.state.Canonical := by
-  unfold Block.runBody at hp
+  unfold Body.runStreaming at hp
   obtain ⟨decoded, _, hp⟩ := Except.bind_eq_ok hp
   exact Body.fold_canonical block _ h hp
 
@@ -524,7 +524,7 @@ theorem applyBody_canonical {block : BlockContext} {state : State} (h : state.Ca
     {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal} {p}
     (hp : applyBody block state txs ommers wds = .ok p) : State.Canonical p.1 := by
   unfold applyBody at hp
-  cases hq : Block.runBody block state txs ommers wds with
+  cases hq : Body.runStreaming block state txs ommers wds with
   | error e => rw [hq] at hp; cases hp
   | ok q =>
     rw [hq] at hp

@@ -42,8 +42,7 @@ example (start : Frame.Running) (exit : Except Fault Frame.Exit) :
 /-- The body used for proofs and the streaming body return the same final prefix. -/
 example (fork : Fork) (parent : BlockChain) (block : Block) :
     (Block.runBodyRecorded fork parent block).map Block.BodyRecord.final =
-      Block.runBody (initBlockContext fork parent block.header) parent.state block.transactions
-        block.ommers block.withdrawals :=
+      Block.runBody fork parent block :=
   Block.runBodyRecorded_final fork parent block
 
 /-! ## A block and a chain -/

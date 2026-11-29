@@ -74,6 +74,17 @@ structure Block.BodyRecord where
   operationResults : List Body.OperationResult
   final : Jaune.Body.Prefix
 
+/-- Run the block body used by the chain transition. -/
+def Block.runBody (fork : Fork) (parent : BlockChain) (block : Block) :
+    Except TransitionError Body.Prefix :=
+  Body.runStreaming (initBlockContext fork parent block.header) parent.state
+    block.transactions block.ommers block.withdrawals
+
+/-- The block body uses the streaming fold over its initialized context. -/
+theorem Block.runBody_eq_runStreaming (fork : Fork) (parent : BlockChain) (block : Block) :
+    Block.runBody fork parent block = Body.runStreaming (initBlockContext fork parent block.header)
+      parent.state block.transactions block.ommers block.withdrawals := rfl
+
 /-- The block record the run's frames read. -/
 def Block.BodyRecord.context (run : Block.BodyRecord) : BlockContext :=
   initBlockContext run.fork run.parent run.block.header
@@ -92,8 +103,7 @@ def stateTransitionCoreTyped {ε : Type} (embed : TransitionError → ε)
   Except.mapError embed (validateHeader f.ruleSet ch block.header)
   checkOmmers ()
   let q ← Except.mapError embed
-    (Block.runBody (initBlockContext f ch block.header) ch.state block.transactions block.ommers
-      block.withdrawals)
+    (Block.runBody f ch block)
   Except.mapError (embed ∘ TransitionError.block) <|
     Block.check block.header (Block.Commitments.ofPrefix f.ruleSet q)
   .ok ⟨advanceWindow ch.window block, q.state, ch.chainId⟩

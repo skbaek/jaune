@@ -385,9 +385,9 @@ theorem Body.fold_legacyGasAccounting {block : BlockContext} (hnone : block.rule
 theorem Block.runBody_legacyGasAccounting {block : BlockContext} {state : State}
     (hnone : block.rules.stateGas = none)
     {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal}
-    {q : Jaune.Body.Prefix} (h : Block.runBody block state txs ommers wds = .ok q) :
+    {q : Jaune.Body.Prefix} (h : Body.runStreaming block state txs ommers wds = .ok q) :
     q.toBlockOutput.LegacyGasAccounting := by
-  unfold Block.runBody at h
+  unfold Body.runStreaming at h
   obtain ⟨_, _, h⟩ := Except.bind_eq_ok h
   exact Body.fold_legacyGasAccounting hnone _ (Jaune.Body.Prefix.init state) _
     BlockOutput.init_legacyGasAccounting h
@@ -399,7 +399,7 @@ theorem applyBody_legacyGasAccounting {block : BlockContext} {state : State}
     {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal} {p}
     (hp : applyBody block state txs ommers wds = .ok p) : p.2.LegacyGasAccounting := by
   unfold applyBody at hp
-  cases h : Block.runBody block state txs ommers wds with
+  cases h : Body.runStreaming block state txs ommers wds with
   | error e => simp [h, Functor.map, Except.map] at hp
   | ok q =>
     simp only [h, Functor.map, Except.map, Except.ok.injEq] at hp
@@ -618,9 +618,9 @@ theorem BodyRoots.of_run {block state txs decoded ommers wds records final}
 
 /-- The actual streaming importer is represented by the five ordered Checked phases. -/
 theorem exists_bodyRoots {block state txs ommers wds final}
-    (accepted : Block.runBody block state txs ommers wds = .ok final) :
+    (accepted : Body.runStreaming block state txs ommers wds = .ok final) :
     ∃ run, BodyRoots block state txs ommers wds final run := by
-  unfold Block.runBody at accepted
+  unfold Body.runStreaming at accepted
   obtain ⟨decoded, hd, folded⟩ := Except.bind_eq_ok accepted
   obtain ⟨phase, executed, last⟩ := BodyPhase.exists_of_fold folded
   obtain ⟨run, body, _⟩ := BodyRoots.of_run hd executed
@@ -642,9 +642,8 @@ theorem Block.BodyRecord.exists_bodyRoots {fork parent block run}
 
 theorem Block.runBodyRecorded_final (fork : Fork) (parent : BlockChain) (block : Block) :
     (Block.runBodyRecorded fork parent block).map Block.BodyRecord.final =
-      Block.runBody (initBlockContext fork parent block.header) parent.state block.transactions block.ommers
-        block.withdrawals := by
-  unfold Block.runBodyRecorded Block.runBody
+      Block.runBody fork parent block := by
+  unfold Block.runBodyRecorded Block.runBody Body.runStreaming
   dsimp only
   cases block.transactions.mapM (decodeTransaction (initBlockContext fork parent block.header).rules) with
   | error => rfl

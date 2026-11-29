@@ -226,7 +226,7 @@ open Jaune
 namespace Jaune.Body
 /-- Decode before executing the importer operations, including pre-execution system calls, from
 the empty prefix over the block's prestate. -/
-def _root_.Jaune.Block.runBody (block : BlockContext) (state : State) (txs : List (Bytes ⊕ Jaune.Transaction))
+def runStreaming (block : BlockContext) (state : State) (txs : List (Bytes ⊕ Jaune.Transaction))
     (ommers : List Header) (wds : List Withdrawal) : Except TransitionError Jaune.Body.Prefix := do
   let decoded ← txs.mapM (decodeTransaction block.rules)
   (operations block decoded ommers wds).foldlM (step block) (Jaune.Body.Prefix.init state)
@@ -240,6 +240,6 @@ namespace Jaune
 block output. -/
 def applyBody (block : BlockContext) (state : State) (txs : List (Bytes ⊕ Jaune.Transaction))
     (ommers : List Header) (wds : List Withdrawal) : Except TransitionError (State × BlockOutput) :=
-  Jaune.Body.Prefix.output <$> Block.runBody block state txs ommers wds
+  Jaune.Body.Prefix.output <$> Jaune.Body.runStreaming block state txs ommers wds
 end Jaune
 end
