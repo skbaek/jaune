@@ -21,15 +21,6 @@ end
 section
 open Jaune
 namespace Jaune
-def processCheckedSystemTransaction (block : BlockContext) (state : State)
-    (target : Address) (data : Bytes) : Except TransitionError TopLevel.Settlement :=
-  (SystemCall.runChecked block state target data).map SystemCall.Result.settlement
-end Jaune
-end
-
-section
-open Jaune
-namespace Jaune
 /-- What one accepted operation records, beside its next prefix. -/
 inductive Body.OperationResult where
   | systemCall (index : Nat) (address : Address) (run : SystemCall.Result)

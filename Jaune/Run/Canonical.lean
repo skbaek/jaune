@@ -429,19 +429,6 @@ theorem SystemCall.runChecked_canonical {block : BlockContext} {state : State} (
     · cases hp
       exact SystemCall.run_canonical h (Except.mapError_eq_ok_iff.mp hq)
 
-/-- The request producers on a canonical state leave a canonical state. -/
-theorem processCheckedSystemTransaction_canonical {block : BlockContext} {state : State}
-    (h : state.Canonical) {target : Address} {data : Bytes} {settlement : TopLevel.Settlement}
-    (hp : processCheckedSystemTransaction block state target data = .ok settlement) :
-    settlement.state.Canonical := by
-  unfold processCheckedSystemTransaction at hp
-  cases hr : SystemCall.runChecked block state target data with
-  | error => rw [hr] at hp; cases hp
-  | ok run =>
-    rw [hr] at hp
-    cases hp
-    exact SystemCall.runChecked_canonical h hr
-
 /-! ### The body -/
 
 /-- **One body operation keeps the prefix's state canonical.** -/

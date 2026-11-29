@@ -341,8 +341,4 @@ def SystemCall.run (block : BlockContext) (state : State)
   let _ ← run.refundCounter
   pure ⟨input, run⟩
 
-def processSystemTransaction (block : BlockContext) (state : State)
-    (target : Address) (code : ByteArray) (data : Bytes) : Except Fault TopLevel.Settlement :=
-  (SystemCall.run block state target code data).map SystemCall.Result.settlement
-
 end Jaune
