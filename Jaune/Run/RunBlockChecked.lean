@@ -51,12 +51,12 @@ theorem addBlockToChainScheduledChecked_accepts_iff {cfg : ChainConfig} {fork : 
     addBlockToChainScheduledChecked cfg fork parent cb = .ok (.inl post) ↔
       checkBlockRlpSize fork.ruleSet.block cb.rawSize = .ok () ∧
         BlockChain.runBlock cfg parent.val cb.block = .ok post := by
-  unfold addBlockToChainScheduledChecked addBlockToChainScheduledCanonicalTyped
+  unfold addBlockToChainScheduledChecked BlockChain.runCanonical
   rw [importCore_accepts_iff, BlockChain.runBlock_eq_ok_iff]
   constructor
   · rintro ⟨hs, ht⟩
     refine ⟨hs, hchain, fork, hfork, ?_⟩
-    cases hrun : stateTransitionScheduledTyped cfg fork parent.val cb.block with
+    cases hrun : BlockChain.runBlockAt cfg fork parent.val cb.block with
     | error e => simp [hrun, Except.mapError] at ht
     | ok r => simpa [hrun, Except.mapError] using ht
   · rintro ⟨hs, _, fork', hfork', ht⟩
@@ -73,7 +73,8 @@ theorem addBlockToChainChecked_accepts_iff {fork : Fork} {chainId : UInt64}
     addBlockToChainChecked fork parent cb = .ok (.inl post) ↔
       checkBlockRlpSize fork.ruleSet.block cb.rawSize = .ok () ∧
         BlockChain.runBlock (ChainConfig.single chainId fork) parent.val cb.block = .ok post := by
-  unfold addBlockToChainChecked addBlockToChainCanonicalTyped
+  rw [addBlockToChainChecked_eq_raw]
+  unfold addBlockToChainCanonicalTyped
   rw [importCore_accepts_iff, BlockChain.runBlock_single, ite_eq_left hchain.symm]
   cases stateTransitionTyped fork parent.val cb.block <;> simp [Except.mapError]
 

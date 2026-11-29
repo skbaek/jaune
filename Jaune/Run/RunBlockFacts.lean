@@ -37,7 +37,7 @@ theorem stateTransitionUsing_eq_runBlock (cfg : ChainConfig) (parent : BlockChai
     | error e => rfl
     | ok fork =>
       simp only [Except.mapError, bind, Except.bind]
-      cases stateTransitionScheduledTyped cfg fork parent block with
+      cases BlockChain.runBlockAt cfg fork parent block with
       | error e => rfl
       | ok r => cases r <;> rfl
 

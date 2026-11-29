@@ -606,9 +606,9 @@ theorem Block.runBodyRecorded_final (fork : Fork) (parent : BlockChain) (block :
 /-- An accepted block has a Checked run whose final prefix supplied the accepted post-state. -/
 theorem Block.exists_runBodyRecorded {ε : Type} {embed : TransitionError → ε} {fork : Fork}
     {parent post : BlockChain} {block : Block} {ommers : Unit → Except ε Unit}
-    (accepted : stateTransitionCoreTyped embed fork parent block ommers = .ok post) :
+    (accepted : BlockChain.runBlockWith embed fork parent block ommers = .ok post) :
     ∃ run, Block.runBodyRecorded fork parent block = .ok run ∧ run.final.state = post.state := by
-  unfold stateTransitionCoreTyped at accepted
+  unfold BlockChain.runBlockWith at accepted
   obtain ⟨_, _, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨_, _, accepted⟩ := Except.bind_eq_ok accepted
   rw [← Block.runBodyRecorded_final] at accepted

@@ -71,7 +71,7 @@ theorem engineVerdict_ok_iff {cfg : ChainConfig} {cf : ConsensusFork} {exec : Bl
             (payloadToBlock req).header.timestamp = .ok f ∧
         f.consensusFork? = some cf ∧
         checkBlockRlpSize f.ruleSet.block (payloadToBlock req).toRlpItem.toBytes.length = .ok () ∧
-        stateTransitionScheduledTyped cfg f exec (payloadToBlock req) = .ok (.ok post) ∧
+        BlockChain.runBlockAt cfg f exec (payloadToBlock req) = .ok (.ok post) ∧
         ∃ st bout, applyBody (initBlockContext f exec (payloadToBlock req).header) exec.state
             (payloadToBlock req).transactions (payloadToBlock req).ommers (payloadToBlock req).withdrawals =
             .ok (st, bout) ∧
@@ -122,7 +122,7 @@ theorem engineVerdict_ok_iff {cfg : ChainConfig} {cf : ConsensusFork} {exec : Bl
             have hsize' : checkBlockRlpSize f.ruleSet.block
                 (payloadToBlock req).toRlpItem.toBytes.length = .ok () :=
               Except.mapError_eq_ok_iff.mp hsize
-            cases hs : stateTransitionScheduledTyped cfg f exec (payloadToBlock req) with
+            cases hs : BlockChain.runBlockAt cfg f exec (payloadToBlock req) with
             | error e =>
               simp only [hs] at h
               obtain ⟨a, ha, _⟩ := Except.bind_eq_ok h

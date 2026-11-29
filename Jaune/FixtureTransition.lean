@@ -289,8 +289,9 @@ private theorem import_chainId {parent : Entry} {cb : CanonicalBlock} {child : B
     (h : addBlockToChainChecked (phaseFork parent.phase) parent.chain cb =
       .ok (.inl child)) :
     (CheckedBlockChain.ofImport h).val.chainId = parent.chain.val.chainId := by
+  have raw := (addBlockToChainChecked_eq_raw (phaseFork parent.phase) parent.chain cb).symm.trans h
   exact stateTransitionAt_preserves_chainId
-    (stateTransitionAt_eq_ok_iff.mpr (addBlockToChainCanonicalTyped_eq_ok_inl h).2)
+    (stateTransitionAt_eq_ok_iff.mpr (addBlockToChainCanonicalTyped_eq_ok_inl raw).2)
 
 theorem origin_chainId {g : CheckedBlockChain} {entry : Entry}
     (h : Origin g entry) : entry.chain.val.chainId = g.val.chainId := by

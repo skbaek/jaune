@@ -35,7 +35,7 @@ def runBlock (cfg : ChainConfig) (parent : BlockChain) (block : Block) :
   Except.mapError (RunError.rules ∘ RulesLookupError.context) (cfg.checkChainId parent)
   let fork ← Except.mapError RunError.rules
     (cfg.forkAt block.header.number block.header.timestamp)
-  match stateTransitionScheduledTyped cfg fork parent block with
+  match BlockChain.runBlockAt cfg fork parent block with
   | .error e => .error (.rules e)
   | .ok r => r.mapError RunError.block
 
@@ -53,7 +53,7 @@ theorem runBlock_eq_ok_iff {cfg : ChainConfig} {parent post : BlockChain} {block
     runBlock cfg parent block = .ok post ↔
       cfg.checkChainId parent = .ok () ∧
         ∃ fork, cfg.forkAt block.header.number block.header.timestamp = .ok fork ∧
-          stateTransitionScheduledTyped cfg fork parent block = .ok (.ok post) := by
+          BlockChain.runBlockAt cfg fork parent block = .ok (.ok post) := by
   unfold runBlock
   cases hc : cfg.checkChainId parent with
   | error e => simp [Except.mapError, bind, Except.bind]
@@ -64,7 +64,7 @@ theorem runBlock_eq_ok_iff {cfg : ChainConfig} {parent post : BlockChain} {block
     | ok fork =>
       simp only [Except.mapError, bind, Except.bind, true_and, Except.ok.injEq,
         exists_eq_left']
-      cases hs : stateTransitionScheduledTyped cfg fork parent block with
+      cases hs : BlockChain.runBlockAt cfg fork parent block with
       | error e => simp
       | ok r => cases r <;> simp
 
@@ -79,7 +79,7 @@ theorem runBlock_single (chainId : UInt64) (fork : Fork) (parent : BlockChain) (
         .error (.rules (.context (.chainIdMismatch chainId parent.chainId))) := by
   unfold runBlock
   simp only [ChainConfig.single_forkAt, Except.mapError, bind, Except.bind]
-  rw [stateTransitionScheduledTyped_single]
+  rw [BlockChain.runBlockAt_single]
   by_cases h : chainId = parent.chainId <;>
     simp [ChainConfig.checkChainId, ChainConfig.single, h]
 
@@ -93,10 +93,10 @@ theorem runBlock_eq_ok {cfg : ChainConfig} {parent post : BlockChain} {block : B
       post.window = advanceWindow parent.window block ∧
       post.state.root = block.header.stateRoot ∧ post.chainId = parent.chainId := by
   obtain ⟨_, fork, hf, hs⟩ := runBlock_eq_ok_iff.mp h
-  have hc := stateTransitionScheduledTyped_eq_ok_iff.mp hs
-  obtain ⟨hv, hb, hr⟩ := stateTransitionCoreTyped_eq_ok hc
+  have hc := BlockChain.runBlockAt_eq_ok_iff.mp hs
+  obtain ⟨hv, hb, hr⟩ := BlockChain.runBlockWith_eq_ok hc
   refine ⟨fork, hf, hv, hb, hr, ?_⟩
-  unfold stateTransitionCoreTyped at hc
+  unfold BlockChain.runBlockWith at hc
   obtain ⟨_, _, hc⟩ := Except.bind_eq_ok hc
   obtain ⟨_, _, hc⟩ := Except.bind_eq_ok hc
   obtain ⟨_, _, hc⟩ := Except.bind_eq_ok hc

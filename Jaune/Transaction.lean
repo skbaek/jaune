@@ -504,7 +504,7 @@ private theorem validateOmmersWith_mapError {ε : Type}
 and every ommer. It does not consult an activation schedule. -/
 def stateTransitionTyped (f : Fork) (ch : BlockChain) (block : Block) :
   Except TransitionError BlockChain :=
-  stateTransitionCoreTyped id f ch block
+  BlockChain.runBlockWith id f ch block
     (fun _ => checkBlockOmmers f.ruleSet ch block.header block.ommers)
 
 /-- Scheduled ommer validation uses the ommer's own number and timestamp,
@@ -539,10 +539,10 @@ private def splitScheduled {α : Type} :
 /-- A configured transition after the containing fork has been selected. Chain
 identity and containing-fork lookup belong to the caller; every ommer lookup
 stays on the outer typed channel. -/
-def stateTransitionScheduledTyped (cfg : ChainConfig) (f : Fork)
+def BlockChain.runBlockAt (cfg : ChainConfig) (f : Fork)
     (ch : BlockChain) (block : Block) :
     Except RulesLookupError (Except TransitionError BlockChain) :=
-  splitScheduled <| stateTransitionCoreTyped Sum.inr f ch block
+  splitScheduled <| BlockChain.runBlockWith Sum.inr f ch block
     (fun _ => checkBlockOmmersScheduledTyped cfg f.ruleSet ch block.header block.ommers)
 
 private theorem validateOmmerHeaderScheduledTyped_single (chainId : UInt64) (f : Fork)
@@ -571,38 +571,38 @@ private theorem checkBlockOmmersScheduledTyped_single (chainId : UInt64) (f : Fo
 
 /-- All results, including every transition error, agree with the static core
 under a constant schedule. No ommer lookup can fail on that schedule. -/
-theorem stateTransitionScheduledTyped_single (chainId : UInt64) (f : Fork)
+theorem BlockChain.runBlockAt_single (chainId : UInt64) (f : Fork)
     (ch : BlockChain) (block : Block) :
-    stateTransitionScheduledTyped (ChainConfig.single chainId f) f ch block =
+    BlockChain.runBlockAt (ChainConfig.single chainId f) f ch block =
       .ok (stateTransitionTyped f ch block) := by
-  unfold stateTransitionScheduledTyped stateTransitionTyped
+  unfold BlockChain.runBlockAt stateTransitionTyped
   simp only [checkBlockOmmersScheduledTyped_single]
-  rw [stateTransitionCoreTyped_mapError]
-  cases stateTransitionCoreTyped id f ch block
+  rw [BlockChain.runBlockWith_mapError]
+  cases BlockChain.runBlockWith id f ch block
     (fun _ => checkBlockOmmers f.ruleSet ch block.header block.ommers) <;> rfl
 
 /-- With no proof-of-work ommers, configured and static cores agree on all
 results for any schedule: the containing list prohibition runs first. -/
-theorem stateTransitionScheduledTyped_of_pow_none (cfg : ChainConfig) (f : Fork)
+theorem BlockChain.runBlockAt_of_pow_none (cfg : ChainConfig) (f : Fork)
     (ch : BlockChain) (block : Block) (hp : f.ruleSet.proofOfWork = none) :
-    stateTransitionScheduledTyped cfg f ch block = .ok (stateTransitionTyped f ch block) := by
-  unfold stateTransitionScheduledTyped stateTransitionTyped
+    BlockChain.runBlockAt cfg f ch block = .ok (stateTransitionTyped f ch block) := by
+  unfold BlockChain.runBlockAt stateTransitionTyped
   have ho : checkBlockOmmersScheduledTyped cfg f.ruleSet ch block.header block.ommers =
       (checkBlockOmmers f.ruleSet ch block.header block.ommers).mapError Sum.inr := by
     simp only [checkBlockOmmersScheduledTyped, checkBlockOmmers, hp, transition_mapError_comp]
   simp only [ho]
-  rw [stateTransitionCoreTyped_mapError]
-  cases stateTransitionCoreTyped id f ch block
+  rw [BlockChain.runBlockWith_mapError]
+  cases BlockChain.runBlockWith id f ch block
     (fun _ => checkBlockOmmers f.ruleSet ch block.header block.ommers) <;> rfl
 
-theorem stateTransitionScheduledTyped_eq_ok_iff {cfg : ChainConfig} {f : Fork}
+theorem BlockChain.runBlockAt_eq_ok_iff {cfg : ChainConfig} {f : Fork}
     {ch ch' : BlockChain} {block : Block} :
-    stateTransitionScheduledTyped cfg f ch block = .ok (.ok ch') ↔
-      stateTransitionCoreTyped Sum.inr f ch block
+    BlockChain.runBlockAt cfg f ch block = .ok (.ok ch') ↔
+      BlockChain.runBlockWith Sum.inr f ch block
         (fun _ => checkBlockOmmersScheduledTyped cfg f.ruleSet ch block.header block.ommers)
         = .ok ch' := by
-  unfold stateTransitionScheduledTyped
-  cases stateTransitionCoreTyped Sum.inr f ch block
+  unfold BlockChain.runBlockAt
+  cases BlockChain.runBlockWith Sum.inr f ch block
       (fun _ => checkBlockOmmersScheduledTyped cfg f.ruleSet ch block.header block.ommers) with
   | error e => cases e <;> simp [splitScheduled]
   | ok a => simp [splitScheduled]
@@ -658,19 +658,19 @@ def stateTransitionUsing (cfg : ChainConfig) (ch : BlockChain) (block : Block) :
   Except.mapError ChainContextError.render (cfg.checkChainId ch)
   let f ← Except.mapError RulesLookupError.render
     (cfg.forkAt block.header.number block.header.timestamp)
-  match stateTransitionScheduledTyped cfg f ch block with
+  match BlockChain.runBlockAt cfg f ch block with
   | .error e => .error e.render
   | .ok r => r.mapError TransitionError.render
 
 theorem stateTransitionUsing_run {cfg : ChainConfig} {ch ch' : BlockChain}
     {block : Block} (h : stateTransitionUsing cfg ch block = .ok ch') :
     ∃ f, cfg.forkAt block.header.number block.header.timestamp = .ok f ∧
-      stateTransitionScheduledTyped cfg f ch block = .ok (.ok ch') := by
+      BlockChain.runBlockAt cfg f ch block = .ok (.ok ch') := by
   unfold stateTransitionUsing at h
   obtain ⟨_, _, h⟩ := Except.bind_eq_ok h
   obtain ⟨f, hf, h⟩ := Except.bind_eq_ok h
   refine ⟨f, Except.mapError_eq_ok_iff.mp hf, ?_⟩
-  cases hs : stateTransitionScheduledTyped cfg f ch block with
+  cases hs : BlockChain.runBlockAt cfg f ch block with
   | error e => rw [hs] at h; cases h
   | ok r =>
     rw [hs] at h
@@ -1482,14 +1482,14 @@ operational import failures and can never become scored block rejections. -/
 def addBlockToChainScheduledCanonicalTyped (cfg : ChainConfig) (f : Fork)
     (chain : BlockChain) (cb : CanonicalBlock) :
     Except ImportFailure (ImportOutcome BlockChain) :=
-  (importCore (fun ch block => (stateTransitionScheduledTyped cfg f ch block).mapError ImportFailure.ofLookup)
+  (importCore (fun ch block => (BlockChain.runBlockAt cfg f ch block).mapError ImportFailure.ofLookup)
     f.ruleSet.block chain cb)
 
 /-- A scheduled ommer lookup failure stays operational at the import boundary. -/
 theorem addBlockToChainScheduledCanonicalTyped_lookup_error {cfg : ChainConfig} {f : Fork}
     {chain : BlockChain} {cb : CanonicalBlock} {e : RulesLookupError}
     (hsize : checkBlockRlpSize f.ruleSet.block cb.rawSize = .ok ())
-    (hlookup : stateTransitionScheduledTyped cfg f chain cb.block = .error e) :
+    (hlookup : BlockChain.runBlockAt cfg f chain cb.block = .error e) :
     addBlockToChainScheduledCanonicalTyped cfg f chain cb = .error (ImportFailure.ofLookup e) := by
   simp [addBlockToChainScheduledCanonicalTyped, importCore, hsize, hlookup, Except.mapError, bind, Except.bind]
 
@@ -1497,10 +1497,10 @@ theorem addBlockToChainScheduledCanonicalTyped_eq_ok_inl {cfg : ChainConfig} {f 
     {chain chain' : BlockChain} {cb : CanonicalBlock}
     (h : addBlockToChainScheduledCanonicalTyped cfg f chain cb = .ok (.inl chain')) :
     checkBlockRlpSize f.ruleSet.block cb.rawSize = .ok () ∧
-      stateTransitionScheduledTyped cfg f chain cb.block = .ok (.ok chain') := by
+      BlockChain.runBlockAt cfg f chain cb.block = .ok (.ok chain') := by
   obtain ⟨hs, ht⟩ := importCore_eq_ok_inl h
   refine ⟨hs, ?_⟩
-  cases hrun : stateTransitionScheduledTyped cfg f chain cb.block with
+  cases hrun : BlockChain.runBlockAt cfg f chain cb.block with
   | error e => simp [hrun, Except.mapError] at ht
   | ok result => simpa [hrun, Except.mapError] using ht
 
@@ -1702,14 +1702,14 @@ theorem stateTransitionAt_preserves_chainId
     ch'.chainId = ch.chainId := by
   rw [stateTransitionAt_eq_ok_iff] at h
   unfold stateTransitionTyped at h
-  exact stateTransitionCoreTyped_preserves_chainId h
+  exact BlockChain.runBlockWith_preserves_chainId h
 
 theorem stateTransitionUsing_preserves_chainId
     {cfg : ChainConfig} {ch : BlockChain} {block : Block} {ch' : BlockChain}
     (h : stateTransitionUsing cfg ch block = .ok ch') :
     ch'.chainId = ch.chainId := by
   obtain ⟨f, _, hs⟩ := stateTransitionUsing_run h
-  exact stateTransitionCoreTyped_preserves_chainId (stateTransitionScheduledTyped_eq_ok_iff.mp hs)
+  exact BlockChain.runBlockWith_preserves_chainId (BlockChain.runBlockAt_eq_ok_iff.mp hs)
 
 /-- A same-ID configured transition is exactly the rule-selected core: the
 identity check Step 2 adds is a no-op whenever the caller's IDs already agree,
@@ -1721,7 +1721,7 @@ theorem stateTransitionUsing_eq_of_chainId_eq
       = (Except.mapError RulesLookupError.render
           (cfg.forkAt block.header.number block.header.timestamp)).bind
           (fun f =>
-            match stateTransitionScheduledTyped cfg f ch block with
+            match BlockChain.runBlockAt cfg f ch block with
             | .error e => .error e.render
             | .ok r => r.mapError TransitionError.render) := by
   unfold stateTransitionUsing ChainConfig.checkChainId
@@ -1765,8 +1765,8 @@ theorem addBlockToChainUsing_preserves_chainId
       · simp at hE
       · obtain ⟨rules, _, hE⟩ := Except.bind_eq_ok hE
         obtain ⟨_, hst⟩ := addBlockToChainScheduledCanonicalTyped_eq_ok_inl hE
-        exact stateTransitionCoreTyped_preserves_chainId
-          (stateTransitionScheduledTyped_eq_ok_iff.mp hst)
+        exact BlockChain.runBlockWith_preserves_chainId
+          (BlockChain.runBlockAt_eq_ok_iff.mp hst)
 
 --------------- CANONICALITY THROUGH EXECUTION (P0.4, STEP 4) ---------------
 
@@ -1785,7 +1785,7 @@ theorem stateTransitionAt_canonical {f : Fork} {ch : BlockChain}
     (hp : stateTransitionAt f ch block = .ok ch') : ch'.Canonical := by
   rw [stateTransitionAt_eq_ok_iff] at hp
   unfold stateTransitionTyped at hp
-  exact stateTransitionCoreTyped_canonical h hp
+  exact BlockChain.runBlockWith_canonical h hp
 
 theorem stateTransition_canonical {ch : BlockChain} (h : ch.Canonical)
     {block : Block} {ch'} (hp : stateTransition ch block = .ok ch') :
@@ -1797,7 +1797,7 @@ theorem stateTransitionUsing_canonical {cfg : ChainConfig} {ch : BlockChain}
     (h : ch.Canonical) {block : Block} {ch'}
     (hp : stateTransitionUsing cfg ch block = .ok ch') : ch'.Canonical := by
   obtain ⟨f, _, hs⟩ := stateTransitionUsing_run hp
-  exact stateTransitionCoreTyped_canonical h (stateTransitionScheduledTyped_eq_ok_iff.mp hs)
+  exact BlockChain.runBlockWith_canonical h (BlockChain.runBlockAt_eq_ok_iff.mp hs)
 
 --------------- THE CHECKED TRANSITION (P0.2, STEP 6) ---------------
 
@@ -1924,13 +1924,13 @@ theorem stateTransitionChecks_stateRoot {bout : BlockOutput} {header : Header}
 the common algorithm, with no second root computation. -/
 theorem BlockChain.validContext_of_scheduled {cfg : ChainConfig} {f : Fork}
     {cc : CheckedBlockChain} {cb : CanonicalBlock} {ch' : BlockChain}
-    (h : stateTransitionScheduledTyped cfg f cc.val cb.block = .ok (.ok ch')) :
+    (h : BlockChain.runBlockAt cfg f cc.val cb.block = .ok (.ok ch')) :
     ch'.window.getLast? = some cb.block ∧ ch'.WindowValid ∧
       ch'.state.Canonical ∧ ch'.state.root = cb.block.header.stateRoot := by
-  have hc := stateTransitionScheduledTyped_eq_ok_iff.mp h
-  obtain ⟨hvh, hblocks, hroot⟩ := stateTransitionCoreTyped_eq_ok hc
+  have hc := BlockChain.runBlockAt_eq_ok_iff.mp h
+  obtain ⟨hvh, hblocks, hroot⟩ := BlockChain.runBlockWith_eq_ok hc
   obtain ⟨hph, hnum⟩ := validateHeader_links cc.tip_is_last hvh
-  refine ⟨?_, ?_, stateTransitionCoreTyped_canonical cc.canonicalState hc, hroot⟩
+  refine ⟨?_, ?_, BlockChain.runBlockWith_canonical cc.canonicalState hc, hroot⟩
   · rw [hblocks]; exact advanceWindow_getLast? _ _
   · exact BlockChain.windowValid_advanceWindow cc.windowValid
       cc.tip_is_last ⟨hnum, hph⟩ cb.rlpCanonical.1 hblocks
@@ -1945,7 +1945,7 @@ theorem stateTransitionAt_eq_ok {f : Fork} {ch ch' : BlockChain}
       ch'.state.root = block.header.stateRoot := by
   rw [stateTransitionAt_eq_ok_iff] at h
   unfold stateTransitionTyped at h
-  exact stateTransitionCoreTyped_eq_ok h
+  exact BlockChain.runBlockWith_eq_ok h
 
 /-- The whole output witness of a successful transition from a checked
 snapshot, assembled from what the transition already established: `Step 4`'s
@@ -2029,6 +2029,22 @@ theorem addBlockToChainCanonical_eq_ok_inl {f : Fork}
       obtain ⟨hsize, hst⟩ := addBlockToChainCanonicalTyped_eq_ok_inl hE
       exact ⟨hsize, stateTransitionAt_eq_ok_iff.mpr hst⟩
 
+/-- Check the envelope's original size, then run the block at its selected fork.
+The result distinguishes operational failures from candidate rejections. -/
+def BlockChain.runCanonical (cfg : ChainConfig) (fork : Fork) (parent : CheckedBlockChain)
+    (candidate : CanonicalBlock) : Except ImportFailure (ImportOutcome BlockChain) :=
+  importCore (fun chain block => (BlockChain.runBlockAt cfg fork chain block).mapError ImportFailure.ofLookup)
+    fork.ruleSet.block parent.val candidate
+
+private theorem runCanonical_eq_static (chainId : UInt64) (fork : Fork)
+    (parent : CheckedBlockChain) (candidate : CanonicalBlock) :
+    BlockChain.runCanonical (ChainConfig.single chainId fork) fork parent candidate =
+      addBlockToChainCanonicalTyped fork parent.val candidate := by
+  unfold BlockChain.runCanonical addBlockToChainCanonicalTyped
+  apply congrArg (fun transition => importCore transition fork.ruleSet.block parent.val candidate)
+  funext chain block
+  simp only [BlockChain.runBlockAt_single, Except.mapError]
+
 /-- The checked import core: a checked snapshot in, and on the accepting
 channel a snapshot whose witness is `CheckedBlockChain.ofImport`. The
 validation order is the frozen one, unchanged -- this is the typed canonical
@@ -2037,7 +2053,20 @@ core with a checked input type, and it is the two-level shape P0.7 prescribes:
 def addBlockToChainChecked (f : Fork) (cc : CheckedBlockChain)
     (cb : CanonicalBlock) :
     Except ImportFailure (ImportOutcome BlockChain) :=
-  addBlockToChainCanonicalTyped f cc.val cb
+  BlockChain.runCanonical (ChainConfig.single cc.val.chainId f) f cc cb
+
+theorem addBlockToChainChecked_eq_raw (f : Fork) (cc : CheckedBlockChain)
+    (cb : CanonicalBlock) :
+    addBlockToChainChecked f cc cb = addBlockToChainCanonicalTyped f cc.val cb :=
+  runCanonical_eq_static cc.val.chainId f cc cb
+
+/-- The fixed-fork lane uses the common adapter with its one-fork configuration. -/
+theorem BlockChain.runCanonical_single (chainId : UInt64) (fork : Fork)
+    (parent : CheckedBlockChain) (candidate : CanonicalBlock) :
+    BlockChain.runCanonical (ChainConfig.single chainId fork) fork parent candidate =
+      addBlockToChainChecked fork parent candidate :=
+  (runCanonical_eq_static chainId fork parent candidate).trans
+    (addBlockToChainChecked_eq_raw fork parent candidate).symm
 
 /-- The checked output of a successful checked import. -/
 def CheckedBlockChain.ofImport {f : Fork} {cc : CheckedBlockChain}
@@ -2045,7 +2074,9 @@ def CheckedBlockChain.ofImport {f : Fork} {cc : CheckedBlockChain}
     (h : addBlockToChainChecked f cc cb = .ok (.inl ch')) : CheckedBlockChain :=
   CheckedBlockChain.ofTransition
     (f := f) (cc := cc) (cb := cb)
-    (addBlockToChainCanonicalTyped_eq_ok_inl h).2
+    (addBlockToChainCanonicalTyped_eq_ok_inl (by
+      rw [← addBlockToChainChecked_eq_raw f cc cb]
+      exact h)).2
 
 theorem CheckedBlockChain.ofImport_val {f : Fork} {cc : CheckedBlockChain}
     {cb : CanonicalBlock} {ch' : BlockChain}
@@ -2066,7 +2097,7 @@ lookup, which is the only part that depends on the candidate's timestamp. -/
 def stateTransitionConfigured (pc : ConfiguredChain) (cb : CanonicalBlock) :
     Except RulesLookupError (Except TransitionError BlockChain) := do
   let f ← pc.config.forkAt cb.block.header.number cb.block.header.timestamp
-  stateTransitionScheduledTyped pc.config f pc.chain.val cb.block
+  BlockChain.runBlockAt pc.config f pc.chain.val cb.block
 
 /-- The configured checked path agrees with the raw configured entry point on
 every input, through the renderer: what it drops is exactly the check its
@@ -2106,7 +2137,7 @@ The caller retains the schedule for individual ommer validation. -/
 def addBlockToChainScheduledChecked (cfg : ChainConfig) (f : Fork)
     (cc : CheckedBlockChain) (cb : CanonicalBlock) :
     Except ImportFailure (ImportOutcome BlockChain) :=
-  addBlockToChainScheduledCanonicalTyped cfg f cc.val cb
+  BlockChain.runCanonical cfg f cc cb
 
 /-- Build the scheduled import's output witness from its successful checks. -/
 def CheckedBlockChain.ofScheduledImport {cfg : ChainConfig} {f : Fork}
@@ -2129,11 +2160,6 @@ def CheckedBlockChain.ofScheduledImport {cfg : ChainConfig} {f : Fork}
 -- theorems are written about and the checked ones, without unfolding either
 -- structure.
 
-theorem addBlockToChainChecked_eq_raw (f : Fork) (cc : CheckedBlockChain)
-    (cb : CanonicalBlock) :
-    addBlockToChainChecked f cc cb
-      = addBlockToChainCanonicalTyped f cc.val cb := rfl
-
 /-- A raw typed import of bytes into a checked snapshot's value is the checked
 import of the envelope those bytes decode to. -/
 theorem addBlockToChainAtTyped_eq_checked {f : Fork} {cc : CheckedBlockChain}
@@ -2142,7 +2168,8 @@ theorem addBlockToChainAtTyped_eq_checked {f : Fork} {cc : CheckedBlockChain}
     addBlockToChainAtTyped f cc.val blockRlp
       = addBlockToChainChecked f cc (CanonicalBlock.ofDecode h) := by
   have hE := rlpToBlock_eq_ok_iff.mp h
-  unfold addBlockToChainAtTyped addBlockToChainChecked
+  rw [addBlockToChainChecked_eq_raw]
+  unfold addBlockToChainAtTyped
   split
   · rename_i e he
     rw [hE] at he
@@ -2235,7 +2262,7 @@ theorem stateTransitionUsing_single {chainId : UInt64} {f : Fork} {ch : BlockCha
     stateTransitionUsing (ChainConfig.single chainId f) ch block =
       stateTransitionAt f ch block := by
   rw [stateTransitionUsing_eq_of_chainId_eq hid, ChainConfig.single_forkAt]
-  simp only [Except.mapError, Except.bind, stateTransitionScheduledTyped_single,
+  simp only [Except.mapError, Except.bind, BlockChain.runBlockAt_single,
     stateTransitionAt]
 
 /-- A successful step leaves the new block as the chain's last block. -/
@@ -2256,12 +2283,12 @@ theorem stateTransitionUsing_shapeCoherent {cfg : ChainConfig} {ch ch' : BlockCh
     cfg.ShapeCoherent ch' := by
   obtain ⟨f, hf, hrun⟩ := stateTransitionUsing_run h
   intro b hb
-  have hc := stateTransitionScheduledTyped_eq_ok_iff.mp hrun
-  have hblocks := (stateTransitionCoreTyped_eq_ok hc).2.1
+  have hc := BlockChain.runBlockAt_eq_ok_iff.mp hrun
+  have hblocks := (BlockChain.runBlockWith_eq_ok hc).2.1
   rw [hblocks, advanceWindow_getLast?] at hb
   cases hb
   refine ⟨f, hf, ?_⟩
-  have hv := stateTransitionCoreTyped_header hc
+  have hv := BlockChain.runBlockWith_header hc
   unfold validateHeader at hv
   obtain ⟨u, hshape, _⟩ := Except.bind_eq_ok hv
   cases u
@@ -2318,7 +2345,7 @@ theorem stateTransitionTyped_header_succ {f : Fork} {ch ch' : BlockChain} {block
     ∃ parent, ch.window.getLast? = some parent ∧
       block.header.number = parent.header.number + 1 ∧
       parent.header.timestamp < block.header.timestamp := by
-  exact validateHeader_succ (stateTransitionCoreTyped_header h)
+  exact validateHeader_succ (BlockChain.runBlockWith_header h)
 
 /-- The configured fork is no earlier than the parent's scheduled fork. -/
 theorem stateTransitionUsing_fork_mono {cfg : ChainConfig} {ch ch' : BlockChain}
@@ -2328,10 +2355,10 @@ theorem stateTransitionUsing_fork_mono {cfg : ChainConfig} {ch ch' : BlockChain}
     (h : stateTransitionUsing cfg ch block = .ok ch') :
     ∃ f, cfg.forkAt block.header.number block.header.timestamp = .ok f ∧
       f₀.index ≤ f.index ∧
-      stateTransitionScheduledTyped cfg f ch block = .ok (.ok ch') := by
+      BlockChain.runBlockAt cfg f ch block = .ok (.ok ch') := by
   obtain ⟨f, hf, hrun⟩ := stateTransitionUsing_run h
   obtain ⟨tip, htip, hnum, htime⟩ := validateHeader_succ
-    (stateTransitionCoreTyped_header (stateTransitionScheduledTyped_eq_ok_iff.mp hrun))
+    (BlockChain.runBlockWith_header (BlockChain.runBlockAt_eq_ok_iff.mp hrun))
   rw [hlast] at htip
   cases htip
   exact ⟨f, hf, ChainConfig.forkAt_index_mono (by omega) (by omega) h₀ hf, hrun⟩
@@ -2349,24 +2376,24 @@ theorem stateTransitionUsing_fork_mono_static_of_pow_none
   obtain ⟨f, hf, hm, hs⟩ := stateTransitionUsing_fork_mono hlast h₀ h
   refine ⟨f, hf, hm, ?_⟩
   intro hp
-  rw [stateTransitionScheduledTyped_of_pow_none cfg f ch block hp] at hs
+  rw [BlockChain.runBlockAt_of_pow_none cfg f ch block hp] at hs
   exact Except.ok.inj hs
 
 /-- Schedule shape coherence identifies the fee activation by rule flags,
 including schedules which skip forks. The actual parent and successful shared
 validation supply the elastic gas-limit bound, with no hardcoded height. -/
-theorem stateTransitionScheduledTyped_firstFee_gasLimit
+theorem BlockChain.runBlockAt_firstFee_gasLimit
     {cfg : ChainConfig} {f f₀ : Fork} {ch ch' : BlockChain} {block parent : Block}
     (hshape : cfg.ShapeCoherent ch) (hlast : ch.window.getLast? = some parent)
     (h₀ : cfg.forkAt parent.header.number parent.header.timestamp = .ok f₀)
     (hfee₀ : f₀.ruleSet.header.baseFee = false) (hfee : f.ruleSet.header.baseFee = true)
-    (h : stateTransitionScheduledTyped cfg f ch block = .ok (.ok ch')) :
+    (h : BlockChain.runBlockAt cfg f ch block = .ok (.ok ch')) :
     checkGasLimit block.header.gasLimit
       (elasticityMultiplier * parent.header.gasLimit) = .ok () := by
   obtain ⟨fp, hfp, hp⟩ := hshape parent hlast
   rw [h₀] at hfp
   cases hfp
-  have hv := stateTransitionCoreTyped_header (stateTransitionScheduledTyped_eq_ok_iff.mp h)
+  have hv := BlockChain.runBlockWith_header (BlockChain.runBlockAt_eq_ok_iff.mp h)
   have hc : checkHeaderShape f.ruleSet block.header = .ok () := by
     unfold validateHeader at hv
     obtain ⟨u, hu, _⟩ := Except.bind_eq_ok hv

@@ -217,7 +217,7 @@ def engineVerdict (cfg : ChainConfig) (cf : ConsensusFork) (exec : BlockChain)
   let f ← (cfg.forkAt blk.header.number blk.header.timestamp).mapError .forkLookup
   if f.consensusFork? != some cf then throw (.unpairedFork f)
   (checkBlockRlpSize f.ruleSet.block blk.toRlpItem.toBytes.length).mapError .blockSize
-  let post ← match stateTransitionScheduledTyped cfg f exec blk with
+  let post ← match BlockChain.runBlockAt cfg f exec blk with
     | .error e => throw (.forkLookup e)
     | .ok (.error e) => throw (.transition e)
     | .ok (.ok post) => pure post

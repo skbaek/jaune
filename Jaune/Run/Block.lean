@@ -97,7 +97,7 @@ def Block.runBodyRecorded (fork : Fork) (parent : BlockChain) (block : Block) : 
   pure ⟨fork, parent, block, decoded, ops, final⟩
 
 /-- Validate the header and ommers, execute the Checked body, then check its commitments. -/
-def stateTransitionCoreTyped {ε : Type} (embed : TransitionError → ε)
+def BlockChain.runBlockWith {ε : Type} (embed : TransitionError → ε)
     (f : Fork) (ch : BlockChain) (block : Block) (checkOmmers : Unit → Except ε Unit) :
     Except ε BlockChain := do
   Except.mapError embed (validateHeader f.ruleSet ch block.header)

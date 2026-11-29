@@ -40,34 +40,34 @@ private theorem except_mapError_comp {ε ε' ε'' α : Type}
 
 /-- Embedding the transition's error type commutes with the whole algorithm, including
 failures. -/
-theorem stateTransitionCoreTyped_mapError {ε : Type} (embed : TransitionError → ε)
+theorem BlockChain.runBlockWith_mapError {ε : Type} (embed : TransitionError → ε)
     (f : Fork) (ch : BlockChain) (block : Block)
     (checkOmmers : Unit → Except TransitionError Unit) :
-    stateTransitionCoreTyped embed f ch block
+    BlockChain.runBlockWith embed f ch block
       (fun u => (checkOmmers u).mapError embed) =
-      (stateTransitionCoreTyped id f ch block checkOmmers).mapError embed := by
-  simp only [stateTransitionCoreTyped, except_mapError_id, Function.id_comp, bind,
+      (BlockChain.runBlockWith id f ch block checkOmmers).mapError embed := by
+  simp only [BlockChain.runBlockWith, except_mapError_id, Function.id_comp, bind,
     except_mapError_bind, except_mapError_comp]
   rfl
 
 /-- A successful transition validated the header. -/
-theorem stateTransitionCoreTyped_header {ε : Type} {embed : TransitionError → ε}
+theorem BlockChain.runBlockWith_header {ε : Type} {embed : TransitionError → ε}
     {f : Fork} {ch ch' : BlockChain} {block : Block}
     {checkOmmers : Unit → Except ε Unit}
-    (h : stateTransitionCoreTyped embed f ch block checkOmmers = .ok ch') :
+    (h : BlockChain.runBlockWith embed f ch block checkOmmers = .ok ch') :
     validateHeader f.ruleSet ch block.header = .ok () := by
-  unfold stateTransitionCoreTyped at h
+  unfold BlockChain.runBlockWith at h
   obtain ⟨u, hu, _⟩ := Except.bind_eq_ok h
   cases u
   exact Except.mapError_eq_ok_iff.mp hu
 
 /-- A successful transition keeps the chain identity. -/
-theorem stateTransitionCoreTyped_preserves_chainId {ε : Type} {embed : TransitionError → ε}
+theorem BlockChain.runBlockWith_preserves_chainId {ε : Type} {embed : TransitionError → ε}
     {f : Fork} {ch ch' : BlockChain} {block : Block}
     {checkOmmers : Unit → Except ε Unit}
-    (h : stateTransitionCoreTyped embed f ch block checkOmmers = .ok ch') :
+    (h : BlockChain.runBlockWith embed f ch block checkOmmers = .ok ch') :
     ch'.chainId = ch.chainId := by
-  unfold stateTransitionCoreTyped at h
+  unfold BlockChain.runBlockWith at h
   obtain ⟨_, _, h⟩ := Except.bind_eq_ok h
   obtain ⟨_, _, h⟩ := Except.bind_eq_ok h
   obtain ⟨_, _, h⟩ := Except.bind_eq_ok h
@@ -77,14 +77,14 @@ theorem stateTransitionCoreTyped_preserves_chainId {ε : Type} {embed : Transiti
 
 /-- Success inversion: the header was valid, the block was appended and the new state's root
 is the header's. -/
-theorem stateTransitionCoreTyped_eq_ok {ε : Type} {embed : TransitionError → ε}
+theorem BlockChain.runBlockWith_eq_ok {ε : Type} {embed : TransitionError → ε}
     {f : Fork} {ch ch' : BlockChain} {block : Block}
     {checkOmmers : Unit → Except ε Unit}
-    (h : stateTransitionCoreTyped embed f ch block checkOmmers = .ok ch') :
+    (h : BlockChain.runBlockWith embed f ch block checkOmmers = .ok ch') :
     validateHeader f.ruleSet ch block.header = .ok () ∧
       ch'.window = advanceWindow ch.window block ∧
       ch'.state.root = block.header.stateRoot := by
-  unfold stateTransitionCoreTyped at h
+  unfold BlockChain.runBlockWith at h
   obtain ⟨u1, hvh, h⟩ := Except.bind_eq_ok h
   obtain ⟨_, _, h⟩ := Except.bind_eq_ok h
   obtain ⟨q, _, h⟩ := Except.bind_eq_ok h
@@ -532,12 +532,12 @@ theorem applyBody_canonical {block : BlockContext} {state : State} (h : state.Ca
 
 /-- **Canonicality depends on the common execution body**, not on the ommer check or the error
 carrier. -/
-theorem stateTransitionCoreTyped_canonical {ε : Type} {embed : TransitionError → ε}
+theorem BlockChain.runBlockWith_canonical {ε : Type} {embed : TransitionError → ε}
     {f : Fork} {ch : BlockChain} (h : ch.Canonical) {block : Block} {ch'}
     {checkOmmers : Unit → Except ε Unit}
-    (hp : stateTransitionCoreTyped embed f ch block checkOmmers = .ok ch') :
+    (hp : BlockChain.runBlockWith embed f ch block checkOmmers = .ok ch') :
     ch'.Canonical := by
-  unfold stateTransitionCoreTyped at hp
+  unfold BlockChain.runBlockWith at hp
   obtain ⟨_, _, hp⟩ := Except.bind_eq_ok hp
   obtain ⟨_, _, hp⟩ := Except.bind_eq_ok hp
   obtain ⟨q, hq, hp⟩ := Except.bind_eq_ok hp

@@ -91,7 +91,7 @@ theorem engineVerdictGloas_ok_iff {cfg : ChainConfig} {exec : BlockChain}
             (payloadToBlockGloas req).header.timestamp = .ok f ∧
         f.consensusFork? = some .gloas ∧
         checkBlockRlpSize f.ruleSet.block (payloadToBlockGloas req).toRlpItem.toBytes.length = .ok () ∧
-        stateTransitionScheduledTyped cfg f exec (payloadToBlockGloas req) = .ok (.ok post) ∧
+        BlockChain.runBlockAt cfg f exec (payloadToBlockGloas req) = .ok (.ok post) ∧
         ∃ st bout, applyBody (initBlockContext f exec (payloadToBlockGloas req).header) exec.state
             (payloadToBlockGloas req).transactions (payloadToBlockGloas req).ommers (payloadToBlockGloas req).withdrawals =
             .ok (st, bout) ∧

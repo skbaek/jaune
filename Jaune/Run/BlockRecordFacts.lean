@@ -33,7 +33,7 @@ theorem body_eq_fields (r : Block.Run cfg) :
 /-- The body run's final prefix carries the post-state. -/
 theorem post_state (r : Block.Run cfg) : r.body.final.state = r.post.state := by
   obtain ⟨_, fork, hf, hs⟩ := BlockChain.runBlock_eq_ok_iff.mp r.ran
-  obtain ⟨run, hrun, hfinal⟩ := Block.exists_runBodyRecorded (stateTransitionScheduledTyped_eq_ok_iff.mp hs)
+  obtain ⟨run, hrun, hfinal⟩ := Block.exists_runBodyRecorded (BlockChain.runBlockAt_eq_ok_iff.mp hs)
   have hb := r.body_eq
   rw [BlockChain.selectedFork_eq r.ran hf] at hb
   rw [Except.ok.inj (hb.symm.trans hrun)]
@@ -55,7 +55,7 @@ theorem exists_body {parent post : BlockChain} {block : Block}
     (h : BlockChain.runBlock cfg parent block = .ok post) :
     ∃ body, Block.runBodyRecorded (BlockChain.selectedFork h) parent block = .ok body := by
   obtain ⟨_, fork, hf, hs⟩ := BlockChain.runBlock_eq_ok_iff.mp h
-  obtain ⟨run, hrun, _⟩ := Block.exists_runBodyRecorded (stateTransitionScheduledTyped_eq_ok_iff.mp hs)
+  obtain ⟨run, hrun, _⟩ := Block.exists_runBodyRecorded (BlockChain.runBlockAt_eq_ok_iff.mp hs)
   exact ⟨run, by rw [BlockChain.selectedFork_eq h hf]; exact hrun⟩
 
 /-- Recover the body record of an accepted block by running the recording function. -/

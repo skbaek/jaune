@@ -8,7 +8,7 @@ def importExplicit (fork : Fork) (chain : BlockChain) (candidate : CanonicalBloc
 
 def importScheduled (cfg : ChainConfig) (fork : Fork) (chain : BlockChain) (candidate : CanonicalBlock) :
     Except ImportFailure (ImportOutcome BlockChain) :=
-  importCore (fun ch block => (stateTransitionScheduledTyped cfg fork ch block).mapError ImportFailure.ofLookup)
+  importCore (fun ch block => (BlockChain.runBlockAt cfg fork ch block).mapError ImportFailure.ofLookup)
     fork.ruleSet.block chain candidate
 
 end Jaune
