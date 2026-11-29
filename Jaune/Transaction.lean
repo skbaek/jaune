@@ -2048,58 +2048,6 @@ theorem BlockChain.runCanonical_ok_iff {cfg : ChainConfig} {fork : Fork}
   rw [importCore_accepts_iff]
   cases h : runBlockAt cfg fork parent.val candidate.block <;> simp [Except.mapError]
 
-private theorem runCanonical_eq_static (chainId : UInt64) (fork : Fork)
-    (parent : CheckedBlockChain) (candidate : CanonicalBlock) :
-    BlockChain.runCanonical (ChainConfig.single chainId fork) fork parent candidate =
-      addBlockToChainCanonicalTyped fork parent.val candidate := by
-  unfold BlockChain.runCanonical addBlockToChainCanonicalTyped
-  apply congrArg (fun transition => importCore transition fork.ruleSet.block parent.val candidate)
-  funext chain block
-  simp only [BlockChain.runBlockAt_single, Except.mapError]
-
-/-- The checked import core: a checked snapshot in, and on the accepting
-channel a snapshot whose witness is `CheckedBlockChain.ofImport`. The
-validation order is the frozen one, unchanged -- this is the typed canonical
-core with a checked input type, and it is the two-level shape P0.7 prescribes:
-`Except ImportFailure (CheckedBlockChain-producing outcome ⊕ BlockRejection)`. -/
-def addBlockToChainChecked (f : Fork) (cc : CheckedBlockChain)
-    (cb : CanonicalBlock) :
-    Except ImportFailure (ImportOutcome BlockChain) :=
-  BlockChain.runCanonical (ChainConfig.single cc.val.chainId f) f cc cb
-
-theorem addBlockToChainChecked_eq_raw (f : Fork) (cc : CheckedBlockChain)
-    (cb : CanonicalBlock) :
-    addBlockToChainChecked f cc cb = addBlockToChainCanonicalTyped f cc.val cb :=
-  runCanonical_eq_static cc.val.chainId f cc cb
-
-/-- The fixed-fork lane uses the common adapter with its one-fork configuration. -/
-theorem BlockChain.runCanonical_single (chainId : UInt64) (fork : Fork)
-    (parent : CheckedBlockChain) (candidate : CanonicalBlock) :
-    BlockChain.runCanonical (ChainConfig.single chainId fork) fork parent candidate =
-      addBlockToChainChecked fork parent candidate :=
-  (runCanonical_eq_static chainId fork parent candidate).trans
-    (addBlockToChainChecked_eq_raw fork parent candidate).symm
-
-/-- The checked output of a successful checked import. -/
-def CheckedBlockChain.ofImport {f : Fork} {cc : CheckedBlockChain}
-    {cb : CanonicalBlock} {ch' : BlockChain}
-    (h : addBlockToChainChecked f cc cb = .ok (.inl ch')) : CheckedBlockChain :=
-  CheckedBlockChain.ofTransition
-    (f := f) (cc := cc) (cb := cb)
-    (addBlockToChainCanonicalTyped_eq_ok_inl (by
-      rw [← addBlockToChainChecked_eq_raw f cc cb]
-      exact h)).2
-
-theorem CheckedBlockChain.ofImport_val {f : Fork} {cc : CheckedBlockChain}
-    {cb : CanonicalBlock} {ch' : BlockChain}
-    (h : addBlockToChainChecked f cc cb = .ok (.inl ch')) :
-    (CheckedBlockChain.ofImport h).val = ch' := rfl
-
-theorem CheckedBlockChain.ofImport_tip {f : Fork} {cc : CheckedBlockChain}
-    {cb : CanonicalBlock} {ch' : BlockChain}
-    (h : addBlockToChainChecked f cc cb = .ok (.inl ch')) :
-    (CheckedBlockChain.ofImport h).tip = cb.block := rfl
-
 --------------- CONFIGURED CHECKED ENTRY POINTS ---------------
 
 /-- The configured checked transition. The chain-ID check the raw configured
@@ -2143,54 +2091,6 @@ def CheckedBlockChain.ofConfiguredTransition {pc : ConfiguredChain}
     (ConfiguredChain.validContext_of_transition h hr).2.1
     (ConfiguredChain.validContext_of_transition h hr).2.2.1
     (ConfiguredChain.validContext_of_transition h hr).2.2.2
-
-/-- Checked configured import with its already-selected containing fork.
-The caller retains the schedule for individual ommer validation. -/
-def addBlockToChainScheduledChecked (cfg : ChainConfig) (f : Fork)
-    (cc : CheckedBlockChain) (cb : CanonicalBlock) :
-    Except ImportFailure (ImportOutcome BlockChain) :=
-  BlockChain.runCanonical cfg f cc cb
-
-/-- Build the scheduled import's output witness from its successful checks. -/
-def CheckedBlockChain.ofScheduledImport {cfg : ChainConfig} {f : Fork}
-    {cc : CheckedBlockChain} {cb : CanonicalBlock} {ch' : BlockChain}
-    (h : addBlockToChainScheduledChecked cfg f cc cb = .ok (.inl ch')) :
-    CheckedBlockChain :=
-  CheckedBlockChain.ofEvidence ch' cb.block
-    (BlockChain.validContext_of_scheduled
-      (addBlockToChainScheduledCanonicalTyped_eq_ok_inl h).2).1
-    (BlockChain.validContext_of_scheduled
-      (addBlockToChainScheduledCanonicalTyped_eq_ok_inl h).2).2.1
-    (BlockChain.validContext_of_scheduled
-      (addBlockToChainScheduledCanonicalTyped_eq_ok_inl h).2).2.2.1
-    (BlockChain.validContext_of_scheduled
-      (addBlockToChainScheduledCanonicalTyped_eq_ok_inl h).2).2.2.2
-
---------------- CHECKED/RAW BRIDGES (FOR STEP 11) ---------------
-
--- Stated so a downstream proof client can move between the raw names its
--- theorems are written about and the checked ones, without unfolding either
--- structure.
-
-/-- A raw typed import of bytes into a checked snapshot's value is the checked
-import of the envelope those bytes decode to. -/
-theorem addBlockToChainAtTyped_eq_checked {f : Fork} {cc : CheckedBlockChain}
-    {blockRlp : Bytes} {block : Block} {hash : Hash32}
-    (h : rlpToBlock blockRlp = .ok ⟨block, hash⟩) :
-    addBlockToChainAtTyped f cc.val blockRlp
-      = addBlockToChainChecked f cc (CanonicalBlock.ofDecode h) := by
-  have hE := rlpToBlock_eq_ok_iff.mp h
-  rw [addBlockToChainChecked_eq_raw]
-  unfold addBlockToChainAtTyped
-  split
-  · rename_i e he
-    rw [hE] at he
-    exact absurd he (by simp)
-  · rename_i f sh hb
-    rw [hE] at hb
-    simp only [Except.ok.injEq, Prod.mk.injEq] at hb
-    obtain ⟨rfl, rfl⟩ := hb
-    rfl
 
 /-- Any snapshot a checked value carries passes the checker, so a raw client
 that checks first and a checked client that never rechecks agree on which

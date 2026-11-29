@@ -723,75 +723,6 @@ def evaluateFixtureBlock (spec : NetworkSpec) (chainId : UInt64) (store : ChainS
     (blockRlp : Bytes) : Except ImportFailure (ImportOutcome CheckedBlockChain) :=
   (evaluateFixtureBlockObserved spec chainId store blockRlp).outcome
 
-/-- Exact erasure to the previous typed evaluator, including scheduled London
-import dispatch. The old expression exists only in this proposition. -/
-theorem evaluateFixtureBlockObserved_erases (spec : NetworkSpec) (chainId : UInt64)
-    (store : ChainStore) (blockRlp : Bytes) :
-    (evaluateFixtureBlockObserved spec chainId store blockRlp).outcome =
-    match decodeFixtureBlockBody spec chainId blockRlp with
-    | .error failure => .error failure
-    | .ok (.error reason) => .ok (.inr (.decode reason))
-    | .ok (.ok block) =>
-      -- The checked import core reasons about the canonical four-element form
-      -- under every fork, so the fork-relative body is normalised through its
-      -- own re-encoding before the envelope is built. Every part was strictly
-      -- decoded, so the normalised bytes strictly re-decode by construction; a
-      -- failure here is a stated invariant not holding, never a verdict. The
-      -- parent is already a checked snapshot, so no state root is recomputed
-      -- for it.
-      match hnorm : rlpToBlock (block.toRlpItem.toBytes) with
-      | .error _ =>
-        .error (.internal (.assertion (.text
-          "normalised fixture block does not strictly re-decode")))
-      | .ok ⟨canon, _⟩ =>
-        match store.findParent canon.header.parentHash with
-        | .error reason => .ok (.inr (.block reason))
-        | .ok parent =>
-          match fixtureBlockFork spec chainId parent canon.header with
-          | .error failure => .error failure
-          | .ok f =>
-            match spec with
-            | .static _ =>
-              match him : addBlockToChainChecked f parent
-                  (CanonicalBlock.ofDecode hnorm) with
-              | .error failure => .error failure
-              | .ok (.inr rejection) => .ok (.inr rejection)
-              | .ok (.inl _) => .ok (.inl (CheckedBlockChain.ofImport him))
-            | .transition t =>
-              match him : addBlockToChainScheduledChecked (t.chainConfig chainId) f parent
-                  (CanonicalBlock.ofDecode hnorm) with
-              | .error failure => .error failure
-              | .ok (.inr rejection) => .ok (.inr rejection)
-              | .ok (.inl _) => .ok (.inl (CheckedBlockChain.ofScheduledImport him)) := by
-  unfold evaluateFixtureBlockObserved
-  split
-  · rfl
-  · rfl
-  · split
-    · rfl
-    · rename_i canon hash normalised
-      split
-      · rfl
-      · rename_i parent _
-        dsimp only
-        split
-        · rfl
-        · rename_i fork selected
-          cases spec with
-          | transition schedule => rfl
-          | static fixed =>
-            simp only [fixtureBlockFork, Except.ok.injEq] at selected
-            subst fork
-            simp only [fixtureChainConfig]
-            let candidate := CanonicalBlock.ofDecode normalised
-            have eq := BlockChain.runCanonical_single chainId fixed parent candidate
-            split <;> split
-            all_goals
-              rename_i _ newResult _ oldResult
-              have same := newResult.symm.trans (eq.trans oldResult)
-              cases same <;> rfl
-
-
 /-! ### The evaluator runs `BlockChain.runBlock`
 
 Goal `jaune-adequacy-and-names-v1`, A2: on a decoded block whose parent the store holds,
@@ -960,7 +891,7 @@ theorem evaluateFixtureBlockObserved_accepted {spec : NetworkSpec} {chainId : UI
       decodeFixtureBlockBody spec chainId blockRlp = .ok (.ok block) ∧
       rlpToBlock block.toRlpItem.toBytes = .ok ⟨canon, hash⟩ ∧
       store.findParent canon.header.parentHash = .ok parent := by
-  rw [evaluateFixtureBlockObserved_erases] at h
+  unfold evaluateFixtureBlockObserved at h
   split at h
   · cases h
   · cases h
@@ -1026,11 +957,11 @@ theorem Jaune.FixtureTerminalTotalDifficulty.accepted_runBlock
   obtain ⟨header, parent, _, _, canon, _, _, _, normalized, accepted, _, found, _, _, _,
     hheader, hchild, htip⟩ := FixtureTerminalTotalDifficulty.accepted_selected_decode_import result
   have hid := FixtureTerminalTotalDifficulty.origin_chainId (hvalid.2 _ _ found).2
-  obtain ⟨hs, hr⟩ := (addBlockToChainChecked_accepts_iff hid).mp accepted
+  obtain ⟨hs, hr⟩ := BlockChain.runCanonical_single_accepts_iff.mp accepted
   refine ⟨parent, _, CanonicalBlock.ofDecode normalized, ?_, htip.symm, hs, ?_⟩
   · rw [htip, hheader]
     exact found
-  · rw [hchild]
+  · rw [hchild, ← hid]
     exact hr
 
 /-- Score one failed block evaluation against the fixture's expected set.

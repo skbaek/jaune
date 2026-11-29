@@ -1,4 +1,4 @@
-import Jaune.Run.RunBlockChecked
+import Jaune.Run.RunBlock
 
 /-! # Canonical block envelopes after fork selection -/
 
@@ -17,11 +17,6 @@ theorem runBlock_eq_runBlockAt (cfg : ChainConfig) (parent : BlockChain) (block 
       | .error error => .error (.rules error)
       | .ok result => result.mapError RunError.block) := rfl
 
-/-- The former scheduled entry point and the common adapter have equal results. -/
-theorem runCanonical_eq_scheduled (cfg : ChainConfig) (fork : Fork)
-    (parent : CheckedBlockChain) (candidate : CanonicalBlock) :
-    runCanonical cfg fork parent candidate = addBlockToChainScheduledChecked cfg fork parent candidate := rfl
-
 /-- With the caller's chain and fork checks, envelope acceptance is exactly the
 size check and successful configured block run. -/
 theorem runCanonical_accepts_iff {cfg : ChainConfig} {fork : Fork}
@@ -31,8 +26,24 @@ theorem runCanonical_accepts_iff {cfg : ChainConfig} {fork : Fork}
     runCanonical cfg fork parent candidate = .ok (.inl post) ↔
       checkBlockRlpSize fork.ruleSet.block candidate.rawSize = .ok () ∧
         runBlock cfg parent.val candidate.block = .ok post := by
-  rw [runCanonical_eq_scheduled]
-  exact addBlockToChainScheduledChecked_accepts_iff chain selected
+  rw [runCanonical_ok_iff, runBlock_eq_ok_iff]
+  constructor
+  · rintro ⟨size, run⟩
+    exact ⟨size, chain, fork, selected, run⟩
+  · rintro ⟨size, _, fork', selected', run⟩
+    rw [selected] at selected'
+    cases selected'
+    exact ⟨size, run⟩
+
+/-- Envelope acceptance for the static lane, whose configuration uses the
+parent's chain identity and the fixture's selected fork. -/
+theorem runCanonical_single_accepts_iff {fork : Fork} {parent : CheckedBlockChain}
+    {candidate : CanonicalBlock} {post : BlockChain} :
+    runCanonical (ChainConfig.single parent.val.chainId fork) fork parent candidate = .ok (.inl post) ↔
+      checkBlockRlpSize fork.ruleSet.block candidate.rawSize = .ok () ∧
+        runBlock (ChainConfig.single parent.val.chainId fork) parent.val candidate.block = .ok post :=
+  runCanonical_accepts_iff (by simp [ChainConfig.checkChainId, ChainConfig.single])
+    (ChainConfig.single_forkAt _ _ _ _)
 
 end BlockChain
 
@@ -41,10 +52,8 @@ def CheckedBlockChain.ofRunCanonical {cfg : ChainConfig} {fork : Fork}
     {parent : CheckedBlockChain} {candidate : CanonicalBlock} {post : BlockChain}
     (accepted : BlockChain.runCanonical cfg fork parent candidate = .ok (.inl post)) :
     CheckedBlockChain :=
-  CheckedBlockChain.ofScheduledImport (cfg := cfg) (f := fork) (cc := parent)
-    (cb := candidate) (ch' := post) (by
-      rw [← BlockChain.runCanonical_eq_scheduled]
-      exact accepted)
+  let valid := BlockChain.validContext_of_scheduled (BlockChain.runCanonical_ok_iff.mp accepted).2
+  CheckedBlockChain.ofEvidence post candidate.block valid.1 valid.2.1 valid.2.2.1 valid.2.2.2
 
 theorem CheckedBlockChain.ofRunCanonical_val {cfg : ChainConfig} {fork : Fork}
     {parent : CheckedBlockChain} {candidate : CanonicalBlock} {post : BlockChain}
@@ -55,13 +64,5 @@ theorem CheckedBlockChain.ofRunCanonical_tip {cfg : ChainConfig} {fork : Fork}
     {parent : CheckedBlockChain} {candidate : CanonicalBlock} {post : BlockChain}
     (accepted : BlockChain.runCanonical cfg fork parent candidate = .ok (.inl post)) :
     (CheckedBlockChain.ofRunCanonical accepted).tip = candidate.block := rfl
-
-theorem CheckedBlockChain.ofRunCanonical_single {chainId : UInt64} {fork : Fork}
-    {parent : CheckedBlockChain} {candidate : CanonicalBlock} {post : BlockChain}
-    (accepted : BlockChain.runCanonical (ChainConfig.single chainId fork) fork parent candidate =
-      .ok (.inl post)) :
-    CheckedBlockChain.ofRunCanonical accepted =
-      CheckedBlockChain.ofImport (f := fork) (cc := parent) (cb := candidate) (ch' := post)
-        (by rwa [← BlockChain.runCanonical_single chainId]) := rfl
 
 end Jaune
