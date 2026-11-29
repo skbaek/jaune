@@ -22664,6 +22664,1374 @@
       "rule": "4, 7",
       "source": "JauneConsensus/Facts/Gloas/StepBalanceFlow.lean:470: process_slots creates no source (NoNewSource s s'); completes the NoNewSource family (rule 7). N2 review of the G2b map (Plans g2-plan/n2-g2b-review/review.md, master check and ruling R23, user decision 2026-11-22), NIT 6.",
       "notes": "chained onto the G2b rename map (scripts/maps/g2b-rename-delta-map.json); delta map scripts/maps/g2b-n2-fix-delta-map.json"
+    },
+    {
+      "old": "Jaune.exec",
+      "new": "Jaune.Frame.run",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Exec.lean:23: `exec`/`execute` leave declaration names; lowercase `run` is the executable, terminating function and `Frame.Run` the relation that mirrors it (5.1 decisions 3, 4). Goal jaune-adequacy-and-names-v1 5.2 row 1 + 5.1 d3.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 row 1 + 5.1 d3; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled",
+      "new": "Jaune.Frame.runFueled",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Driver.lean:10: The fuel-bounded driver of `Frame.run`; the suffix says how it differs (5.3 rule 3). Goal jaune-adequacy-and-names-v1 5.2 row 2 + 5.3 r2, r3.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 row 2 + 5.3 r2, r3; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueledCached",
+      "new": "Jaune.Frame.runFueledCached",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Implementation/CachedDriver.lean:405: The compiled cached twin of `Frame.runFueled` (`@[csimp]` substitution). Goal jaune-adequacy-and-names-v1 5.2 row 2 + 5.3 r3.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 row 2 + 5.3 r3; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueledCachedCore",
+      "new": "Jaune.Frame.runFueledCachedCore",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Implementation/CachedDriver.lean:334: The cached driver core, beside `Frame.runFueledCached`. Goal jaune-adequacy-and-names-v1 5.2 row 2 + 5.3 r3.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 row 2 + 5.3 r3; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueledCachedCore_fst",
+      "new": "Jaune.Frame.runFueledCachedCore_fst",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Implementation/CachedDriver.lean:359: Theorem named for the renamed definition (NAMING rule 7). Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_eq_cached",
+      "new": "Jaune.Frame.runFueled_eq_cached",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Implementation/CachedDriver.lean:411: The `@[csimp]` equation, named for the renamed definitions. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.exec_eq_of_run",
+      "new": "Jaune.Frame.run_eq_of_runFueled",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Totality.lean:191: States `Frame.run r = raw` from a run of `Frame.runFueled` with enough fuel; the old `_of_run` meant `Fueled.run` (Lean core `ExceptT.run`), which the new name spells out. Goal jaune-adequacy-and-names-v1 5.3 r1, r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r1, r2; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_bound",
+      "new": "Jaune.Frame.runFueled_bound",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Totality.lean:63: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_memory_accounting_output",
+      "new": "Jaune.Frame.runFueled_memory_accounting_output",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/MemoryAccounting.lean:375: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_ne_exhausted",
+      "new": "Jaune.Frame.runFueled_ne_exhausted",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Totality.lean:114: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_run_canonical",
+      "new": "Jaune.Frame.runFueled_run_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Canonical.lean:597: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_run_gasMeasure_eq_gasLeft",
+      "new": "Jaune.Frame.runFueled_run_gasMeasure_eq_gasLeft",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/StateGasZero.lean:160: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_run_isSome",
+      "new": "Jaune.Frame.runFueled_run_isSome",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Totality.lean:110: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_run_mono",
+      "new": "Jaune.Frame.runFueled_run_mono",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Totality.lean:155: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_run_of_lt",
+      "new": "Jaune.Frame.runFueled_run_of_lt",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Totality.lean:187: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_run_stateGasZero",
+      "new": "Jaune.Frame.runFueled_run_stateGasZero",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/StateGasZero.lean:130: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_run_sufficientFuel",
+      "new": "Jaune.Frame.runFueled_run_sufficientFuel",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Totality.lean:129: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_run_sufficientFuel_isSome",
+      "new": "Jaune.Frame.runFueled_run_sufficientFuel_isSome",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Totality.lean:125: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_settledGasLe",
+      "new": "Jaune.Frame.runFueled_settledGasLe",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Totality.lean:105: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_spawn_done",
+      "new": "Jaune.Frame.runFueled_spawn_done",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Basic.lean:21: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_spawn_run",
+      "new": "Jaune.Frame.runFueled_spawn_run",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Basic.lean:37: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.execFueled_succ_ne_exhausted",
+      "new": "Jaune.Frame.runFueled_succ_ne_exhausted",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Totality.lean:121: Theorem about the fuel-bounded driver, named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.exec_canonical",
+      "new": "Jaune.Frame.run_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Canonical.lean:633: Theorem about the total interpreter, named for `Frame.run`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.exec_memory_accounting_output",
+      "new": "Jaune.Frame.run_memory_accounting_output",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/MemoryAccounting.lean:435: Theorem about the total interpreter, named for `Frame.run`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.exec_ok",
+      "new": "Jaune.Frame.run_ok",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Totality.lean:137: Theorem about the total interpreter, named for `Frame.run`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.exec_stateGasZero",
+      "new": "Jaune.Frame.run_stateGasZero",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/StateGasZero.lean:168: Theorem about the total interpreter, named for `Frame.run`. Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2, r5; batch: W2-1"
+    },
+    {
+      "old": "Jaune.settle_exec_gasLe",
+      "new": "Jaune.settle_run_gasLe",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/MemoryAccounting.lean:449: Theorem about `settle` after `Frame.run`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-1"
+    },
+    {
+      "old": "Jaune.Frame.Returns.of_exec",
+      "new": "Jaune.Frame.Returns.of_run",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/DriverInvariants.lean:203: Builds `Frame.Returns` from a result of `Frame.run`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-1"
+    },
+    {
+      "old": "Jaune.Frame.Run.exec_iff",
+      "new": "Jaune.Frame.run_iff",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Adequacy.lean:105: The frame adequacy iff `Nonempty (Frame.Run r (.exit out)) <-> Frame.run r = out`, stated beside the function it characterises (5.3 rule 5). Goal jaune-adequacy-and-names-v1 5.2 row 4 + Appendix A.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 row 4 + Appendix A; batch: W2-1"
+    },
+    {
+      "old": "Jaune.Frame.Run.exec_of_prefix",
+      "new": "Jaune.Frame.Run.run_eq_of_prefix",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Adequacy.lean:117: A run prefix `r ~> s` gives `Frame.run r = Frame.run s`. Goal jaune-adequacy-and-names-v1 5.3 r1, r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r1, r2; batch: W2-1"
+    },
+    {
+      "old": "Jaune.MessageExecution.runTop_eq_settle_exec_of_enter",
+      "new": "Jaune.MessageExecution.runTop_eq_settle_run_of_enter",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/MessageExecution.lean:22: Named for `Frame.run`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-1"
+    },
+    {
+      "old": "Jaune.RunInvariants.execFueled_invariant",
+      "new": "Jaune.RunInvariants.runFueled_invariant",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/DriverInvariants.lean:53: Named for `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-1"
+    },
+    {
+      "old": "Jaune.RunInvariants.exec_invariant",
+      "new": "Jaune.RunInvariants.run_invariant",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/DriverInvariants.lean:79: Named for `Frame.run`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-1"
+    },
+    {
+      "old": "Jaune.executeBls12PairingInner",
+      "new": "Jaune.bls12PairingCheckInner",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Precompiles.lean:702: The pairing product loop of `Precompile.bls12PairingCheck` (EELS `bls12_pairing`); `execute` leaves declaration names (N1). Goal jaune-adequacy-and-names-v1 5.1 d3 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.1 d3 + 5.3 r1; batch: W2-1"
+    },
+    {
+      "old": "Jaune.Precompile.executeBls12PairingInner_ok_output_length",
+      "new": "Jaune.Precompile.bls12PairingCheckInner_ok_output_length",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/PrecompileInputFacts.lean:327: Named for `bls12PairingCheckInner`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-1"
+    },
+    {
+      "old": "Jaune.executePairingCheckInner",
+      "new": "Jaune.altBn128PairingCheckInner",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Precompiles.lean:722: The pairing product loop of the alt_bn128 pairing check (EIP-197; EELS `alt_bn128_pairing_check`); `execute` leaves declaration names (N1). Goal jaune-adequacy-and-names-v1 5.1 d3 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.1 d3 + 5.3 r1; batch: W2-1"
+    },
+    {
+      "old": "Jaune.Precompile.executePairingCheckInner_ok_output_length",
+      "new": "Jaune.Precompile.altBn128PairingCheckInner_ok_output_length",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/PrecompileInputFacts.lean:312: Named for `altBn128PairingCheckInner`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-1"
+    },
+    {
+      "old": "Jaune.Trace.runFrame",
+      "new": "Jaune.Trace.runTop",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:212: The traced top-level frame boundary, whose erasure is `Frame.runTop`; named as its mirror. Goal jaune-adequacy-and-names-v1 5.3 r1, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r1, r5; batch: W2-1a"
+    },
+    {
+      "old": "Jaune.Trace.runFrame_erasure",
+      "new": "Jaune.Trace.runTop_erasure",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:232: Named for `Trace.runTop`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-1a"
+    },
+    {
+      "old": "Jaune.Trace.exec",
+      "new": "Jaune.Trace.runFrame",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:181: The traced total frame interpreter, whose erasure is `Frame.run` (N1). Goal jaune-adequacy-and-names-v1 5.1 d3 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.1 d3 + 5.3 r1; batch: W2-1b"
+    },
+    {
+      "old": "Jaune.Trace.exec_erasure",
+      "new": "Jaune.Trace.runFrame_erasure",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:194: Named for `Trace.runFrame`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-1b"
+    },
+    {
+      "old": "Jaune.Trace.execFueled",
+      "new": "Jaune.Trace.runFrameFueled",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:91: The traced fuel-bounded driver, whose erasure is `Frame.runFueled`. Goal jaune-adequacy-and-names-v1 5.1 d3 + 5.3 r3.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.1 d3 + 5.3 r3; batch: W2-1b"
+    },
+    {
+      "old": "Jaune.Trace.execFueled_erasure",
+      "new": "Jaune.Trace.runFrameFueled_erasure",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:171: Named for `Trace.runFrameFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-1b"
+    },
+    {
+      "old": "Jaune.Trace.execFueled_spawn",
+      "new": "Jaune.Trace.runFrameFueled_spawn",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:60: Named for `Trace.runFrameFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-1b"
+    },
+    {
+      "old": "Jaune.Trace.execFueled_tail",
+      "new": "Jaune.Trace.runFrameFueled_tail",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:42: Named for `Trace.runFrameFueled`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-1b"
+    },
+    {
+      "old": "Jaune.TopLevel.Run",
+      "new": "Jaune.TopLevel.Result",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Exec.lean:86: What `TopLevel.run` returns. What the level's `run` returns is its `Result`, under the thing run (5.1 decisions 4, 6); uppercase `Run` is kept for relations. Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 + 5.3 r2; batch: W2-2"
+    },
+    {
+      "old": "Jaune.Frame.TopRun",
+      "new": "Jaune.Frame.TopResult",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Exec.lean:29: What `Frame.runTopWithRoot` returns (one `Frame.runTop` after W3). What the level's `run` returns is its `Result`, under the thing run (5.1 decisions 4, 6); uppercase `Run` is kept for relations. Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 + 5.3 r2; batch: W2-2"
+    },
+    {
+      "old": "Jaune.TransactionRun",
+      "new": "Jaune.Transaction.Result",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Transaction.lean:256: What `Transaction.run` returns. What the level's `run` returns is its `Result`, under the thing run (5.1 decisions 4, 6); uppercase `Run` is kept for relations. Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 + 5.3 r2, r5; batch: W2-2"
+    },
+    {
+      "old": "Jaune.SystemRun",
+      "new": "Jaune.SystemCall.Result",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Message.lean:328: What `SystemCall.run` returns. What the level's `run` returns is its `Result`, under the thing run (5.1 decisions 4, 6); uppercase `Run` is kept for relations. Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 + 5.3 r2, r5; batch: W2-2"
+    },
+    {
+      "old": "Jaune.BodyOperationRun",
+      "new": "Jaune.Body.OperationResult",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Body.lean:33: What one step of a block body records (`Body.step`). What the level's `run` returns is its `Result`, under the thing run (5.1 decisions 4, 6); uppercase `Run` is kept for relations. Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 + 5.3 r2, r5; batch: W2-2"
+    },
+    {
+      "old": "Jaune.BlockRun",
+      "new": "Jaune.Block.BodyResult",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Block.lean:68: What `Block.runBody` returns. What the level's `run` returns is its `Result`, under the thing run (5.1 decisions 4, 6); uppercase `Run` is kept for relations. Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 + 5.3 r2, r5; batch: W2-2"
+    },
+    {
+      "old": "Jaune.BlockRun.run",
+      "new": "Jaune.Block.runBody",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Block.lean:81: \"`BlockRun.run` becomes `Block.runBody`\" (user, 2026-11-29). Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d6.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d6; batch: W2-2"
+    },
+    {
+      "old": "Jaune.BlockRun.run_prefix",
+      "new": "Jaune.Block.runBody_final",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:643: The full body run's final prefix is the streaming body run's result. Goal jaune-adequacy-and-names-v1 Appendix A + 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: Appendix A + 5.3 r2; batch: W2-2"
+    },
+    {
+      "old": "Jaune.BlockRun.run_eq",
+      "new": "Jaune.Block.runBody_eq",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/EnteredRoots.lean:642: The unfolding equation of `Block.runBody`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-2"
+    },
+    {
+      "old": "Jaune.BlockRun.operationRuns",
+      "new": "Jaune.Block.BodyResult.operationResults",
+      "kind": "field",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Block.lean:74: The list of `Body.OperationResult`, named for its element type. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-2"
+    },
+    {
+      "old": "Jaune.exists_blockRun",
+      "new": "Jaune.Block.exists_runBody",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:657: An accepted block core has a `Block.runBody` result whose final state is the post-state. Goal jaune-adequacy-and-names-v1 5.3 r1, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r1, r5; batch: W2-2"
+    },
+    {
+      "old": "Jaune.processSystemRun",
+      "new": "Jaune.SystemCall.run",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Message.lean:336: Runs a protocol system call (EELS `process_unchecked_system_transaction`) and returns `SystemCall.Result`. Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r2, r5; batch: W2-2"
+    },
+    {
+      "old": "Jaune.processSystemRun_canonical",
+      "new": "Jaune.SystemCall.run_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Canonical.lean:408: Named for `SystemCall.run`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-2"
+    },
+    {
+      "old": "Jaune.processSystemRun_root_entered",
+      "new": "Jaune.SystemCall.run_root_entered",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/EnteredRoots.lean:456: Named for `SystemCall.run`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-2"
+    },
+    {
+      "old": "Jaune.processSystemRun_root_calldata",
+      "new": "Jaune.SystemCall.run_root_calldata",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Sized.lean:570: Named for `SystemCall.run` (private). Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-2"
+    },
+    {
+      "old": "Jaune.processCheckedSystemRun",
+      "new": "Jaune.SystemCall.runChecked",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Body.lean:6: A real second function: the call needs code and a successful settlement (EELS `process_checked_system_transaction`); the suffix says how it differs (5.3 rule 3). Goal jaune-adequacy-and-names-v1 5.3 r3.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r3; batch: W2-2"
+    },
+    {
+      "old": "Jaune.processCheckedSystemRun_canonical",
+      "new": "Jaune.SystemCall.runChecked_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Canonical.lean:418: Named for `SystemCall.runChecked`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-2"
+    },
+    {
+      "old": "Jaune.Transaction.settleRun",
+      "new": "Jaune.Transaction.settle",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Transaction.lean:276: Settles a top-level message's result into a `Transaction.Result`; `Run` no longer names a result. Goal jaune-adequacy-and-names-v1 5.3 r1, r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r1, r2; batch: W2-2"
+    },
+    {
+      "old": "Jaune.Transaction.settleRun_canonical",
+      "new": "Jaune.Transaction.settle_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Canonical.lean:384: Named for `Transaction.settle`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-2"
+    },
+    {
+      "old": "Jaune.Transaction.settleRun_state",
+      "new": "Jaune.Transaction.settle_state",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:194: Named for `Transaction.settle`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-2"
+    },
+    {
+      "old": "Jaune.Body.importer",
+      "new": "Jaune.Block.runBodyStreaming",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Body.lean:236: \"`Body.importer` becomes `Block.runBodyStreaming`\" (user, 2026-11-29): it imports nothing; it decodes and runs a block body, keeping only the final prefix. Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d12.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d12; batch: W2-3"
+    },
+    {
+      "old": "Jaune.Body.importer_canonical",
+      "new": "Jaune.Block.runBodyStreaming_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Canonical.lean:526: Named for `Block.runBodyStreaming`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-3"
+    },
+    {
+      "old": "Jaune.Body.importer_legacyGasAccounting",
+      "new": "Jaune.Block.runBodyStreaming_legacyGasAccounting",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:385: Named for `Block.runBodyStreaming`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-3"
+    },
+    {
+      "old": "Jaune.Body.step",
+      "new": "Jaune.Body.stepStreaming",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Body.lean:103: The streaming step keeps only the next prefix; a real second function (no record allocation), so it takes the suffix `Block.runBodyStreaming` already uses. Goal jaune-adequacy-and-names-v1 5.2 row Body.step + 5.3 r3.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 row Body.step + 5.3 r3; batch: W2-3a"
+    },
+    {
+      "old": "Jaune.Body.step_canonical",
+      "new": "Jaune.Body.stepStreaming_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Canonical.lean:491: Named for `Body.stepStreaming`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-3a"
+    },
+    {
+      "old": "Jaune.Body.step_legacyGasAccounting",
+      "new": "Jaune.Body.stepStreaming_legacyGasAccounting",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:336: Named for `Body.stepStreaming`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-3a"
+    },
+    {
+      "old": "Jaune.Body.stepRun",
+      "new": "Jaune.Body.step",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Body.lean:113: The bare name returns the fuller result: the operation's record and the next prefix. Goal jaune-adequacy-and-names-v1 5.2 row Body.step + 5.3 r3.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 row Body.step + 5.3 r3; batch: W2-3b"
+    },
+    {
+      "old": "Jaune.Body.stepRun_prefix",
+      "new": "Jaune.Body.step_streaming",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Body.lean:123: The full step's next prefix is the streaming step's. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-3b"
+    },
+    {
+      "old": "Jaune.Body.stepRun_canonical",
+      "new": "Jaune.Body.step_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Canonical.lean:447: Named for `Body.step`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-3b"
+    },
+    {
+      "old": "Jaune.Body.stepRun_summary",
+      "new": "Jaune.Body.step_summary",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:409: Named for `Body.step`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-3b"
+    },
+    {
+      "old": "Jaune.stepRun_root_calldata",
+      "new": "Jaune.Body.step_root_calldata",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Sized.lean:586: Named for `Body.step` (private). Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2, r5; batch: W2-3b"
+    },
+    {
+      "old": "Jaune.stepRun_root_entered",
+      "new": "Jaune.Body.step_root_entered",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/EnteredRoots.lean:474: Named for `Body.step` (private). Goal jaune-adequacy-and-names-v1 5.3 r2, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2, r5; batch: W2-3b"
+    },
+    {
+      "old": "Jaune.HaltOp.run",
+      "new": "Jaune.HaltOp.step",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Control.lean:68: The semantics of one instruction is a step, as `NextOp.step` and `MessageOp.step` already say; `run` is kept for whole runs (5.2 row HaltOp/JumpOp/NextOp). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-4"
+    },
+    {
+      "old": "Jaune.HaltOp.run_canonical",
+      "new": "Jaune.HaltOp.step_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Canonical.lean:329: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.HaltOp.run_gas",
+      "new": "Jaune.HaltOp.step_gas",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/GasFacts.lean:165: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.HaltOp.run_memory_accounting_output",
+      "new": "Jaune.HaltOp.step_memory_accounting_output",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/MemoryCosts.lean:216: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.HaltOp.run_meter",
+      "new": "Jaune.HaltOp.step_meter",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/StateGasOps.lean:413: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.RunInvariants.HaltOp.run_invariant",
+      "new": "Jaune.RunInvariants.HaltOp.step_invariant",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/RunInvariants.lean:604: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.JumpOp.run",
+      "new": "Jaune.JumpOp.step",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Control.lean:59: The semantics of one instruction is a step, as `NextOp.step` and `MessageOp.step` already say; `run` is kept for whole runs (5.2 row HaltOp/JumpOp/NextOp). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-4"
+    },
+    {
+      "old": "Jaune.JumpOp.runCore",
+      "new": "Jaune.JumpOp.stepCore",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Control.lean:33: The semantics of one instruction is a step, as `NextOp.step` and `MessageOp.step` already say; `run` is kept for whole runs (5.2 row HaltOp/JumpOp/NextOp). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-4"
+    },
+    {
+      "old": "Jaune.JumpOp.runCore_canonical",
+      "new": "Jaune.JumpOp.stepCore_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Canonical.lean:246: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.JumpOp.runCore_gas",
+      "new": "Jaune.JumpOp.stepCore_gas",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/GasFacts.lean:9: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.JumpOp.runCore_memoryPotential",
+      "new": "Jaune.JumpOp.stepCore_memoryPotential",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/MemoryCosts.lean:237: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.JumpOp.runCore_meter",
+      "new": "Jaune.JumpOp.stepCore_meter",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/StateGasOps.lean:204: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.JumpOp.run_accessedAddresses",
+      "new": "Jaune.JumpOp.step_accessedAddresses",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Warmth.lean:226: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.RunInvariants.JumpOp.runCore_invariant",
+      "new": "Jaune.RunInvariants.JumpOp.stepCore_invariant",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/RunInvariants.lean:540: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.PlainOp.run",
+      "new": "Jaune.PlainOp.step",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Plain.lean:48: The semantics of one instruction is a step, as `NextOp.step` and `MessageOp.step` already say; `run` is kept for whole runs (5.2 row HaltOp/JumpOp/NextOp). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-4"
+    },
+    {
+      "old": "Jaune.PlainOp.runCore",
+      "new": "Jaune.PlainOp.stepCore",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Plain.lean:41: The semantics of one instruction is a step, as `NextOp.step` and `MessageOp.step` already say; `run` is kept for whole runs (5.2 row HaltOp/JumpOp/NextOp). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-4"
+    },
+    {
+      "old": "Jaune.PlainOp.runCore_canonical",
+      "new": "Jaune.PlainOp.stepCore_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Canonical.lean:242: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.PlainOp.runCore_gas",
+      "new": "Jaune.PlainOp.stepCore_gas",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/PlainGasFacts.lean:269: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.PlainOp.runCore_keccak256_eq_reference",
+      "new": "Jaune.PlainOp.stepCore_keccak256_eq_reference",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/KeccakFacts.lean:36: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.PlainOp.runCore_memoryPotential",
+      "new": "Jaune.PlainOp.stepCore_memoryPotential",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/PlainMemory.lean:331: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.PlainOp.runCore_meter",
+      "new": "Jaune.PlainOp.stepCore_meter",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/StateGasOps.lean:367: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.RunInvariants.PlainOp.runCore_invariant",
+      "new": "Jaune.RunInvariants.PlainOp.stepCore_invariant",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/RunInvariants.lean:534: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.Family.run",
+      "new": "Jaune.Family.step",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Plain.lean:15: The semantics of one instruction is a step, as `NextOp.step` and `MessageOp.step` already say; `run` is kept for whole runs (5.2 row HaltOp/JumpOp/NextOp). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-4"
+    },
+    {
+      "old": "Jaune.Family.run_accessedAddresses",
+      "new": "Jaune.Family.step_accessedAddresses",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Warmth.lean:81: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.Family.run_canonical",
+      "new": "Jaune.Family.step_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Canonical.lean:200: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.Family.run_memoryPotential",
+      "new": "Jaune.Family.step_memoryPotential",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/PlainMemory.lean:280: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.Family.run_meter",
+      "new": "Jaune.Family.step_meter",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/StateGasOps.lean:316: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.RunInvariants.Family.run_invariant",
+      "new": "Jaune.RunInvariants.Family.step_invariant",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/RunInvariants.lean:489: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.Shuffle.run",
+      "new": "Jaune.Shuffle.step",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Instructions/Shuffle.lean:41: The semantics of one instruction is a step, as `NextOp.step` and `MessageOp.step` already say; `run` is kept for whole runs (5.2 row HaltOp/JumpOp/NextOp). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-4"
+    },
+    {
+      "old": "Jaune.Shuffle.run_eq",
+      "new": "Jaune.Shuffle.step_eq",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Instructions/ShuffleFacts.lean:15: Named for the renamed step. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W2-4"
+    },
+    {
+      "old": "Jaune.Trace.CertifiedResult",
+      "new": "Jaune.Trace.Certified",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:82: A traced output with the proof that it erases to the untraced function's; not a level's `Result` (5.2 row \"the tracer's `Jaune.Trace.…Result` structures\"). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-5"
+    },
+    {
+      "old": "Jaune.Trace.Result",
+      "new": "Jaune.Trace.CertifiedFueled",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:88: A traced output with the proof that it erases to the untraced function's; not a level's `Result` (5.2 row \"the tracer's `Jaune.Trace.…Result` structures\"). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-5"
+    },
+    {
+      "old": "Jaune.Trace.ExecutionResult",
+      "new": "Jaune.Trace.CertifiedFrame",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:175: A traced output with the proof that it erases to the untraced function's; not a level's `Result` (5.2 row \"the tracer's `Jaune.Trace.…Result` structures\"). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-5"
+    },
+    {
+      "old": "Jaune.Trace.FrameResult",
+      "new": "Jaune.Trace.CertifiedTop",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:198: A traced output with the proof that it erases to the untraced function's; not a level's `Result` (5.2 row \"the tracer's `Jaune.Trace.…Result` structures\"). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-5"
+    },
+    {
+      "old": "Jaune.Trace.PreparedResult",
+      "new": "Jaune.Trace.CertifiedPrepared",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:236: A traced output with the proof that it erases to the untraced function's; not a level's `Result` (5.2 row \"the tracer's `Jaune.Trace.…Result` structures\"). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-5"
+    },
+    {
+      "old": "Jaune.Trace.InputResult",
+      "new": "Jaune.Trace.CertifiedInput",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:254: A traced output with the proof that it erases to the untraced function's; not a level's `Result` (5.2 row \"the tracer's `Jaune.Trace.…Result` structures\"). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-5"
+    },
+    {
+      "old": "Jaune.Trace.TransactionResult",
+      "new": "Jaune.Trace.CertifiedTransaction",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Trace.lean:267: A traced output with the proof that it erases to the untraced function's; not a level's `Result` (5.2 row \"the tracer's `Jaune.Trace.…Result` structures\"). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.2 + 5.3 r1; batch: W2-5"
+    },
+    {
+      "old": "Jaune.BlockChain.blocks",
+      "new": "Jaune.BlockChain.window",
+      "kind": "field",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Machine.lean:226: The chain keeps the 255 newest blocks, not its blocks. EIP-2935/EIP-7709 `BLOCKHASH_SERVE_WINDOW = 256`; EELS `recent_blocks = chain.blocks[-255:]` (5.3 rule 6, checked 2026-11-29). Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d11.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d11; batch: W2-6"
+    },
+    {
+      "old": "Jaune.appendBlock",
+      "new": "Jaune.advanceWindow",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction/Parts.lean:2155: Pushes a block onto a FIFO window of 255, dropping the oldest (\"as much a deletion as it is an addition\", user). Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d11.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d11; batch: W2-6"
+    },
+    {
+      "old": "Jaune.appendBlock_eq",
+      "new": "Jaune.advanceWindow_eq",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:394: Named for `advanceWindow`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-6"
+    },
+    {
+      "old": "Jaune.appendBlock_getLast?",
+      "new": "Jaune.advanceWindow_getLast?",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:401: Named for `advanceWindow`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-6"
+    },
+    {
+      "old": "Jaune.appendBlock_ne_nil",
+      "new": "Jaune.advanceWindow_ne_nil",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:406: Named for `advanceWindow`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-6"
+    },
+    {
+      "old": "Jaune.BlockChain.retained",
+      "new": "Jaune.BlockChain.servedWindow",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:44: The blocks whose hashes `BLOCKHASH` serves. EIP-2935/EIP-7709 `BLOCKHASH_SERVE_WINDOW = 256`; EELS `recent_blocks = chain.blocks[-255:]` (5.3 rule 6, checked 2026-11-29). Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d11.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d11; batch: W2-6"
+    },
+    {
+      "old": "Jaune.BlockChain.retained_eq_blocks",
+      "new": "Jaune.BlockChain.servedWindow_eq_window",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:165: Named for `servedWindow` and the field `window`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-6"
+    },
+    {
+      "old": "Jaune.BlockChain.retained_length",
+      "new": "Jaune.BlockChain.servedWindow_length",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:160: Named for `servedWindow`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-6"
+    },
+    {
+      "old": "Jaune.BlockChain.retained_suffix",
+      "new": "Jaune.BlockChain.servedWindow_suffix",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:134: Named for `servedWindow`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-6"
+    },
+    {
+      "old": "Jaune.getLast256BlockHashes_of_mem_retained",
+      "new": "Jaune.getLast256BlockHashes_of_mem_servedWindow",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:261: Named for `servedWindow`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-6"
+    },
+    {
+      "old": "Jaune.BlockChain.RetainedHistoryValid",
+      "new": "Jaune.BlockChain.WindowValid",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:50: The window is hash-linked, wire-representable and long enough for `BLOCKHASH`. EIP-2935/EIP-7709 `BLOCKHASH_SERVE_WINDOW = 256`; EELS `recent_blocks = chain.blocks[-255:]` (5.3 rule 6, checked 2026-11-29). Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d11.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d11; batch: W2-6"
+    },
+    {
+      "old": "Jaune.BlockChain.retainedHistoryValid_appendBlock",
+      "new": "Jaune.BlockChain.windowValid_advanceWindow",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:411: Named for `WindowValid` and `advanceWindow`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-6"
+    },
+    {
+      "old": "Jaune.CheckedBlockChain.retainedHistory",
+      "new": "Jaune.CheckedBlockChain.windowValid",
+      "kind": "field",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:1212: The field holds a proof of `BlockChain.WindowValid`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W2-6"
+    },
+    {
+      "old": "Jaune.KeptHistory",
+      "new": "Jaune.IsHistory",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:695: The predicate form of the record `History` is `IsHistory` (5.1 decision 7); \"kept\" means only a committed frame after this goal (5.2 note). Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d7, d8.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d7, d8; batch: W2-7"
+    },
+    {
+      "old": "fixtureImportFork",
+      "new": "fixtureBlockFork",
+      "kind": "declaration",
+      "layer": "adapter",
+      "rule": "4, 7",
+      "source": "Main.lean:620: Main.lean: selects the fork that runs a fixture block; it imports nothing. Goal jaune-adequacy-and-names-v1 5.1 d2 + N5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.1 d2 + N5; batch: W2-8"
+    },
+    {
+      "old": "Jaune.CheckedBlockChain.ofImport",
+      "new": "Jaune.CheckedBlockChain.ofRunCanonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:2041: Witness of a successful checked add; replaced by one witness of `BlockChain.runCanonical` in W3 (A1). Goal jaune-adequacy-and-names-v1 5.1 d2 + N5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.1 d2 + N5; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.stateTransitionUsing",
+      "new": "Jaune.BlockChain.runBlock",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:650: The block function, with the typed `BlockChain.RunError` (decision 13); added beside the old definition, which is deleted after the bridge `stateTransitionUsing = (runBlock ..).mapError RunError.render`. Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d5, d13.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d5, d13; batch: W3-runBlock"
+    },
+    {
+      "old": "Jaune.KeptBlock",
+      "new": "Jaune.Block.Run",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:675: One record of a block the chain ran, carrying `runBlock cfg parent block = .ok post` (H2); takes the parameter `cfg` and absorbs `KeptStep`. Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d9, d10.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d9, d10; batch: W3-block-run"
+    },
+    {
+      "old": "Jaune.KeptStep.of_transition",
+      "new": "Jaune.Block.Run.of_runBlock",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/EnteredRoots.lean:660: A successful `runBlock` gives a `Block.Run cfg` (one direction of A3). Goal jaune-adequacy-and-names-v1 5.3 r1, r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r1, r5; batch: W3-block-run"
+    },
+    {
+      "old": "Jaune.KeptStep.gasLimit_lt",
+      "new": "Jaune.Block.Run.gasLimit_lt",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/EnteredRoots.lean:651: Moves with the record `KeptStep` is folded into. Goal jaune-adequacy-and-names-v1 5.3 r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r5; batch: W3-block-run"
+    },
+    {
+      "old": "Jaune.BodyRun",
+      "new": "Jaune.Block.BodyResult.Phases",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:579: The five phases become a view of `Block.BodyResult` (H3); the name is the executor's. Goal jaune-adequacy-and-names-v1 5.2 + 5.1 d9 (H3).",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: decided; goal-rule: 5.2 + 5.1 d9 (H3); batch: W3-phases"
+    },
+    {
+      "old": "Jaune.BodyPhase",
+      "new": "Jaune.Body.Phase",
+      "kind": "namespace",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:533: One phase of a body run, under `Body` (5.3 rule 5). Goal jaune-adequacy-and-names-v1 5.3 r5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r5; batch: W3-phases"
+    },
+    {
+      "old": "Jaune.Frame.runTopWithRoot",
+      "new": "Jaune.Frame.runTop",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Exec.lean:34: One `Frame.runTop` returning `Frame.TopResult`; the projection `Frame.runTop` is deleted first (bridge: old `runTop f = (runTopWithRoot f).map TopResult.result`). Goal jaune-adequacy-and-names-v1 5.2 + 5.3 r3.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.2 + 5.3 r3; batch: W3-top"
+    },
+    {
+      "old": "Jaune.Frame.runTopWithRoot_root",
+      "new": "Jaune.Frame.runTop_root",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/MessageCall/Exec.lean:45: Named for the one `Frame.runTop`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W3-top"
+    },
+    {
+      "old": "Jaune.Frame.runTopWithRoot_settled",
+      "new": "Jaune.Frame.runTop_settled",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/FrameRun/Facts.lean:104: Named for the one `Frame.runTop`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: follows; goal-rule: 5.3 r2; batch: W3-top"
+    },
+    {
+      "old": "Jaune.stateTransitionScheduledTyped",
+      "new": "Jaune.BlockChain.runBlockAt",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:538: The named adapter after fork selection (the runner and the consensus engine call it); stated equation: `runBlock cfg ch b` is the chain-id check, `cfg.forkAt`, then `runBlockAt cfg f ch b`. Goal jaune-adequacy-and-names-v1 A1 + 5.3 r3.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: A1 + 5.3 r3; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.stateTransitionScheduledTyped_eq_ok_iff",
+      "new": "Jaune.BlockChain.runBlockAt_eq_ok_iff",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:597: Named for `BlockChain.runBlockAt`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.stateTransitionScheduledTyped_firstFee_gasLimit",
+      "new": "Jaune.BlockChain.runBlockAt_firstFee_gasLimit",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:2354: Named for `BlockChain.runBlockAt`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.stateTransitionScheduledTyped_of_pow_none",
+      "new": "Jaune.BlockChain.runBlockAt_of_pow_none",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:583: Named for `BlockChain.runBlockAt`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.stateTransitionScheduledTyped_single",
+      "new": "Jaune.BlockChain.runBlockAt_single",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:571: Named for `BlockChain.runBlockAt`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.stateTransitionCoreTyped",
+      "new": "Jaune.BlockChain.runBlockWith",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Block.lean:88: The shared core, parameterised by the error embedding and the ommer check; the suffix says how it differs. Goal jaune-adequacy-and-names-v1 A1 + 5.3 r3.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: A1 + 5.3 r3; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.stateTransitionCoreTyped_canonical",
+      "new": "Jaune.BlockChain.runBlockWith_canonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Canonical.lean:547: Named for `BlockChain.runBlockWith`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.stateTransitionCoreTyped_eq_ok",
+      "new": "Jaune.BlockChain.runBlockWith_eq_ok",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Canonical.lean:78: Named for `BlockChain.runBlockWith`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.stateTransitionCoreTyped_header",
+      "new": "Jaune.BlockChain.runBlockWith_header",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Canonical.lean:53: Named for `BlockChain.runBlockWith`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.stateTransitionCoreTyped_mapError",
+      "new": "Jaune.BlockChain.runBlockWith_mapError",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Canonical.lean:41: Named for `BlockChain.runBlockWith`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.stateTransitionCoreTyped_preserves_chainId",
+      "new": "Jaune.BlockChain.runBlockWith_preserves_chainId",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Run/Canonical.lean:64: Named for `BlockChain.runBlockWith`. Goal jaune-adequacy-and-names-v1 5.3 r2.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r2; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.importCore",
+      "new": "Jaune.BlockChain.runCanonical",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:1419: Checks the envelope's EIP-7934 size, runs the block and splits operational failures from rejections; the one adapter the fixture lanes call. Goal jaune-adequacy-and-names-v1 A1 + N5.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: A1 + N5; batch: W3-entry"
+    },
+    {
+      "old": "Jaune.stateTransitionOmmersCheck",
+      "new": "Jaune.checkNoOmmers",
+      "kind": "declaration",
+      "layer": "execution",
+      "rule": "4, 7",
+      "source": "Jaune/Transaction.lean:289: Rejects a post-Paris body that carries ommers; not an entry point. Goal jaune-adequacy-and-names-v1 5.3 r1.",
+      "notes": "goal: jaune-adequacy-and-names-v1; status: suggested-by-executor; goal-rule: 5.3 r1; batch: W2-8"
     }
   ]
 }
