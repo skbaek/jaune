@@ -607,8 +607,8 @@ private theorem stepRun_root_calldata {block : BlockContext} {p : Jaune.Body.Pre
     dsimp only at hm
     split at hm
     · simp [bind, Except.bind] at hm
-    · obtain ⟨run, hr, hm⟩ := Except.bind_eq_ok hm
-      have hrun : run = message := by split at hm <;> cases hm; rfl
+    · obtain ⟨checked, hr, hm⟩ := Except.bind_eq_ok hm
+      have hrun : checked = message := by split at hm <;> cases hm; rfl
       subst hrun
       exact processSystemRun_root_calldata (by simp) (Except.mapError_eq_ok_iff.mp hr) entry
   | withdrawals ws index =>
