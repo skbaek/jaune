@@ -1419,7 +1419,7 @@ def checkBlockRlpSize (limits : BlockLimits) (rawSize : Nat) :
 
 /-- Import an envelope using its original wire length. The transition function supplies
 the fork semantics and keeps lookup failures outside consensus rejections. -/
-def importCore
+private def importCore
     (transition : BlockChain → Block → Except ImportFailure (Except TransitionError BlockChain))
     (limits : BlockLimits) (chain : BlockChain) (candidate : CanonicalBlock) :
     Except ImportFailure (ImportOutcome BlockChain) := do
@@ -1433,26 +1433,27 @@ def importCore
       | .inl failure => throw failure
       | .inr rejection => return .inr rejection
 
-private theorem importCore_eq_ok_inl
+/-- A canonical-envelope import step accepts exactly when the size check passes and the
+transition it was given succeeds. -/
+private theorem importCore_accepts_iff
     {transition : BlockChain → Block → Except ImportFailure (Except TransitionError BlockChain)}
-    {limits : BlockLimits} {chain next : BlockChain} {candidate : CanonicalBlock}
-    (h : importCore transition limits chain candidate = .ok (.inl next)) :
-    checkBlockRlpSize limits candidate.rawSize = .ok () ∧
-      transition chain candidate.block = .ok (.ok next) := by
+    {limits : BlockLimits} {chain next : BlockChain} {candidate : CanonicalBlock} :
+    importCore transition limits chain candidate = .ok (.inl next) ↔
+      checkBlockRlpSize limits candidate.rawSize = .ok () ∧
+        transition chain candidate.block = .ok (.ok next) := by
   cases hs : checkBlockRlpSize limits candidate.rawSize with
-  | error e => simp [importCore, hs, pure, Except.pure] at h
+  | error e => simp [importCore, hs, pure, Except.pure]
   | ok u =>
     cases u
-    refine ⟨rfl, ?_⟩
     cases ht : transition chain candidate.block with
-    | error e => simp [importCore, hs, ht, bind, Except.bind] at h
+    | error e => simp [importCore, hs, ht, bind, Except.bind]
     | ok result =>
       cases result with
-      | ok out =>
-        simpa [importCore, hs, ht, bind, Except.bind, pure, Except.pure] using h
+      | ok out => simp [importCore, hs, ht, bind, Except.bind, pure, Except.pure]
       | error e =>
         cases he : e.split <;>
-          simp [importCore, hs, ht, bind, Except.bind, pure, Except.pure, he] at h
+          simp [importCore, hs, ht, bind, Except.bind, pure, Except.pure, he, throw,
+            throwThe, MonadExceptOf.throw]
 
 /-- Block import from a canonical outer-block envelope, under an explicit rule
 set. This is the checked import core; every public import path below is a
@@ -1498,7 +1499,7 @@ theorem addBlockToChainScheduledCanonicalTyped_eq_ok_inl {cfg : ChainConfig} {f 
     (h : addBlockToChainScheduledCanonicalTyped cfg f chain cb = .ok (.inl chain')) :
     checkBlockRlpSize f.ruleSet.block cb.rawSize = .ok () ∧
       BlockChain.runBlockAt cfg f chain cb.block = .ok (.ok chain') := by
-  obtain ⟨hs, ht⟩ := importCore_eq_ok_inl h
+  obtain ⟨hs, ht⟩ := importCore_accepts_iff.mp h
   refine ⟨hs, ?_⟩
   cases hrun : BlockChain.runBlockAt cfg f chain cb.block with
   | error e => simp [hrun, Except.mapError] at ht
@@ -1648,7 +1649,7 @@ theorem addBlockToChainCanonicalTyped_eq_ok_inl {f : Fork}
     (h : addBlockToChainCanonicalTyped f chain cb = .ok (.inl chain')) :
     checkBlockRlpSize f.ruleSet.block cb.rawSize = .ok () ∧
       stateTransitionTyped f chain cb.block = .ok chain' := by
-  obtain ⟨hs, ht⟩ := importCore_eq_ok_inl h
+  obtain ⟨hs, ht⟩ := importCore_accepts_iff.mp h
   exact ⟨hs, Except.ok.inj ht⟩
 
 /-- Full inversion of a successful raw import: strict decode, then EIP-7934
@@ -2035,6 +2036,17 @@ def BlockChain.runCanonical (cfg : ChainConfig) (fork : Fork) (parent : CheckedB
     (candidate : CanonicalBlock) : Except ImportFailure (ImportOutcome BlockChain) :=
   importCore (fun chain block => (BlockChain.runBlockAt cfg fork chain block).mapError ImportFailure.ofLookup)
     fork.ruleSet.block parent.val candidate
+
+/-- A canonical envelope is accepted exactly when its original size is valid
+and the selected block transition succeeds. -/
+theorem BlockChain.runCanonical_ok_iff {cfg : ChainConfig} {fork : Fork}
+    {parent : CheckedBlockChain} {candidate : CanonicalBlock} {post : BlockChain} :
+    runCanonical cfg fork parent candidate = .ok (.inl post) ↔
+      checkBlockRlpSize fork.ruleSet.block candidate.rawSize = .ok () ∧
+        runBlockAt cfg fork parent.val candidate.block = .ok (.ok post) := by
+  unfold runCanonical
+  rw [importCore_accepts_iff]
+  cases h : runBlockAt cfg fork parent.val candidate.block <;> simp [Except.mapError]
 
 private theorem runCanonical_eq_static (chainId : UInt64) (fork : Fork)
     (parent : CheckedBlockChain) (candidate : CanonicalBlock) :

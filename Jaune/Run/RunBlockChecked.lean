@@ -19,28 +19,6 @@ identity, so `runBlock_single`'s chain-identity branch is the one taken.
 
 namespace Jaune
 
-/-- A canonical-envelope import step accepts exactly when the size check passes and the
-transition it was given succeeds. -/
-private theorem importCore_accepts_iff
-    {transition : BlockChain → Block → Except ImportFailure (Except TransitionError BlockChain)}
-    {limits : BlockLimits} {chain next : BlockChain} {candidate : CanonicalBlock} :
-    importCore transition limits chain candidate = .ok (.inl next) ↔
-      checkBlockRlpSize limits candidate.rawSize = .ok () ∧
-        transition chain candidate.block = .ok (.ok next) := by
-  cases hs : checkBlockRlpSize limits candidate.rawSize with
-  | error e => simp [importCore, hs, pure, Except.pure]
-  | ok u =>
-    cases u
-    cases ht : transition chain candidate.block with
-    | error e => simp [importCore, hs, ht, bind, Except.bind]
-    | ok result =>
-      cases result with
-      | ok out => simp [importCore, hs, ht, bind, Except.bind, pure, Except.pure]
-      | error e =>
-        cases he : e.split <;>
-          simp [importCore, hs, ht, bind, Except.bind, pure, Except.pure, he, throw,
-            throwThe, MonadExceptOf.throw]
-
 /-- The scheduled checked entry point, given the chain-identity check and the fork lookup its
 caller has made, accepts a block exactly when the block-size check passes and `runBlock`
 succeeds with the same post-chain. -/
@@ -51,18 +29,15 @@ theorem addBlockToChainScheduledChecked_accepts_iff {cfg : ChainConfig} {fork : 
     addBlockToChainScheduledChecked cfg fork parent cb = .ok (.inl post) ↔
       checkBlockRlpSize fork.ruleSet.block cb.rawSize = .ok () ∧
         BlockChain.runBlock cfg parent.val cb.block = .ok post := by
-  unfold addBlockToChainScheduledChecked BlockChain.runCanonical
-  rw [importCore_accepts_iff, BlockChain.runBlock_eq_ok_iff]
+  unfold addBlockToChainScheduledChecked
+  rw [BlockChain.runCanonical_ok_iff, BlockChain.runBlock_eq_ok_iff]
   constructor
   · rintro ⟨hs, ht⟩
-    refine ⟨hs, hchain, fork, hfork, ?_⟩
-    cases hrun : BlockChain.runBlockAt cfg fork parent.val cb.block with
-    | error e => simp [hrun, Except.mapError] at ht
-    | ok r => simpa [hrun, Except.mapError] using ht
+    exact ⟨hs, hchain, fork, hfork, ht⟩
   · rintro ⟨hs, _, fork', hfork', ht⟩
     rw [hfork] at hfork'
     cases hfork'
-    exact ⟨hs, by simp [ht, Except.mapError]⟩
+    exact ⟨hs, ht⟩
 
 /-- The static checked entry point accepts a block exactly when the block-size check passes
 and `runBlock` succeeds under the single-fork configuration with the parent's chain
@@ -73,9 +48,8 @@ theorem addBlockToChainChecked_accepts_iff {fork : Fork} {chainId : UInt64}
     addBlockToChainChecked fork parent cb = .ok (.inl post) ↔
       checkBlockRlpSize fork.ruleSet.block cb.rawSize = .ok () ∧
         BlockChain.runBlock (ChainConfig.single chainId fork) parent.val cb.block = .ok post := by
-  rw [addBlockToChainChecked_eq_raw]
-  unfold addBlockToChainCanonicalTyped
-  rw [importCore_accepts_iff, BlockChain.runBlock_single, ite_eq_left hchain.symm]
+  rw [← BlockChain.runCanonical_single chainId, BlockChain.runCanonical_ok_iff,
+    BlockChain.runBlockAt_single, BlockChain.runBlock_single, ite_eq_left hchain.symm]
   cases stateTransitionTyped fork parent.val cb.block <;> simp [Except.mapError]
 
 end Jaune

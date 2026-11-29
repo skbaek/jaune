@@ -100,7 +100,6 @@ import Jaune.SymbolicPush
 import Jaune.SymbolicArithmetic
 
 import Jaune.AccountWriteFacts
-import Jaune.Run.Import
 import Jaune.Run.RunBlock
 import Jaune.Run.RunBlockFacts
 import Jaune.Run.BlockRecord
