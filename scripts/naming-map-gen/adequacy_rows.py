@@ -353,7 +353,7 @@ def main():
         merge(a.write_map, rows)
     if a.batch and a.out:
         base = json.loads(Path(a.write_map or 'scripts/naming-map.json').read_text())
-        sel = [r for r in rows if f'batch: {a.batch}' in r['notes']]
+        sel = [r for r in rows if r['notes'].split('; ')[-1] == f'batch: {a.batch}']
         out = {k: base[k] for k in ('schema_version', 'retired_tokens', 'allowed_abbreviations')}
         out['entries'] = sel
         Path(a.out).write_text(json.dumps(out, indent=2, ensure_ascii=False) + '\n')
