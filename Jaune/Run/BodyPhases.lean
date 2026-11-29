@@ -1,4 +1,4 @@
-import Jaune.FrameRun.Facts
+import Jaune.FrameRun.CallsHistory
 
 /-!
 # The five body phases as a view of the block body's result
@@ -111,5 +111,18 @@ theorem Block.BodyRecord.phases_records {fork : Fork} {parent : BlockChain} {blo
     {r : Block.BodyRecord} (executed : Block.runBodyRecorded fork parent block = .ok r) :
     r.phases.records = r.operationResults :=
   (Block.BodyRecord.phases_bodyRoots executed).2
+
+/-- The phase view preserves the entered roots of the recorded body. -/
+theorem Block.BodyRecord.phases_roots {fork : Fork} {parent : BlockChain} {block : Block}
+    {r : Block.BodyRecord} (ran : Block.runBodyRecorded fork parent block = .ok r) :
+    r.phases.roots = r.roots := by
+  simp only [BodyRun.roots, Block.BodyRecord.roots, Block.BodyRecord.phases_records ran]
+
+/-- The phase view preserves calls and kept calls of the recorded body. -/
+theorem Block.BodyRecord.phases_calls {fork : Fork} {parent : BlockChain} {block : Block}
+    {r : Block.BodyRecord} (ran : Block.runBodyRecorded fork parent block = .ok r) :
+    r.phases.calls = r.calls ∧ r.phases.keptCalls = r.keptCalls := by
+  simp only [BodyRun.calls, BodyRun.keptCalls, Block.BodyRecord.calls, Block.BodyRecord.keptCalls,
+    Block.BodyRecord.phases_roots ran, and_self]
 
 end Jaune
