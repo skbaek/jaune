@@ -737,6 +737,32 @@ class IncrementalCaptureTests(unittest.TestCase):
             order = CHECK.longest_first(calls, [dict(directory=prior)])
             self.assertEqual([calls[i][2] for i in order], ['D', 'E', 'B', 'C', 'A'])
 
+    def test_full_elab_rejects_olean_from_prior_and_cache(self):
+        import argparse
+        cache_dir = self.tmp / 'shared-cache'
+        args = argparse.Namespace(
+            root=self.root, output=self.tmp / 'olean', source_dir=['.'], module=['C', 'D'],
+            source_only=[], build_prefix=json.dumps(['python3', str(FAKES / 'fake_build.py')]),
+            tool_root=None, tool_build_prefix=None, admit_command='["true"]', release_command='["true"]',
+            reuse=None, cache_dir=cache_dir, jobs=2, plan_only=False)
+        CHECK.capture(args)
+        prior = args.output
+        keys = json.loads((prior / 'reuse-index.json').read_bytes())['modules']['A']
+        exports = cache_dir / 'exports'
+        # Older code could populate the elaboration key with the olean export.
+        for suffix in ('export.json', 'meta.json', 'log', 'command.json'):
+            (exports / f"{keys['key']}.{suffix}").write_bytes(
+                (exports / f"{keys['olean_key']}.{suffix}").read_bytes())
+        args.output = self.tmp / 'elab'
+        args.reuse = [prior]
+        args.full_elab_module = ['A', 'B']
+        self.calls.write_text('')
+        CHECK.capture(args)
+        snapshot = json.loads((args.output / 'snapshot.json').read_bytes())
+        self.assertEqual(sorted(self.calls.read_text().splitlines()), ['export A', 'export B'])
+        self.assertEqual([snapshot['exports'][m]['from_olean'] for m in 'ABCD'],
+                         [False, False, True, True])
+
     def test_cache_dir_from_olean_and_exit3_fallback(self):
         import argparse
         import os

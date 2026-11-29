@@ -394,7 +394,7 @@ def prior_index(directory):
     return index
 
 
-def prior_output(index, label, target, root, parse=True):
+def prior_output(index, label, target, root, parse=True, *, from_olean=None):
     """The prior's output for `label` if its command succeeded. A prior from
     another root must re-serialize byte-identically (so relocating its paths
     changes nothing else); one from this root is copied verbatim, and is
@@ -407,6 +407,8 @@ def prior_output(index, label, target, root, parse=True):
     receipt = json.loads(receipt.read_bytes())
     if receipt.get('exit') != 0:
         return None
+    if from_olean is not None and not prior_export_has_mode(output, from_olean):
+        return None
     same_root = Path(index['root']) == Path(root)
     if same_root and not parse:
         return receipt, None, log, output
@@ -418,6 +420,21 @@ def prior_output(index, label, target, root, parse=True):
     if not same_root and compact(data).encode() != raw.rstrip(b'\n'):
         return None
     return receipt, data, log, output
+
+
+def prior_export_has_mode(output, from_olean):
+    """Reuse an export only under the key for the mode that produced it."""
+    meta_path = output.with_name(output.name.removesuffix('.export.json') + '.meta.json')
+    try:
+        if meta_path.is_file():
+            meta = json.loads(meta_path.read_bytes())
+            if meta.get('meta_version') == 1 and meta.get('export_sha256') == file_sha(output):
+                return meta.get('from_olean') is from_olean
+        data = json.loads(output.read_bytes())
+    except ValueError:
+        return False
+    syntax = data.get('index', {}).get('naming_syntax') or {}
+    return bool(syntax.get('from_olean', False)) == from_olean
 
 
 def relocate_parts(parts, old_root, new_root):
@@ -601,7 +618,7 @@ def capture(args):
         return (lean_resolve(search_path, name) == parts['olean'] and artifact_parts(parts['olean']) == parts and
                 identity(parts) == index['artifacts'][name])
 
-    def try_cache_hit(key, module, label, target, target_meta, command):
+    def try_cache_hit(key, module, label, target, target_meta, command, *, from_olean):
         if cache_dir is None or key is None:
             return None
         cdir = cache_dir / 'exports'
@@ -617,7 +634,8 @@ def capture(args):
         except ValueError:
             return None
         if (meta.get('meta_version') != 1 or meta.get('schema_version') != FIDELITY.CURRENT_SCHEMA or
-                meta.get('module') != module or meta.get('export_sha256') != file_sha(c_exp) or
+                meta.get('module') != module or meta.get('from_olean') is not from_olean or
+                meta.get('export_sha256') != file_sha(c_exp) or
                 meta.get('source_sha256') != initial['modules'][module]['sha256']):
             return None
         shutil.copyfile(c_exp, target)
@@ -777,7 +795,7 @@ def capture(args):
                         '--resolved-out', str(resolved_path)]
             if wants_olean:
                 okey = olean_keys[module]
-                hit = try_cache_hit(okey, module, label, target, target_meta, cmd_elab)
+                hit = try_cache_hit(okey, module, label, target, target_meta, cmd_elab, from_olean=True)
                 if hit is not None:
                     provenance[module]['export'] = hit
                     export_modes[module] = 'cached-olean'
@@ -789,7 +807,7 @@ def capture(args):
                 fresh_calls.append((module, True, elab_keys[module], okey))
             else:
                 ekey = elab_keys[module]
-                hit = try_cache_hit(ekey, module, label, target, target_meta, cmd_elab)
+                hit = try_cache_hit(ekey, module, label, target, target_meta, cmd_elab, from_olean=False)
                 if hit is not None:
                     provenance[module]['export'] = hit
                     export_modes[module] = 'cached-elab'
@@ -834,13 +852,13 @@ def capture(args):
                 for p in (target, resolved_path):
                     if p.exists():
                         p.unlink()
-                hit = try_cache_hit(ekey, module, label, target, target_meta, cmd_elab)
+                hit = try_cache_hit(ekey, module, label, target, target_meta, cmd_elab, from_olean=False)
                 if hit is not None:
                     row = validate_and_meta(module, target, target_meta)
                     return module, row, hit, ekey
                 for index in indexes:
                     if (index['modules'].get(module) or {}).get('key') == ekey:
-                        found = prior_output(index, label, target, root, parse=False)
+                        found = prior_output(index, label, target, root, parse=False, from_olean=False)
                         if found is not None:
                             install_reused(index, *found, root, out, label, cmd_elab, target)
                             row = validate_and_meta(module, target, target_meta)
@@ -865,7 +883,8 @@ def capture(args):
             fallback_calls = []
             for module, label, target, target_meta, cmd_elab, matching, mode_tag, key_used in late_candidates:
                 for index in matching:
-                    found = prior_output(index, label, target, root, parse=False)
+                    found = prior_output(index, label, target, root, parse=False,
+                                         from_olean=(mode_tag == 'olean'))
                     if found is not None:
                         install_reused(index, *found, root, out, label, cmd_elab, target)
                         provenance[module]['export'] = dict(reused_from=str(index['directory']))
