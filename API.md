@@ -413,8 +413,8 @@ and calls `BlockChain.runCanonical` on a `CheckedBlockChain` parent;
 `CheckedBlockChain.ofRunCanonical` packages the accepted child. The
 substantial proof consumer is Blanc: its
 [`Blanc/Solvent.lean`](https://github.com/skbaek/blanc/blob/main/Blanc/Solvent.lean)
-proves that a WETH contract stays solvent across `stateTransitionAt`,
-`stateTransitionUsing`, `stateTransition` and `addBlockToChainAt`. That is a
+proves that a WETH contract stays solvent across every block transition of the
+Jaune revision Blanc pins (named there by that revision's entry points). That is a
 safety invariant over every reachable state, not a liveness claim. Blanc pins
 its own Jaune revision; its README records which one.
 

@@ -93,6 +93,40 @@ a symbolic-rule module has no row. Adding, removing or re-pinning a row is a
 reviewed decision, never a routine edit; see
 [`scripts/GATES.md`](scripts/GATES.md#destination-axiom-audit).
 
+**Execution adequacy and the fixture-to-record bridge (`Jaune/Check/ExecutionAdequacy.lean`).**
+Alongside the 52 rows of `scripts/ExecutionAxioms.lean`,
+[`Jaune/Check/ExecutionAdequacy.lean`](Jaune/Check/ExecutionAdequacy.lean)
+(built by the default `JauneChecks` library and included in `JauneUnionAxioms`)
+states twelve `example` equivalences and pins eleven `#expect_axioms` rows,
+each to `[Classical.choice, Quot.sound, propext]` (the twelfth, `Frame.run_iff`,
+is pinned in `scripts/ExecutionAxioms.lean`):
+- *Fixture evaluator (`evaluateFixtureBlockObserved_accepts_iff_of_onChain`):*
+  on a decoded fixture block (`decodeFixtureBlockBody`) normalized by
+  `rlpToBlock` whose parent is in an `OnChain` `ChainStore`,
+  `evaluateFixtureBlockObserved` accepts a child iff `fixtureChainConfig`
+  selects a fork, `checkBlockRlpSize` passes, and `BlockChain.runBlock`
+  succeeds with that child's `BlockChain` value.
+- *Frame and body (`Jaune.Frame.runTop_eq`, `Jaune.Block.runBodyRecorded_final`,
+  alongside `Jaune.Frame.run_iff`):* `Frame.run` agrees with `Frame.Run`,
+  `Frame.runTop` agrees on its settled result with `enterWith` followed by
+  `Frame.run >>= settle`, and `Block.runBodyRecorded` agrees on its final
+  prefix with `Block.runBody`.
+- *Block and history records (`Jaune.Block.Run.iff`, `Jaune.IsHistory.iff`,
+  `Jaune.IsHistory.unique`, `Jaune.History.iff`):* `Block.Run cfg` exists iff
+  `BlockChain.runBlock` succeeds, `IsHistory` and `History` exist iff
+  `BlockChain.runBlocks` succeeds, and the start state, configuration, and
+  block list uniquely determine the records and post-state.
+- *Contained frames (`Jaune.Block.Run.roots_run_entered`,
+  `Jaune.Block.Run.frames_run_entered`, `Jaune.History.roots_run_entered`,
+  `Jaune.History.frames_run_entered`):* every top-level root and inner frame
+  inside a `Block.Run` or `History` runs `Frame.run` from an `Entered` state.
+
+`scripts/assurance-manifest.json` registers all eleven rows alongside the 52
+destination rows (63 entries total), and `python3 scripts/check-assurance-manifest.py`
+verifies them on every push. This bridge connects the executable block
+evaluator to proof records; JSON parsing, fixture decoding, store/loop
+orchestration, and `IO` in `Main.lean` remain tested rather than proved.
+
 This audit's scope is that proof layer, not the whole library. A Jaune
 theorem outside it — `Bytes.sha256_eq_fips`, for example — has no pinned row
 here. Its axioms are stated in this document from `#print axioms`, which

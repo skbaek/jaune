@@ -227,7 +227,7 @@ One rule goes further than the target. It fails on a wide `currentGasLimit`,
 opcode pushing it. Jaune refuses them at parse, since a frontend cannot know that
 before executing and the alternative is pushing the value reduced.
 
-The width check does not bound the blob base fee. `fakeExpAux` retains every
+The width check does not bound the blob base fee. `fakeExponentialLoop` retains every
 accumulator, so a value that fits can still exhaust memory: a
 `currentExcessBlobGas` of `2^40` under `BLOBBASEFEE`, or a `parentExcessBlobGas`
 of `2^40` at Osaka with no opcode at all. Run such an input only under a memory
