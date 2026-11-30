@@ -26,8 +26,8 @@ individual declarations one by one.
 
 | class | meaning | what it covers |
 |---|---|---|
-| **supported** | Intended entry point for a task in this guide. Exercised at this revision by a checked example, a gate or the fixture runner. | The canonical execution modules: `Jaune.FrameRun.Basic`, `Jaune.FrameRun.Adequacy`, `Jaune.FrameRun.Prefix`, `Jaune.FrameRun.Views`, `Jaune.FrameRun.SettlementViews`, `Jaune.FrameRun.Order`, `Jaune.FrameRun.Decompose`, `Jaune.FrameRun.Calls`, `Jaune.FrameRun.CallsHistory`, `Jaune.FrameRun.Entered`, `Jaune.FrameRun.EnteredRoots`, `Jaune.FrameRun.Warmth`, `Jaune.FrameRun.KindCoherence`, `Jaune.SymbolicPush`, `Jaune.SymbolicArithmetic`. Also the entry-point families named in sections 3–5, such as `exec`, `Frame.runTop`, `TopLevel.run`, `Transaction.run`, the checked chain types, and `State`/`Storage` access, and the lemma families and modules named in section 6. |
-| **incidental** | Public only because Lean cannot hide it. It may be renamed, restated or removed in any commit, without notice. | Every other public declaration (section 6 lifts named families out of this class) in the `Jaune` library closure, such as interpreter internals in `Jaune.Machine`, `Jaune.Execution` and `Jaune.MessageCall.Totality`, and helper lemmas in `Jaune.Basic` and `Jaune.Types`. Also the `Fueled` residue lemmas in `Jaune.Fuel`, and the cached driver `Jaune.Implementation.CachedDriver` (an implementation module with the public `execFueledCached` and private equation `execFueled_eq_cached`, reached through `Jaune.MessageCall.Exec`). Runner-side modules outside `import Jaune` (`Jaune.T8n`, `Jaune.ChainStore`, `Jaune.FixtureException`, `Jaune.FixtureTransition`, `Jaune.MessageCall.Trace`, `Jaune.MessageCall.TraceJson`, `Jaune.MessageCall.TraceEvent`, `Jaune.Run.BodyFactsT8n`, `Jaune.Adapter.IO`, `Main`, `MemoryProbe`, `TraceMain`) are adapters, and the executable checks (`Jaune.BLSGuards` and the `Jaune.Check.*` modules, library `JauneChecks`) are checks; neither is proof surface. `scripts/layering.json` classifies every module. |
+| **supported** | Intended entry point for a task in this guide. Exercised at this revision by a checked example, a gate or the fixture runner. | The canonical execution modules: `Jaune.FrameRun.Basic`, `Jaune.FrameRun.Adequacy`, `Jaune.FrameRun.Prefix`, `Jaune.FrameRun.Views`, `Jaune.FrameRun.SettlementViews`, `Jaune.FrameRun.Order`, `Jaune.FrameRun.Decompose`, `Jaune.FrameRun.Calls`, `Jaune.FrameRun.CallsHistory`, `Jaune.FrameRun.Entered`, `Jaune.FrameRun.EnteredRoots`, `Jaune.FrameRun.Warmth`, `Jaune.FrameRun.KindCoherence`, `Jaune.SymbolicPush`, `Jaune.SymbolicArithmetic`. Also the entry-point families named in sections 3–5, such as `Frame.run`, `Frame.runTop`, `TopLevel.run`, `Transaction.run`, the checked chain types, and `State`/`Storage` access, and the lemma families and modules named in section 6. |
+| **incidental** | Public only because Lean cannot hide it. It may be renamed, restated or removed in any commit, without notice. | Every other public declaration (section 6 lifts named families out of this class) in the `Jaune` library closure, such as interpreter internals in `Jaune.Machine`, `Jaune.Execution` and `Jaune.MessageCall.Totality`, and helper lemmas in `Jaune.Basic` and `Jaune.Types`. Also the `Fueled` residue lemmas in `Jaune.Fuel`, and the cached driver `Jaune.Implementation.CachedDriver` (an implementation module with the public `Frame.runFueledCached` and private equation `Frame.runFueled_eq_cached`, reached through `Jaune.MessageCall.Exec`). Runner-side modules outside `import Jaune` (`Jaune.T8n`, `Jaune.ChainStore`, `Jaune.FixtureException`, `Jaune.FixtureTransition`, `Jaune.MessageCall.Trace`, `Jaune.MessageCall.TraceJson`, `Jaune.MessageCall.TraceEvent`, `Jaune.Run.BodyFactsT8n`, `Jaune.Adapter.IO`, `Main`, `MemoryProbe`, `TraceMain`) are adapters, and the executable checks (`Jaune.BLSGuards` and the `Jaune.Check.*` modules, library `JauneChecks`) are checks; neither is proof surface. `scripts/layering.json` classifies every module. |
 | **experimental** | Implemented and gated, but expected to change as its upstream target moves. | The Amsterdam lane: `amsterdamRules`, the `StateGasRules` / `stateGas` dimension, `prepareCallAmsterdam` / `prepareCreateAmsterdam` and their lemmas, the state-gas arms of `settle` and `resume`, and the `BlockAccessList` / `BlockAccessList*` family. Also the reusable axiom-audit command `#expect_axioms` (`scripts/AxiomAudit.lean`, library `Assurance`). |
 
 A module's class applies to all of its declarations unless this guide says
@@ -45,7 +45,9 @@ constructors and adequacy, the derivation operations and the symbolic rules.
 These are also the declarations the destination axiom audit pins. Their 52 rows
 are listed in [`scripts/ExecutionAxioms.lean`](scripts/ExecutionAxioms.lean),
 and each row's provenance is in
-[`scripts/assurance-manifest.json`](scripts/assurance-manifest.json).
+[`scripts/assurance-manifest.json`](scripts/assurance-manifest.json), which
+now records 63 entries: those 52 and the 11 execution-adequacy rows in
+[`Jaune/Check/ExecutionAdequacy.lean`](Jaune/Check/ExecutionAdequacy.lean).
 
 ## 1. Symbolic decoding and stepping
 
@@ -106,7 +108,7 @@ validity or message settlement, and they are not an all-opcodes rule set.
 example-local inversion `next` (line 140), then settles `STOP` with the example-local
 `halt_inv`. So every run has the stated outcome, not just the one that was built.
 [`interpreter`](Examples/Arithmetic.lean#L173) reads the answer of the total interpreter
-`exec` through adequacy. [`concrete`](Examples/Arithmetic.lean#L179) shows that the
+`Frame.run` through adequacy. [`concrete`](Examples/Arithmetic.lean#L179) shows that the
 premises can be met, at `g = 9` and `s = []`. The second negative check (line 214) keeps
 the build red if eight gas were ever accepted.
 [`Examples/Prefix.lean`](Examples/Prefix.lean) is one induction over prefixes: no
@@ -147,13 +149,14 @@ example's `halt_inv` for a step that exits. Whole runs and prefixes are unique
 (`Frame.Run.Prefix.unique` and the `Subsingleton` instances in `Jaune.FrameRun.Unique`),
 and `Frame.Run.exit_unique` says two whole runs from one start have one outcome.
 
-**Adequacy.** `Frame.Run.exec_iff r out` states
-`Nonempty (Frame.Run r (.exit out)) ↔ exec r = out`. It is fuel-free: `exec` is total, and
-the sufficiency proof discharges the fuel bound once (`execFueled_run_sufficientFuel`).
-`Frame.Run.canonical r` is the whole run of `exec r`. At frame level,
-`Frame.Returns.of_exec` names the result of a child entered and run through `exec`, and
-`Frame.runTop_eq` gives `Frame.runTop f` as the entry's own result, or as
-`exec r >>= settle f` for a frame entered into the interpreter.
+**Adequacy.** `Frame.run_iff r out` states
+`Nonempty (Frame.Run r (.exit out)) ↔ Frame.run r = out`. It is fuel-free: `Frame.run` is
+total, and the sufficiency proof discharges the fuel bound once
+(`Frame.runFueled_run_sufficientFuel`).
+`Frame.Run.canonical r` is the whole run of `Frame.run r`. At frame level,
+`Frame.Returns.of_run` names the result of a child entered and run through `Frame.run`, and
+`Frame.runTop_eq` gives `(Frame.runTop f).map Frame.TopResult.result` as the entry's own
+result, or as `Frame.run r >>= settle f` for a frame entered into the interpreter.
 
 **Traversal and observations.**
 - `Frame.Run.strongRec` is induction on the call depth left.
@@ -176,14 +179,16 @@ state `s` of the same frame; every child entered on the way has run to completio
 resumed. `Frame.Run.append` follows a prefix with a run from its endpoint, with the laws
 `stop_append`, `append_stop` and `append_assoc`. `Frame.Run.prefix_induction` proves a
 property of every endpoint from a same-frame step case and a call case, and
-`Frame.Run.exec_of_prefix` says the interpreter gives one outcome from both ends of a
+`Frame.Run.run_eq_of_prefix` says the interpreter gives one outcome from both ends of a
 prefix. A prefix carries no step count, and it does not stop inside a child.
 
 ### Calls, entered frames and warm addresses
 
 **Imports.** `import Jaune.FrameRun.Calls` gives the calls of a frame run;
-`Jaune.FrameRun.CallsHistory` lifts them to messages, transactions, bodies,
-blocks and kept histories. `Jaune.FrameRun.Entered` gives entered frames and
+`Jaune.FrameRun.CallsHistory` lifts them to `Root`, `TopLevel.Result`,
+`Transaction.Result`, `Body.Phase`, `Block.BodyRecord.Phases` and
+`Block.BodyRecord`; `History.calls` and `History.keptCalls` are in
+`Jaune.Run.History`. `Jaune.FrameRun.Entered` gives entered frames and
 their propagation over a run; `Jaune.FrameRun.EnteredRoots` proves that every
 top-level frame a validated block enters is entered. `Jaune.FrameRun.Warmth`
 gives warm (EIP-2929 accessed) addresses over a run, and
@@ -230,15 +235,16 @@ followed by the runs of its calls, at the same paths (`Call.path`).
 `keptCalls_site_mem_retainedNodes` places every kept call's caller among the
 retained nodes.
 
-The lifts follow the frame lifts: `Root.calls`, `TopLevel.Run.calls`,
-`TransactionRun.calls`, `BodyPhase.calls`, `BodyRun.calls`, `BlockRun.calls`,
-`KeptBlock.calls` and `KeptHistory.calls`, each with a `keptCalls` twin that
+The lifts follow the frame lifts: `Root.calls`, `TopLevel.Result.calls`,
+`Transaction.Result.calls`, `Body.Phase.calls`,
+`Block.BodyRecord.Phases.calls`, `Block.BodyRecord.calls` (`r.body.calls` for
+`r : Block.Run cfg`) and `History.calls`, each with a `keptCalls` twin that
 applies the root's own settlement as `Root.frames` does. No top-level frame
 appears in any of these lists, whether it entered code or finished at entry:
 a top-level frame was sent by no running frame, so it is not a call. The lists
 hold only the inner calls a running root spawns. A statement about every frame
 of a history, top-level frames included, also quantifies over the roots
-(`BlockRun.roots`) or the frames (`KeptHistory.frames`).
+(`Block.BodyRecord.roots`, `History.roots`) or the frames (`History.frames`).
 
 **Entered frames.** `Frame.Running.Entered r` says `r` is a running frame
 exactly as the semantics enters one: program counter zero, empty stack,
@@ -249,11 +255,14 @@ memory and return buffer, calldata shorter than `2 ^ 256` bytes (what
 `step_spawn_enter_entered` give it at a child's entry; `visits_entered`,
 `frames_entered` and `calls_ran_entered` propagate it from an entered root to
 every frame start of the run and to the run of every call.
-`KeptHistory.roots_entered`, `KeptHistory.frames_entered` and
-`KeptHistory.calls_ran_entered` discharge it for every frame of a kept history
-with no premise beyond the history itself. `KeptStep.of_transition` gives a
-kept step from every successful configured transition
-(`stateTransitionUsing`), so kept histories are inhabited by the importer's
+`Block.Run.roots_run_entered`, `Block.Run.frames_run_entered`,
+`History.roots_run_entered`, `History.frames_run_entered` and
+`History.calls_ran_entered` discharge it for every frame of a block record or
+a history with no premise beyond the record or history itself.
+`Block.Run.of_runBlock` gives a block record from every successful
+`BlockChain.runBlock`, and `Block.Run.iff`, `IsHistory.iff` and `History.iff`
+say a record or history exists exactly when `BlockChain.runBlock` or
+`BlockChain.runBlocks` succeeds, so histories are inhabited by the importer's
 own runs.
 
 A function-level statement of the form "a call to this code with this input
@@ -272,11 +281,11 @@ had at the call, whether the child succeeded or failed). Over a run,
 say every address accessed when a run starts is accessed at every visit, at
 the start of every frame it enters (inside reverted subtrees too) and at the
 start of every call that ran; `Frame.Run.Prefix.warm` says the same at the end
-of a same-frame prefix. `Root.frames_warm`, `KeptHistory.frames_warm` and
-`KeptHistory.calls_ran_warm` lift them to top-level roots: for a root of a kept
-history, a call of that root that ran, and an address in that root's starting
-set, the address is in the call's starting set. None of these facts has a fork
-or state-gas premise.
+of a same-frame prefix. `Root.frames_warm` lifts `frames_warm` to a top-level
+root: an address in the root's starting set is in the starting set of every
+frame the root enters. `History.roots` and `History.mem_calls` index a
+`History` for these facts: a call of a history is a call of one of its roots.
+None of these facts has a fork or state-gas premise.
 
 **Kind coherence.** `TopLevel.prepare_kindCoherent` needs the input message to
 carry a creation kind exactly when its code address is absent.
@@ -284,7 +293,7 @@ carry a creation kind exactly when its code address is absent.
 when it has no destination) and `TopLevel.systemInput_kindCoherent` (a system
 call's input is a call with its recipient as code address) discharge it for the
 two builders of a top-level input. They do not lift kind coherence to
-`TopLevel.run`, `BlockRun` or `KeptHistory`.
+`TopLevel.run`, `Block.BodyRecord`, `History` or `IsHistory`.
 
 ## 3. Frame, message and transaction execution
 
@@ -307,7 +316,7 @@ scripts/check-t8n.sh --case transfer-blockchain
 
 See [Examples/README.md, Transaction entry](Examples/README.md#transaction-entry).
 
-**Imports.** Use `import Jaune.MessageCall.Exec` for `exec` and `Frame.runTop`,
+**Imports.** Use `import Jaune.MessageCall.Exec` for `Frame.run` and `Frame.runTop`,
 `import Jaune.MessageCall.ResumeFacts` for what `resume` does with a child's result, and
 `import Jaune.MessageCall.DriverInvariants` for the same facts at a spawn a run reaches.
 `Jaune.FrameRun.Basic` already imports the four parts and the driver. Use
@@ -340,21 +349,22 @@ frame types are in `Jaune.MessageCall.Context` and `Jaune.MessageCall.Frame`.
 - `resume` (`Jaune.MessageCall.Parts`) hands the result back to the saved caller. It
   merges the child's state into the caller's by lifetime, then runs the calling opcode's
   push and output write.
-- `execFueled` (`Jaune.MessageCall.Driver`) is the fuel-bounded driver over these four,
-  and `exec` (`Jaune.MessageCall.Exec`) is the total interpreter over it. The compiled
+- `Frame.runFueled` (`Jaune.MessageCall.Driver`) is the fuel-bounded driver over these four,
+  and `Frame.run` (`Jaune.MessageCall.Exec`) is the total interpreter over it. The compiled
   code runs a cached twin of the driver, `Jaune.Implementation.CachedDriver`, through a
   proved `@[csimp]` equation; see [TRUSTED.md](TRUSTED.md).
 - `Frame.runTop` (`Jaune.MessageCall.Exec`) runs a top-level frame: it enters the frame
-  from its checkpoint, runs `exec`, and settles. `Frame.runTopWithRoot` also returns the
-  running frame it entered with, when it ran code. A top-level frame is a
-  `TopLevel.Input`'s message on its checkpoint; `Message.initialCheckpoint` builds that
-  checkpoint.
+  from its checkpoint, runs `Frame.run`, and settles. It returns
+  `Except Fault Frame.TopResult`: the settled result and, in
+  `root : Option Frame.Running`, the running frame it entered with, when it ran code.
+  A top-level frame is a `TopLevel.Input`'s message on its checkpoint;
+  `Message.initialCheckpoint` builds that checkpoint.
 
 **What is proved about it.**
 
-- `Jaune.MessageCall.MessageExecution` connects `exec` to `Frame.runTop`, in namespace
+- `Jaune.MessageCall.MessageExecution` connects `Frame.run` to `Frame.runTop`, in namespace
   `MessageExecution`:
-  - `runTop_eq_settle_exec_of_enter` gives the equation.
+  - `runTop_eq_settle_run_of_enter` gives the equation.
   - `enterWith_eq_run_of_notPrecompile`, `enterWith_eq_run_of_noCodeAddress`
     and `enterWith_eq_run_of_disablePrecompiles` discharge the entry.
   - `settle_ok_call`, `settle_revert` and `settle_halt` give the outcome
@@ -378,16 +388,16 @@ the message, its checkpoint and the authorization list. `TopLevel.prepare` eithe
 before any frame or supplies a frame. Without state gas, preparation handles the creation
 collision check or resolves authorization and delegation for a call. Under Amsterdam's
 state-gas rules it uses `TopLevel.prepareAmsterdamFrame`. The frame enters from its
-checkpoint, runs, and settles as in `Frame.runTop`. The resulting `TopLevel.Run` is a
-refusal, or the frame with its authorization refund and its `Frame.TopRun`: the running
+checkpoint, runs, and settles as in `Frame.runTop`. The resulting `TopLevel.Result` is a
+refusal, or the frame with its authorization refund and its `Frame.TopResult`: the running
 frame it entered with, when there was one, and the settled result.
 
 `Transaction.run block state bout tx index` applies one transaction on a `BlockContext`
 and the state before it, through `Transaction.admit`, `Transaction.prepare`,
-`TopLevel.run`, and `Transaction.settleRun`. Settlement reads the message run through
-`TopLevel.Run.settlement`, a `TopLevel.Settlement` (state, gas left, logs, accounts to
-delete, reads and writes), and `TopLevel.Run.refundCounter`. A successful transaction
-returns its `TransactionRun`, which includes the message run, gas settlement and receipt,
+`TopLevel.run`, and `Transaction.settle`. Settlement reads the message run through
+`TopLevel.Result.settlement`, a `TopLevel.Settlement` (state, gas left, logs, accounts to
+delete, reads and writes), and `TopLevel.Result.refundCounter`. A successful transaction
+returns its `Transaction.Result`, which includes the message run, gas settlement and receipt,
 together with the updated `BlockOutput`.
 
 The command-line entry for transactions is `lake exe jaune t8n`; see
@@ -399,13 +409,17 @@ forks it accepts. `Jaune.T8n` is runner code, not proof surface.
 **Demonstrated task.** Jaune has no Lean example for this layer. The fixture
 runner imports fixture blocks through the checked core.
 `Main.lean`'s `evaluateFixtureBlock` decodes once, builds a `CanonicalBlock`,
-and calls `addBlockToChainChecked` on a `CheckedBlockChain` parent. The
+and calls `BlockChain.runCanonical` on a `CheckedBlockChain` parent;
+`CheckedBlockChain.ofRunCanonical` packages the accepted child. The
 substantial proof consumer is Blanc: its
 [`Blanc/Solvent.lean`](https://github.com/skbaek/blanc/blob/main/Blanc/Solvent.lean)
 proves that a WETH contract stays solvent across `stateTransitionAt`,
 `stateTransitionUsing`, `stateTransition` and `addBlockToChainAt`. That is a
 safety invariant over every reachable state, not a liveness claim. Blanc pins
 its own Jaune revision; its README records which one.
+
+The executable fixture-to-record equivalences and their exact axiom checks are
+collected in [ExecutionAdequacy](Jaune/Check/ExecutionAdequacy.lean).
 
 **Imports.** `import Jaune.Transaction`. It brings in `Jaune.Fork` for `Fork`,
 `ForkRules` and `ChainConfig`.
@@ -418,26 +432,26 @@ its own Jaune revision; its README records which one.
 - `CheckedBlockChain` pairs a chain with evidence of retained-history validity
   and tip/state-root agreement. Build it with `CheckedBlockChain.ofGenesis` /
   `ofGenesis?`, or check an existing chain with `BlockChain.check`.
-- `stateTransitionChecked` and `addBlockToChainChecked` advance a checked
-  chain. `CheckedBlockChain.ofTransition` and `CheckedBlockChain.ofImport`
-  carry the evidence forward without recomputing it.
+- `BlockChain.runCanonical` checks a `CanonicalBlock`'s original wire length
+  and runs the block at the selected fork. `CheckedBlockChain.ofRunCanonical`
+  carries the evidence forward from an accepted envelope without recomputing
+  it. `BlockChain.runCanonical_accepts_iff` and
+  `runCanonical_single_accepts_iff` say acceptance is exactly the size check
+  and a successful `BlockChain.runBlock`.
 - `ConfiguredChain` (private constructor; build with `ConfiguredChain.of?`)
-  adds a validated `ChainConfig` activation schedule. It is driven by
-  `stateTransitionConfigured` and `CheckedBlockChain.ofConfiguredTransition`.
+  adds a validated `ChainConfig` activation schedule.
 
-**Raw entry points.** `stateTransitionAt`, `stateTransitionUsing`,
-`stateTransition`, `addBlockToChainAt`, `addBlockToChainUsing`,
-`addBlockToChain` and `rlpToBlock` remain for existing callers and statements
-that name them. `stateTransitionChecked_eq`, `stateTransitionConfigured_eq`
-and `addBlockToChainAt_eq_canonical` relate them to the checked forms.
+**Raw entry points.** `BlockChain.runBlock`, `BlockChain.runBlocks`,
+`BlockChain.runBlockAt` and `rlpToBlock` run over raw `BlockChain` values, for
+callers and statements that name them.
 
 **Proved facts.**
 
-- Canonicity is preserved: `stateTransitionAt_canonical`,
-  `stateTransitionUsing_canonical`, `applyBody_canonical`,
+- Canonicity is preserved: `Block.runBody_canonical`,
+  `BlockChain.runBlockWith_canonical`, `stateTransitionUsing_canonical`,
   `Transaction.run_canonical` and `TopLevel.run_canonical`.
-- The chain ID is preserved: `stateTransitionUsing_preserves_chainId`,
-  `addBlockToChainUsing_preserves_chainId`.
+- The chain ID is preserved: `BlockChain.runBlockWith_preserves_chainId`,
+  `BlockChain.runBlocks_chainId`.
 
 ## 5. State, accounts, rules, bytes, hashes and codecs
 
@@ -496,7 +510,7 @@ public codec meant for concrete evidence gets a structural twin and a
 | comparison flags and literal arithmetic | `Jaune.WordFacts` | `U256.{eq,lt,gt}Check_{ne,eq}_zero_iff`, `U256.eq_of_eqCheck_ne_zero`, `U256.not_lt_of_ltCheck_eq_zero`, `U256.lt_of_{lt,gt}Check_ne_zero`, `U256.{lt,gt}Check_eq_zero_of_toNat_le`, `U256.{lt,gt}Check_ne_zero_of_toNat_lt`, `Nat.toU256_{add,mul}_toU256`, `Nat.toU256_sub_toU256`, `U256.toNat_add_toU256_of_lt` | a branch flag (`EQ`, `LT`, `GT`, `ISZERO` of `EQ`) is discharged by one citation |
 | multiplicative arithmetic | `Jaune.MulDiv` | floor/ceiling `a * b / d` bounds, rounding direction, monotonicity, round-trip loss, and the guarded `U256` bridges (`U256.toNat_mul_mod`, `U256.toNat_mul_eq_of_mul_no_overflow`, `U256.toNat_div`, `U256.toNat_mulmod`, `U256.toNat_addmod`, …) | ratio pricing in token and vault contracts; every word statement is explicit about `% 2 ^ 256` or carries a no-overflow premise |
 | iterated rounded multiplication | `Jaune.RPow` | `mulRounded`, `rpow` and their error surface, with guarded `U256` bridges (`U256.toNat_mulRounded`, …) | Maker-shaped `rpow` loops; no word theorem hides wraparound |
-| memory charged before a CALL | `Jaune.MessageCall.MessageMemory`, `Jaune.MessageCall.MemoryAccounting` | the `calculateMessageCallGas_*` bounds and the per-kind memory accounting facts; across a spawn and the driver, `step_memory_accounting_output`, `exec_memory_accounting_output` and the call-spawn reply bounds in `Jaune.MessageCall.MemoryAccounting` | exact gas accounting across a call boundary; these facts do not bound arbitrary parent gas or complete the recursive memory/output invariant |
+| memory charged before a CALL | `Jaune.MessageCall.MessageMemory`, `Jaune.MessageCall.MemoryAccounting` | the `calculateMessageCallGas_*` bounds and the per-kind memory accounting facts; across a spawn and the driver, `step_memory_accounting_output`, `Frame.run_memory_accounting_output` and the call-spawn reply bounds in `Jaune.MessageCall.MemoryAccounting` | exact gas accounting across a call boundary; these facts do not bound arbitrary parent gas or complete the recursive memory/output invariant |
 | original-run STATICCALL stack and output-memory effects | `Jaune.MessageCall.StaticcallEffects` | `NextOp.staticcall_run_effects` | from the actual six-operand instruction run, on every fork including state gas: one status word replaces the operands; the output is a write of at most the requested byte count over both prepaid memory windows. No child-success or precompile premise; no gas or whole-world preservation claim |
 | excluding an interpreter child from an enabled native STATICCALL | `Jaune.MessageCall.NativePrecompile` | `MessageOp.step_staticcall_not_run_of_precompile` | from the actual six-operand stack, `rules.stateGas = none`, enabled `rules.isPrecompile` and effective direct code designation, the actual `MessageOp.step` spawn and `enter child = .run c` equations imply `False`; native failure outcomes are included, with no native-success premise |
 | evaluating concrete RLP in the kernel | `Jaune.RlpEval` | `Bytes.toRlpItem?_eq_toRlpItemStructural`, `Bytes.toRlpItemDiff?_eq_toRlpItemDiffStructural`, `Bytes.toRlpItems?_eq_toRlpItemsStructural`, `Rlp.Item.toBytes_eq_toBytesStructural`, `Rlp.Items.toBytes_eq_toBytesStructural`, `Nat.toBytes_eq_toBytesStructural`, and `DecidableEq Rlp.Item` | see below |

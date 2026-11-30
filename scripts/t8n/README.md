@@ -41,7 +41,7 @@ keeps the two modes byte-identical without hiding how inputs are composed.
 | `transfer-blockchain` | the default mode end to end: system operations, one successful transaction, empty withdrawals and requests |
 | `transfer-state-test` | the same inputs under `--state-test`: one transaction, no system operations |
 | `call-logs` | receipt logs, the receipt bloom, the block bloom and `logsHash` |
-| `reject-parse` | a transaction that never becomes a `Tx`, reported in `rejected`, with a later transaction still executing |
+| `reject-parse` | a transaction that never becomes a `Transaction`, reported in `rejected`, with a later transaction still executing |
 | `reject-execution` | a transaction rejected during execution — and, through `txRoot`, that its entry stays in the transactions trie |
 | `reject-middle` | three transactions with the middle one rejected, and the receipts of the other two |
 | `withdrawals` | the withdrawals trie and `withdrawalsRoot` |
@@ -219,7 +219,7 @@ rules keep the refusal from reaching further than the target does:
   `--state.reward` under proof of stake, and every transaction after the first
   under `--state-test`.
 - A transaction nonce from `2^64` to `2^256 - 1` is an ordinary rejection. The
-  target holds it in `U256` and raises `NonceOverflowError`; `Tx.nonce` is 64
+  target holds it in `U256` and raises `NonceOverflowError`; `Transaction.nonce` is 64
   bits, so Jaune rejects it at parse with the same `NONCE_IS_MAX` identity.
 
 One rule goes further than the target. It fails on a wide `currentGasLimit`,

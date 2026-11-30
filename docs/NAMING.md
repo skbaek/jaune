@@ -1214,7 +1214,7 @@ between modules, array literals and an unsupported-command refusal. The
 altered supported files still elaborate: the comparison is the failing
 control. Source restoration is byte-for-byte against the compiled baseline.
 This is tooling evidence; it does not replace WP's two real EVM executions or
-its actual `execFueled_eq_cached` attribute control.
+its actual `Frame.runFueled_eq_cached` attribute control.
 
 `python3 scripts/check-naming-command-tool.py [--output FRESH_DIRECTORY]`
 checks the supported command forms with the compiler. It requires the current

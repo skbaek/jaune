@@ -1,7 +1,7 @@
 # Producing execution traces
 
 `jaune-trace REQUEST.json NEW_OUTPUT_DIRECTORY` runs one explicitly identified
-message or signed transaction. Message mode uses `Jaune.Trace.runFrame`;
+message or signed transaction. Message mode uses `Jaune.Trace.runTop`;
 transaction mode uses `Jaune.Trace.runTransaction`. Both actual
 drivers carry kernel-checked execution erasure certificates to the existing
 public operations. The executable is a default build target and remains

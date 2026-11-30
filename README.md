@@ -457,14 +457,13 @@ closure report.
   therefore proves both the strict outer-block decoder image and the exact
   `block.toRlpItem.toBytes = raw` round trip, so a hand-built
   `Block`/`Header`/`Transaction` cannot be certified through it.
-- **Raw compatibility entry points remain** — `stateTransitionAt/Using`,
-  `addBlockToChainAt/Using`, `stateTransition`, `addBlockToChain`,
-  `rlpToBlock`, and friends — for existing callers and proof statements that
-  name them by type. They validate configured chain-ID agreement and
-  schedule usability up front, but a raw call does not itself recompute the
-  checked-snapshot invariants above on every invocation; build and store a
-  `CheckedBlockChain`/`ConfiguredChain` once and drive repeated execution
-  from it instead.
+- **Unchecked block and decode entry points remain** — `BlockChain.runBlock`,
+  `BlockChain.runBlocks`, `BlockChain.runBlockAt`, `BlockChain.runCanonical`,
+  and `rlpToBlock` — for callers and proof statements over raw `BlockChain`
+  values. They validate configured chain-ID agreement and schedule usability
+  up front, but do not by themselves carry or recompute the
+  `CheckedBlockChain` / `ConfiguredChain` invariants above; build and store a
+  `CheckedBlockChain` / `ConfiguredChain` once for repeated checked execution.
 - **Configured execution fails closed** before a chain's earliest
   implemented era rather than assuming every schedule's first activation
   sits at timestamp zero; the failing call reports which era is unsupported

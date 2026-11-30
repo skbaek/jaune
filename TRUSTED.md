@@ -28,7 +28,9 @@ three standard classical axioms — `propext`, `Classical.choice`, `Quot.sound` 
 and nothing else. Nothing in the Jaune library is `@[extern]`, `opaque`,
 `partial`, `native_decide`-backed, `bv_decide`-backed, or `sorry`-ed, and there
 is no `panic` in its import closure. What the theorems do *not* cover is
-the fixture harness (`Main.lean`, which no theorem mentions), the runner-side
+the JSON/IO fixture harness (`Main.lean`, outside the
+`evaluateFixtureBlockObserved_accepts_iff_of_onChain` block-acceptance
+equivalence), the runner-side
 and check modules outside the library's import closure, and the question of whether the
 theorems state the properties you actually care about. Conformance with the
 Ethereum fixture corpora is evidence from testing, not from proof, and this
@@ -65,7 +67,7 @@ the results it owns, and neither audit covers the other repository's results.
 **Jaune audits its canonical execution proof layer.**
 [`scripts/ExecutionAxioms.lean`](scripts/ExecutionAxioms.lean) holds 52
 `#expect_axioms` rows. They cover `Jaune.Frame.Run` and its constructors, adequacy
-(`Frame.Run.exec_iff`), the run order and node views, settlement
+(`Frame.run_iff`), the run order and node views, settlement
 lemmas, frame spawn lemmas, the symbolic PUSH and arithmetic rules, and the
 observations of the two execution examples. Every row pins exactly
 `Classical.choice`, `Quot.sound`, `propext`. A declaration whose closure
@@ -154,9 +156,9 @@ rg -n '^\s*@\[extern|^\s*axiom\s|^\s*opaque\s+\S+\s*:|\bsorry\b|^\s*partial\s+de
 ```
 
 Run the same scan unanchored — matching the bare words anywhere, comments
-included — and it returns 243 hits, none of them a declaration of these kinds.
-214 are audit rows in the check modules under `Jaune/Check/`: 164
-`#expect_axioms` rows, which name the axioms a theorem is allowed, and 50
+included — and it returns 317 hits, none of them a declaration of these kinds.
+288 are audit rows in the check modules under `Jaune/Check/`: 235
+`#expect_axioms` rows, which name the axioms a theorem is allowed, and 53
 `#union_axioms_of_modules` rows, which bound the axioms of every constant of a
 module. Thirteen are `extern` inside the English words "external" and
 "externally", in comments (opcode comments for `EXTCODESIZE` and its
@@ -214,7 +216,7 @@ scripts/check-integrity.sh
 ```
 
 Today: hygiene reports 1 occurrence, allowlisted (the `@[csimp]` row below);
-integrity reports 56 occurrences allowlisted, 0 pending, pending budget 0.
+integrity reports 51 occurrences allowlisted, 0 pending, pending budget 0.
 
 **The trust surface is now enforced, not merely reported.** `check-hygiene.sh`
 fails on any un-allowlisted `axiom`, `opaque`, `@[extern]`, `@[implemented_by]`,
@@ -224,9 +226,9 @@ fails on any un-allowlisted `axiom`, `opaque`, `@[extern]`, `@[implemented_by]`,
 `ConsensusKZGVectors.lean` and `MemoryProbe.lean`, and in
 the external-consumer smoke source, alongside the original `dbg_trace` and
 `sorry`. Every one of these counts is zero except one: the allowlist carries
-exactly one row, the proved `@[csimp]` substitution `execFueled_eq_cached`
+exactly one row, the proved `@[csimp]` substitution `Frame.runFueled_eq_cached`
 in `Jaune/Implementation/CachedDriver.lean`. It is a kernel-checked equality
-`execFueled = execFueledCached`, and it makes the compiled binary run the
+`Frame.runFueled = Frame.runFueledCached`, and it makes the compiled binary run the
 calldata-sharing implementation. The row's written justification is in the
 allowlist. So the claim this document makes about Jaune's trusted path is
 defended by a gate on every push rather than being a property of the source at
@@ -285,23 +287,23 @@ axiom audit](scripts/GATES.md#destination-axiom-audit)). Blanc, which does use
 with a dedicated check (`scripts/check.sh`) that rejects `_native.` axioms by
 name.
 
-**56 retained allowlist rows, zero pending.** 43 R3 rows for explicitly
-justified optimized or reference operations and 13 R4 rows for legacy renderers
+**51 retained allowlist rows, zero pending.** 43 R3 rows for explicitly
+justified optimized or reference operations and 8 R4 rows for legacy renderers
 and external parser boundaries — and **no R2 rows at all**, so there is no
 `panic` anywhere in the closure. Every retained row is a reviewed `KEEP` naming
 its wrapper, theorem, adapter, or boundary; no `PENDING` row remains and the
 budget is 0. A retained row is a **scoped, mechanically checked exception**, not
-an unclassified defect — but it is an exception, and 56 of them is the honest
+an unclassified defect — but it is an exception, and 51 of them is the honest
 count of places where the strong reading of "no raw bang operations, no
 stringly-typed errors" does not literally hold.
 
-**Thirty-eight `Jaune/` modules are outside the gate's closure.** None is in
+**Thirty-nine `Jaune/` modules are outside the gate's closure.** None is in
 `Jaune.lean`'s transitive import closure, so R2 and R3 do not inventory them:
 the runner-side adapters (`Jaune/ChainStore.lean`, `Jaune/FixtureException.lean`,
 `Jaune/FixtureTransition.lean`, `Jaune/T8n.lean`, `Jaune/MessageCall/Trace.lean`,
 `Jaune/MessageCall/TraceJson.lean`, `Jaune/MessageCall/TraceEvent.lean`,
 `Jaune/Run/BodyFactsT8n.lean`, `Jaune/Adapter/IO.lean`) and the executable
-checks (`Jaune/BLSGuards.lean` and the twenty-eight `Jaune/Check/*.lean`
+checks (`Jaune/BLSGuards.lean` and the twenty-nine `Jaune/Check/*.lean`
 modules, library `JauneChecks`). `scripts/layering.json` classifies each. This is deliberate — none is
 consensus surface, and no module of the closure imports one — and R1 and the
 hygiene gate reach all of them, R4 reaches `Jaune/ChainStore.lean` and
@@ -309,11 +311,14 @@ hygiene gate reach all of them, R4 reaches `Jaune/ChainStore.lean` and
 cover" deserves the boundary stated rather than inferred from a comment in a
 shell script.
 
-**`Main.lean` is in no proof cone.** The fixture harness is about 2,000 lines of `IO`
-that parse JSON, select cases, and compare roots. Every conformance claim this
-project makes passes through code that no theorem covers. R1 and R4 reach it;
-no proof does. It is tested, not proved, and that distinction is the point of
-the next section.
+**`Main.lean` is tested, not proved, apart from one equivalence.** The fixture harness is about 2,000 lines of `IO`
+that parse JSON, select cases, and compare roots. The exception is
+`evaluateFixtureBlockObserved_accepts_iff_of_onChain` (`Main.lean:927`), the
+block-acceptance equivalence between the fixture evaluator and
+`BlockChain.runBlock`. JSON parsing, `decodeFixtureBlockBody`, store and loop
+orchestration, and `IO` remain tested rather than proved, so every conformance
+claim this project makes still passes through code that no theorem covers. R1
+and R4 reach it. That distinction is the point of the next section.
 
 ## Testing versus proof
 
@@ -421,7 +426,7 @@ the corpus it runs over. The last eight rows are the consensus layer's
 
 | Primitive | Reference (standard, section) | Transcription source | Proved (theorem names) | Tested only (corpora) |
 |---|---|---|---|---|
-| `Keccak-256` (KECCAK256 opcode, not a precompile) | NIST FIPS 202 §3 (`Keccak-p[1600,24]`), §4 (sponge), §5.1-5.2 (`pad10*1`, `KECCAK[c]`), Appendix B.1; Ethereum's KEC is `KECCAK[512](M, 256)` without SHA-3 domain bits | Port of the SHA3IUF C implementation (`Jaune/Hash.lean:281-282`); independent transcription `Jaune/KeccakSpec.lean` | `Bytes.keccak_eq_fips`, `ByteArray.keccak_eq_fips` and `ByteArray.keccak_eq_fips_of_le` (`Jaune/KeccakSpec.lean`), via `Keccak.FIPS.permutation_eq_keccakP` and the older `KECCAK.permutation_eq_referencePermutation` (kernel equals its in-file port); opcode-side `PlainOp.runCore_keccak256_eq_reference` (`Jaune/MessageCall/KeccakFacts.lean:41`) relates the opcode to `Bytes.keccak` | `Jaune/Check/KeccakSpec.lean` empty-string guard; `check-u256.sh` keccak/keccak_ba vectors vs pinned EELS (83 cases; they test the hash value, which the theorems now state); fixture suites |
+| `Keccak-256` (KECCAK256 opcode, not a precompile) | NIST FIPS 202 §3 (`Keccak-p[1600,24]`), §4 (sponge), §5.1-5.2 (`pad10*1`, `KECCAK[c]`), Appendix B.1; Ethereum's KEC is `KECCAK[512](M, 256)` without SHA-3 domain bits | Port of the SHA3IUF C implementation (`Jaune/Hash.lean:281-282`); independent transcription `Jaune/KeccakSpec.lean` | `Bytes.keccak_eq_fips`, `ByteArray.keccak_eq_fips` and `ByteArray.keccak_eq_fips_of_le` (`Jaune/KeccakSpec.lean`), via `Keccak.FIPS.permutation_eq_keccakP` and the older `KECCAK.permutation_eq_referencePermutation` (kernel equals its in-file port); opcode-side `PlainOp.stepCore_keccak256_eq_reference` (`Jaune/MessageCall/KeccakFacts.lean:41`) relates the opcode to `Bytes.keccak` | `Jaune/Check/KeccakSpec.lean` empty-string guard; `check-u256.sh` keccak/keccak_ba vectors vs pinned EELS (83 cases; they test the hash value, which the theorems now state); fixture suites |
 | `SHA-256` (0x02) | NIST FIPS 180-4 §4.1.2, §4.2.2, §5.1.1, §5.2.1, §5.3.3, §6.2.2 | Port of Mosnier's C (`Jaune/Hash.lean:158-159`); independent transcription `Jaune/SHA256Spec.lean:14-16` | `Bytes.sha256_eq_fips` (`Jaune/SHA256Spec.lean:740`) | `scripts/vectors/sha256.json` (81 cases); `check-vectors.sh`; fixtures |
 | `RIPEMD-160` (0x03) | Dobbertin-Bosselaers-Preneel, FSE 1996 (Appendix A pseudo-code); ISO/IEC 10118-3:2004 (Dedicated Hash-Function 1); Yellow Paper Appendix E | Port of tiny-ripemd160 C (`Jaune/Hash.lean:11-12`); reference transcription `Jaune/RIPEMD160Spec.lean` | none (agreement shown by `#guard`s only) | `Jaune/Check/RIPEMD160Spec.lean` guards (8 published test values; kernel agreement on those plus 13 seam lengths); `scripts/vectors/ripemd160.json` (85 cases); fixtures |
 | `BLAKE2 F` (0x09) | RFC 7693 §3.2 (F), §3.1 (G), §2.6-2.7; EIP-152 (framing) | `Blake2.compress` (`Jaune/Precompiles.lean:455`), source previously unstated; reference transcription `Jaune/Blake2Spec.lean` | none about values (`Blake2.roundWorkingVector_toArray`, `Blake2.roundsWorkingVector_toArray` relate the optimized rounds to the in-file readable rounds, not to the standard) | `Jaune/Check/Blake2Spec.lean` guards (EIP-152 vectors 4-7, four framing-failure classes, `BLAKE2b-512("abc")`, production agreement); `scripts/vectors/blake2F.json` (5 cases); fixtures |
@@ -637,7 +642,7 @@ As for SHA-256 below, the theorem does not excuse a reader from checking the
 right-hand side against the standard. `scripts/check-u256.sh`'s 83 keccak
 vectors test the hash value itself, which the theorems now state; they are
 kept unchanged for now. The opcode's call site is covered separately, by
-`PlainOp.runCore_keccak256_eq_reference` and the fixture corpora.
+`PlainOp.stepCore_keccak256_eq_reference` and the fixture corpora.
 
 **`Jaune.Bytes.sha256_eq_fips` in `Jaune/SHA256Spec.lean` is a stronger claim
 than `permutation_eq_referencePermutation`, and the whole of the difference is the reference.** The

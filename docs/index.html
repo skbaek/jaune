@@ -479,13 +479,13 @@ footer a:hover{color:var(--ink)}
         <span class="tick">1.1 — one definition per rule</span>
         <h3>The spec is the executable</h3>
         <p class="dim">
-          The Lean definitions that theorems quantify over — <span class="mono">exec</span>,
-          <span class="mono">stateTransitionUsing</span>, <span class="mono">addBlockToChainUsing</span> —
+          The Lean definitions that theorems quantify over — <span class="mono">Frame.run</span>,
+          <span class="mono">BlockChain.runBlock</span>, <span class="mono">BlockChain.runCanonical</span> —
           are the definitions Lean compiles into the binary that runs the fixture corpus.
           There is no reference model to drift out of sync, because each rule of the protocol
           is written down exactly once. The one place the binary runs something else is declared:
-          a calldata-sharing <span class="mono">execFueledCached</span> replaces
-          <span class="mono">execFueled</span> in compiled code, through an
+          a calldata-sharing <span class="mono">Frame.runFueledCached</span> replaces
+          <span class="mono">Frame.runFueled</span> in compiled code, through an
           <span class="mono">@[csimp]</span> theorem proving the two equal; the sharing applies on
           the pre-Amsterdam forks.
         </p>
@@ -897,16 +897,16 @@ footer a:hover{color:var(--ink)}
 <pre><span class="c">-- Fuel strictly above the gas measure can never exhaust.</span>
 <span class="c">-- The measure is gasLeft plus any spilled Amsterdam state</span>
 <span class="c">-- gas; on every earlier fork it is exactly gasLeft.</span>
-<span class="k">theorem</span> <span class="d">execFueled_ne_exhausted</span> (evm : <span class="t">Evm</span>) (fuel : <span class="t">Nat</span>)
-    (h : evm.dyna.gasMeasure &lt; fuel) :
-    execFueled evm fuel ≠ <span class="t">Fueled</span>.exhausted
+<span class="k">theorem</span> <span class="d">Frame.runFueled_ne_exhausted</span> (r : <span class="t">Frame.Running</span>) (fuel : <span class="t">Nat</span>)
+    (h : r.state.machine.gasMeasure &lt; fuel) :
+    Frame.runFueled r fuel ≠ <span class="t">Fueled</span>.exhausted
 
 <span class="c">-- The additive constant is 1 — the tight bound.</span>
 <span class="k">def</span> <span class="d">sufficientFuel</span> (gas : <span class="t">Nat</span>) : <span class="t">Nat</span> := gas + 1
 
 <span class="c">-- The total interpreter. Fuel is an implementation detail,</span>
 <span class="c">-- discharged by proof at the definition site.</span>
-<span class="k">def</span> <span class="d">exec</span> (evm : <span class="t">Evm</span>) : <span class="t">Except</span> (<span class="t">EvmError</span> × <span class="t">Devm</span>) <span class="t">Devm</span></pre>
+<span class="k">def</span> <span class="d">Frame.run</span> (r : <span class="t">Frame.Running</span>) : <span class="t">Except</span> <span class="t">Fault</span> <span class="t">Frame.Exit</span></pre>
         </div>
         <p class="cap"><b>Fig. 4</b> — the sufficiency result, closed 2026-07 and restated in 2026-09
           over the two-reservoir gas measure Amsterdam’s metering needs. A gas-decrease corpus over
@@ -927,11 +927,11 @@ footer a:hover{color:var(--ink)}
             relational type and this equivalence now live in Jaune itself
             (<span class="mono">Jaune/FrameRun/Adequacy.lean</span>), so a proof author needs no second package:
           </p>
-          <pre style="margin:0;padding:12px 14px;background:var(--shade);border:1px solid var(--rule);overflow-x:auto;font-family:var(--mono);font-size:.74rem;line-height:1.7"><span class="k">theorem</span> <span class="d">Frame.Run.exec_iff</span> (r : <span class="t">Frame.Running</span>) (out : <span class="t">Except</span> <span class="t">Fault</span> <span class="t">Frame.Exit</span>) :
-    <span class="t">Nonempty</span> (<span class="t">Frame.Run</span> r (.exit out)) ↔ exec r = out</pre>
+          <pre style="margin:0;padding:12px 14px;background:var(--shade);border:1px solid var(--rule);overflow-x:auto;font-family:var(--mono);font-size:.74rem;line-height:1.7"><span class="k">theorem</span> <span class="d">Frame.run_iff</span> (r : <span class="t">Frame.Running</span>) (out : <span class="t">Except</span> <span class="t">Fault</span> <span class="t">Frame.Exit</span>) :
+    <span class="t">Nonempty</span> (<span class="t">Frame.Run</span> r (.exit out)) ↔ Frame.run r = out</pre>
           <p class="dim" style="font-size:.94rem;margin:14px 0 0">
             And the seeding is provably an implementation detail:
-            <span class="mono">execFueled_run_mono</span> shows more fuel never changes a reached
+            <span class="mono">Frame.runFueled_run_mono</span> shows more fuel never changes a reached
             result, so no semantic choice is hiding in the constant.
           </p>
         </div>
@@ -1133,7 +1133,8 @@ footer a:hover{color:var(--ink)}
         <div class="left"><div class="layer">the ground</div><div class="thmname">exec · stateTransitionUsing · Jaune</div></div>
         <div class="right"><p><strong>Jaune’s executable semantics.</strong> The definitions every rung above is
           stated over — the same ones the fixture runner of §3 compiles. Blanc pins Jaune by
-          immutable commit, so its proofs are about exactly the Lean sources it builds.</p></div>
+          immutable commit, so its proofs are about exactly the Lean sources it builds; the
+          names on this ladder are those of the Jaune API at the case study’s pinned revision.</p></div>
       </div>
     </div>
 

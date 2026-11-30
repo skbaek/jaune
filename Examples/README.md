@@ -11,7 +11,7 @@ call context, world, substate and trail are variables. It proves decoding and co
 raw-frame execution of `PUSH1 a; PUSH1 b; STOP`, starting with six gas and an empty
 stack. The result has the two operand words on its stack, zero gas and unchanged
 world, substate and trail. `interpreter` connects the constructed run to total
-`Jaune.exec` through adequacy.
+`Jaune.Frame.run` through adequacy.
 
 The reusable `Jaune.SymbolicPush` rules describe success, insufficient gas and
 stack overflow. Success requires enough gas and fewer than 1024 stack entries.
@@ -22,7 +22,7 @@ claims. The bytecode example uses PUSH1; it does not establish support for every
 instruction or fork-specific opcode.
 
 The `Jaune.FrameRun.Basic` module owns the canonical run type `Jaune.Frame.Run`, and
-`Jaune.FrameRun.Adequacy` its adequacy theorem `Jaune.Frame.Run.exec_iff`; importing a
+`Jaune.FrameRun.Adequacy` its adequacy theorem `Jaune.Frame.run_iff`; importing a
 Blanc package is unnecessary. `Jaune.FrameRun.Order`, `Jaune.FrameRun.SettlementViews` and
 `Jaune.FrameRun.Views` expose sub-run order, settlement and occurrence support
 respectively. Compiler and contract-specific APIs remain in Blanc.
@@ -40,7 +40,7 @@ which two bytes never reach), and `final_gas` is `g - 9`.
 `result` is the composition step: it takes an arbitrary whole `Jaune.Frame.Run`
 from the start state and inverts it one continuing step at a time (`next`), then
 settles the `STOP` with the example's own `halt_inv`, so every run has the stated
-outcome. `interpreter` reads the total `Jaune.exec` result through adequacy.
+outcome. `interpreter` reads the total `Jaune.Frame.run` result through adequacy.
 
 `Jaune.SymbolicArithmetic` covers `ADD`, `SUB` and `MUL` (the `Op` family) with a
 success rule, an out-of-gas rule and a stack-underflow rule, plus `prepend` for
