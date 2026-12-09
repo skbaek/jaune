@@ -1,6 +1,6 @@
 import Jaune.Run.BlockRecord
 import Jaune.Run.RunBlockFacts
-import Jaune.FrameRun.EnteredRoots
+import Jaune.FrameRun.EnteredExecutions
 
 /-!
 # The record of a block the chain ran: equivalence, determinacy, bridges
@@ -100,17 +100,17 @@ theorem unique {r r' : Block.Run cfg} (hp : r.parent = r'.parent) (hb : r.block 
 
 /-- Every top-level frame a record's body enters is a run of `Frame.run` from its recorded
 entry state, and that state is entered; the record is the only premise. -/
-theorem roots_run_entered (r : Block.Run cfg) :
-    ∀ root ∈ r.body.roots, Frame.run root.running = root.outcome ∧ root.running.Entered :=
-  fun root hr => ⟨(Frame.run_iff _ _).mp ⟨root.run⟩,
-    Block.BodyRecord.roots_entered r.run_eq r.gasLimit_lt root hr⟩
+theorem executions_run_entered (r : Block.Run cfg) :
+    ∀ execution ∈ r.body.executions, Frame.run execution.running = execution.outcome ∧ execution.running.Entered :=
+  fun execution hr => ⟨(Frame.run_iff _ _).mp ⟨execution.run⟩,
+    Block.BodyRecord.executions_entered r.run_eq r.gasLimit_lt execution hr⟩
 
 /-- Every frame inside a top-level frame of a record's body is a run of `Frame.run` from its
 recorded entry state, and that state is entered. -/
-theorem frames_run_entered (r : Block.Run cfg) {root : Root} (hr : root ∈ r.body.roots) :
-    ∀ n ∈ root.run.frames, Frame.run n.start = n.exit ∧ n.start.Entered :=
+theorem frames_run_entered (r : Block.Run cfg) {execution : TopLevel.Execution} (hr : execution ∈ r.body.executions) :
+    ∀ n ∈ execution.run.frames, Frame.run n.start = n.exit ∧ n.start.Entered :=
   fun n hn => ⟨(Frame.run_iff _ _).mp ⟨n.run⟩,
-    Frame.Run.frames_entered root.run (r.roots_run_entered root hr).2 hn⟩
+    Frame.Run.frames_entered execution.run (r.executions_run_entered execution hr).2 hn⟩
 
 /-- Every kept frame of a record's body is a run of `Frame.run` from its recorded start. -/
 theorem kept_run_eq (r : Block.Run cfg) : ∀ k ∈ r.body.frames, Frame.run k.node.start = k.node.exit :=

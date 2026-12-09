@@ -85,19 +85,19 @@ example {cfg : ChainConfig} {start now : BlockChain} {blocks : List Block} :
 /-! ## The frames a record contains -/
 
 example {cfg : ChainConfig} (r : Block.Run cfg) :
-    ∀ root ∈ r.body.roots, Frame.run root.running = root.outcome ∧ root.running.Entered :=
-  r.roots_run_entered
+    ∀ execution ∈ r.body.executions, Frame.run execution.running = execution.outcome ∧ execution.running.Entered :=
+  r.executions_run_entered
 
-example {cfg : ChainConfig} (r : Block.Run cfg) {root : Root} (hr : root ∈ r.body.roots) :
-    ∀ n ∈ root.run.frames, Frame.run n.start = n.exit ∧ n.start.Entered :=
+example {cfg : ChainConfig} (r : Block.Run cfg) {execution : TopLevel.Execution} (hr : execution ∈ r.body.executions) :
+    ∀ n ∈ execution.run.frames, Frame.run n.start = n.exit ∧ n.start.Entered :=
   r.frames_run_entered hr
 
 example (hist : History) :
-    ∀ root ∈ hist.roots, Frame.run root.running = root.outcome ∧ root.running.Entered :=
-  hist.roots_run_entered
+    ∀ execution ∈ hist.executions, Frame.run execution.running = execution.outcome ∧ execution.running.Entered :=
+  hist.executions_run_entered
 
-example (hist : History) {root : Root} (hr : root ∈ hist.roots) :
-    ∀ n ∈ root.run.frames, Frame.run n.start = n.exit ∧ n.start.Entered :=
+example (hist : History) {execution : TopLevel.Execution} (hr : execution ∈ hist.executions) :
+    ∀ n ∈ execution.run.frames, Frame.run n.start = n.exit ∧ n.start.Entered :=
   hist.frames_run_entered hr
 
 end Jaune
@@ -109,7 +109,7 @@ end Jaune
 #expect_axioms Jaune.IsHistory.iff [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.IsHistory.unique [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.History.iff [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.Block.Run.roots_run_entered [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Block.Run.executions_run_entered [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Block.Run.frames_run_entered [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.History.roots_run_entered [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.History.executions_run_entered [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.History.frames_run_entered [Classical.choice, Quot.sound, propext]

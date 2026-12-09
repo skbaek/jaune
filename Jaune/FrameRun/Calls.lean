@@ -63,7 +63,7 @@ This filters on the caller's survival only (`c.site.kept`), not on the call's ow
 call's own child may have reverted, halted or failed its code deposit, and `c.result` says which.
 For calls whose effects persist, filter further on `c.result`; unlike `committedFrames` and
 `descendantFrames`, this view does not check the child's settlement. The root's own
-settlement, such as a top-level creation's code deposit, is not applied here; `Root.keptCalls`
+settlement, such as a top-level creation's code deposit, is not applied here; `TopLevel.Execution.keptCalls`
 applies it. -/
 def keptCalls {r out} (t : Frame.Run r (.exit out)) : List Call :=
   if Frame.rawFinished out then (calls t).filter (·.site.kept) else []

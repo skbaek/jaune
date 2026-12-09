@@ -138,7 +138,7 @@
   "Jaune.FrameRun.Calls": "proof",
   "Jaune.FrameRun.CallsHistory": "proof",
   "Jaune.FrameRun.Entered": "proof",
-  "Jaune.FrameRun.EnteredRoots": "proof",
+  "Jaune.FrameRun.EnteredExecutions": "proof",
   "Jaune.FrameRun.Sized": "proof",
   "Jaune.FrameRun.Warmth": "proof",
   "Jaune.FrameRun.KindCoherence": "proof",

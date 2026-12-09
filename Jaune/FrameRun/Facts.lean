@@ -9,7 +9,7 @@ import Jaune.Run.InterimResultFacts
 # `Exec`-free restatements over the checked frame sequence (goal `jaune-shape-and-names-v1`, G2b)
 
 The checked derivation facts that `Checked.Frame.Run` did not already state, with the same
-conclusions: the canonical derivation is inhabited, a failed root retains no node, and the
+conclusions: the canonical derivation is inhabited, a failed execution retains no node, and the
 same-frame continuation is reflexive, transitive and well-founded.
 -/
 
@@ -69,7 +69,7 @@ namespace Jaune
 
 /-- A top-level message call that ran code: the call as posed, the machine at the first
 instruction of the called code, and the fact that entering the call gives that machine. -/
-structure Root where
+structure TopLevel.Execution where
   /-- The call as posed: its message, and the checkpoint to fall back to if it fails. -/
   frame : Frame
   /-- The machine at the first instruction of the called code. -/
@@ -77,78 +77,82 @@ structure Root where
   /-- Entering the call from its checkpoint reaches code, at `running`. -/
   entered : enterWith frame frame.checkpoint = .run running
 
-def Root.ofEntry (frame : Frame) (running : Frame.Running)
-    (entered : enterWith frame frame.checkpoint = .run running) : Root :=
+def TopLevel.Execution.ofEntry (frame : Frame) (running : Frame.Running)
+    (entered : enterWith frame frame.checkpoint = .run running) : TopLevel.Execution :=
   ⟨frame, running, entered⟩
 
 /-- How the called code stopped, before settlement. -/
-def Root.outcome (root : Root) : Except Fault Frame.Exit := Frame.run root.running
+def TopLevel.Execution.outcome (execution : TopLevel.Execution) : Except Fault Frame.Exit :=
+  Frame.run execution.running
 
 /-- The whole execution of the called code, nested calls included. -/
-def Root.run (root : Root) : Frame.Run root.running (.exit root.outcome) :=
-  Frame.Run.canonical root.running
+def TopLevel.Execution.run (execution : TopLevel.Execution) :
+    Frame.Run execution.running (.exit execution.outcome) :=
+  Frame.Run.canonical execution.running
 
-def Root.settled (root : Root) : Except Fault Frame.Result :=
-  root.outcome >>= settle root.frame
+def TopLevel.Execution.settled (execution : TopLevel.Execution) : Except Fault Frame.Result :=
+  execution.outcome >>= settle execution.frame
 
-/-- The root's own settlement can roll back a successful raw execution, including code deposit. -/
-def Root.frames (root : Root) : List Frame.Run.Kept :=
-  if Frame.settlementCommits root.frame root.outcome then root.run.committedFrames else []
+/-- The execution's own settlement can roll back a successful raw execution, including code deposit. -/
+def TopLevel.Execution.frames (execution : TopLevel.Execution) : List Frame.Run.Kept :=
+  if Frame.settlementCommits execution.frame execution.outcome then execution.run.committedFrames else []
 
-theorem Root.frames_of_failed {root : Root}
-    (failed : Frame.settlementCommits root.frame root.outcome = false) : root.frames = [] := by
-  simp [Root.frames, failed]
+theorem TopLevel.Execution.frames_of_failed {execution : TopLevel.Execution}
+    (failed : Frame.settlementCommits execution.frame execution.outcome = false) : execution.frames = [] := by
+  simp [TopLevel.Execution.frames, failed]
 
-theorem Root.frames_of_success {root : Root}
-    (success : Frame.settlementCommits root.frame root.outcome = true) :
-    root.frames = root.run.committedFrames := by
-  simp [Root.frames, success]
+theorem TopLevel.Execution.frames_of_success {execution : TopLevel.Execution}
+    (success : Frame.settlementCommits execution.frame execution.outcome = true) :
+    execution.frames = execution.run.committedFrames := by
+  simp [TopLevel.Execution.frames, success]
 
-/-- The code root a top-level frame enters, from its checkpoint; none when the frame finishes at
+/-- The code execution a top-level frame enters, from its checkpoint; none when the frame finishes at
 entry, such as a precompile. -/
-def Frame.enteredRoot (frame : Frame) : Option Root :=
+def Frame.topLevelExecution? (frame : Frame) : Option TopLevel.Execution :=
   match entered : enterWith frame frame.checkpoint with
   | .run running => some ⟨frame, running, entered⟩
   | .done _ => none
 
-theorem Frame.enteredRoot_eq_some {frame : Frame} {root : Root} (entry : frame.enteredRoot = some root) :
+theorem Frame.topLevelExecution?_eq_some {frame : Frame} {execution : TopLevel.Execution}
+    (entry : frame.topLevelExecution? = some execution) :
     ∃ running, ∃ entered : enterWith frame frame.checkpoint = .run running,
-      root = Root.ofEntry frame running entered := by
-  unfold Frame.enteredRoot at entry
+      execution = TopLevel.Execution.ofEntry frame running entered := by
+  unfold Frame.topLevelExecution? at entry
   split at entry
   · next running entered => exact ⟨running, entered, (Option.some.inj entry).symm⟩
   · cases entry
 
-/-- A root's frame enters the root itself. -/
-theorem Root.enteredRoot_frame (root : Root) : root.frame.enteredRoot = some root := by
-  unfold Frame.enteredRoot
+/-- An execution's frame enters the execution itself. -/
+theorem TopLevel.Execution.frame_topLevelExecution? (execution : TopLevel.Execution) :
+    execution.frame.topLevelExecution? = some execution := by
+  unfold Frame.topLevelExecution?
   split
   · next running entered =>
-    obtain ⟨frame, running', entered'⟩ := root
+    obtain ⟨frame, running', entered'⟩ := execution
     have same : Frame.Entry.run running = .run running' := entered.symm.trans entered'
     cases same
     rfl
-  · next result done => exact absurd (done.symm.trans root.entered) (by simp)
+  · next result done => exact absurd (done.symm.trans execution.entered) (by simp)
 
-/-- A refusal or a completion at entry, such as a precompile, contributes no code root. -/
-def TopLevel.Result.enteredRoot : TopLevel.Result → Option Root
+/-- A refusal or a completion at entry, such as a precompile, contributes no code execution. -/
+def TopLevel.Result.execution? : TopLevel.Result → Option TopLevel.Execution
   | .refused _ => none
-  | .frame f _ _ => f.enteredRoot
+  | .frame f _ _ => f.topLevelExecution?
 
 def TopLevel.Result.frames (run : TopLevel.Result) : List Frame.Run.Kept :=
-  run.enteredRoot.toList.flatMap Root.frames
+  run.execution?.toList.flatMap TopLevel.Execution.frames
 
-theorem Frame.runTop_settled {frame : Frame} {result : Frame.Result} {root : Root}
-    (accepted : frame.runTop = .ok result) (entry : frame.enteredRoot = some root) :
-    root.settled = .ok result := by
-  obtain ⟨running, started, rfl⟩ := Frame.enteredRoot_eq_some entry
+theorem Frame.runTop_settled {frame : Frame} {result : Frame.Result} {execution : TopLevel.Execution}
+    (accepted : frame.runTop = .ok result) (entry : frame.topLevelExecution? = some execution) :
+    execution.settled = .ok result := by
+  obtain ⟨running, started, rfl⟩ := Frame.topLevelExecution?_eq_some entry
   rw [Frame.runTop_eq, started] at accepted
   exact accepted
 
-/-- An entered root settles to the result held by the successful message that supplied it. -/
-theorem TopLevel.run_root_settled {input : TopLevel.Input} {run : TopLevel.Result} {root : Root}
-    (accepted : TopLevel.run input = .ok run) (entry : run.enteredRoot = some root) :
-    ∃ result refund, run = .frame root.frame refund result ∧ root.settled = .ok result := by
+/-- An entered execution settles to the result held by the successful message that supplied it. -/
+theorem TopLevel.run_execution_settled {input : TopLevel.Input} {run : TopLevel.Result} {execution : TopLevel.Execution}
+    (accepted : TopLevel.run input = .ok run) (entry : run.execution? = some execution) :
+    ∃ result refund, run = .frame execution.frame refund result ∧ execution.settled = .ok result := by
   unfold TopLevel.run at accepted
   obtain ⟨prepared, _, accepted⟩ := Except.bind_eq_ok accepted
   cases preparation : prepared.toPreparation with
@@ -160,35 +164,35 @@ theorem TopLevel.run_root_settled {input : TopLevel.Input} {run : TopLevel.Resul
     | ok result =>
       simp only [TopLevel.Preparation.run, acceptedFrame, Except.map, Except.ok.injEq] at accepted
       subst run
-      have entered : frame.enteredRoot = some root := entry
+      have entered : frame.topLevelExecution? = some execution := entry
       have settled := Frame.runTop_settled acceptedFrame entered
-      obtain ⟨running, _, rfl⟩ := Frame.enteredRoot_eq_some entered
+      obtain ⟨running, _, rfl⟩ := Frame.topLevelExecution?_eq_some entered
       exact ⟨result, refund, rfl, settled⟩
 
-/-- The roots of a successful message come from that run's sole possible code entry. -/
-def MessageRoots (input : TopLevel.Input) (run : TopLevel.Result) (roots : List Root) : Prop :=
-  TopLevel.run input = .ok run ∧ roots = run.enteredRoot.toList
+/-- The executions of a successful message come from that run's sole possible code entry. -/
+def MessageExecutions (input : TopLevel.Input) (run : TopLevel.Result) (executions : List TopLevel.Execution) : Prop :=
+  TopLevel.run input = .ok run ∧ executions = run.execution?.toList
 
-theorem exists_messageRoots {input run} (accepted : TopLevel.run input = .ok run) :
-    ∃ roots, MessageRoots input run roots := ⟨_, accepted, rfl⟩
+theorem exists_messageExecutions {input run} (accepted : TopLevel.run input = .ok run) :
+    ∃ executions, MessageExecutions input run executions := ⟨_, accepted, rfl⟩
 
-theorem MessageRoots.atMostOne {input run roots} (h : MessageRoots input run roots) :
-    roots.length ≤ 1 := by
+theorem MessageExecutions.atMostOne {input run executions} (h : MessageExecutions input run executions) :
+    executions.length ≤ 1 := by
   obtain ⟨_, rfl⟩ := h
-  cases run.enteredRoot <;> simp
+  cases run.execution? <;> simp
 
 def Transaction.Result.frames (transaction : Transaction.Result) : List Frame.Run.Kept :=
   transaction.messageResult.frames
 
-/-- The transaction's sender, final observations and roots come from the same run. -/
-def TransactionRoots (block : BlockContext) (start : State) (input : BlockOutput) (tx : Jaune.Transaction)
-    (index : Nat) (state : State) (output : BlockOutput) (sender : Address) (roots : List Root) : Prop :=
+/-- The transaction's sender, final observations and executions come from the same run. -/
+def TransactionExecutions (block : BlockContext) (start : State) (input : BlockOutput) (tx : Jaune.Transaction)
+    (index : Nat) (state : State) (output : BlockOutput) (sender : Address) (executions : List TopLevel.Execution) : Prop :=
   ∃ run, Transaction.run block start input tx index = .ok (run, output) ∧ run.state = state ∧
-    run.sender = sender ∧ MessageRoots run.entry run.messageResult roots
+    run.sender = sender ∧ MessageExecutions run.entry run.messageResult executions
 
-theorem Transaction.run_messageRoots {block start input tx index run output}
+theorem Transaction.run_messageExecutions {block start input tx index run output}
     (accepted : Transaction.run block start input tx index = .ok (run, output)) :
-    MessageRoots run.entry run.messageResult run.messageResult.enteredRoot.toList := by
+    MessageExecutions run.entry run.messageResult run.messageResult.execution?.toList := by
   unfold Transaction.run at accepted
   obtain ⟨_, _, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨prepared, _, accepted⟩ := Except.bind_eq_ok accepted
@@ -198,26 +202,26 @@ theorem Transaction.run_messageRoots {block start input tx index run output}
   cases settled
   exact ⟨Except.mapError_eq_ok_iff.mp executed, rfl⟩
 
-theorem exists_transactionRoots {block start input tx index state output}
+theorem exists_transactionExecutions {block start input tx index state output}
     (accepted : (Transaction.run block start input tx index).map (fun (run, next) => (run.state, next)) =
       .ok (state, output)) :
-    ∃ sender roots, TransactionRoots block start input tx index state output sender roots := by
+    ∃ sender executions, TransactionExecutions block start input tx index state output sender executions := by
   cases executed : Transaction.run block start input tx index with
   | error => simp [executed, Except.map] at accepted
   | ok pair =>
     rcases pair with ⟨run, next⟩
     simp only [executed, Except.map, Except.ok.injEq, Prod.mk.injEq] at accepted
     obtain ⟨rfl, rfl⟩ := accepted
-    exact ⟨run.sender, _, run, executed, rfl, rfl, Transaction.run_messageRoots executed⟩
+    exact ⟨run.sender, _, run, executed, rfl, rfl, Transaction.run_messageExecutions executed⟩
 
-def Body.OperationResult.enteredRoot : Body.OperationResult → Option Root
-  | .systemCall _ _ run | .requestCall _ _ _ run => run.messageResult.enteredRoot
-  | .transaction run => run.messageResult.enteredRoot
+def Body.OperationResult.execution? : Body.OperationResult → Option TopLevel.Execution
+  | .systemCall _ _ run | .requestCall _ _ _ run => run.messageResult.execution?
+  | .transaction run => run.messageResult.execution?
   | .withdrawals .. | .depositRequests .. | .rewards .. | .buildAccessList .. | .checkAccessListLimit => none
 
-def Block.BodyRecord.roots (run : Block.BodyRecord) : List Root := run.operationResults.filterMap Body.OperationResult.enteredRoot
+def Block.BodyRecord.executions (run : Block.BodyRecord) : List TopLevel.Execution := run.operationResults.filterMap Body.OperationResult.execution?
 
-def Block.BodyRecord.frames (run : Block.BodyRecord) : List Frame.Run.Kept := run.roots.flatMap Root.frames
+def Block.BodyRecord.frames (run : Block.BodyRecord) : List Frame.Run.Kept := run.executions.flatMap TopLevel.Execution.frames
 
 /-- The sender refund and coinbase fee are credited before self-destruct settlement. The
 touched-account sweep runs on the resulting world. -/
@@ -544,12 +548,12 @@ theorem Body.runRecorded_append (block : BlockContext) (p : Jaune.Body.InterimRe
       · simp only [bind, Except.bind, pure, Except.pure]
         cases runRecorded block mid ys <;> rfl
 
-/-- The code roots the recorded operations entered, in order. -/
-def Body.RecordedResult.roots (recorded : Body.RecordedResult) : List Root :=
-  recorded.records.filterMap Body.OperationResult.enteredRoot
+/-- The code executions the recorded operations entered, in order. -/
+def Body.RecordedResult.executions (recorded : Body.RecordedResult) : List TopLevel.Execution :=
+  recorded.records.filterMap Body.OperationResult.execution?
 
 def Body.RecordedResult.frames (recorded : Body.RecordedResult) : List Frame.Run.Kept :=
-  recorded.roots.flatMap Root.frames
+  recorded.executions.flatMap TopLevel.Execution.frames
 
 /-- A recorded run of two lists of operations is a recorded run of the first, then one of the
 second from where the first ended. -/
@@ -587,9 +591,9 @@ structure Block.BodyRecord.Phases where
 def Block.BodyRecord.Phases.records (run : Block.BodyRecord.Phases) : List Body.OperationResult :=
   run.pre.records ++ run.transactions.records ++ run.withdrawals.records ++ run.requests.records ++ run.finish.records
 
-def Block.BodyRecord.Phases.roots (run : Block.BodyRecord.Phases) : List Root := run.records.filterMap Body.OperationResult.enteredRoot
+def Block.BodyRecord.Phases.executions (run : Block.BodyRecord.Phases) : List TopLevel.Execution := run.records.filterMap Body.OperationResult.execution?
 
-def Block.BodyRecord.Phases.frames (run : Block.BodyRecord.Phases) : List Frame.Run.Kept := run.roots.flatMap Root.frames
+def Block.BodyRecord.Phases.frames (run : Block.BodyRecord.Phases) : List Frame.Run.Kept := run.executions.flatMap TopLevel.Execution.frames
 
 theorem Block.runBodyRecorded_final (fork : Fork) (parent : BlockChain) (block : Block) :
     (Block.runBodyRecorded fork parent block).map Block.BodyRecord.final =

@@ -137,7 +137,7 @@ theorem extend_map_now (hist : History) (block : Block) :
       rw [(Block.Run.ofRunBlock accepted).property.2.2]
     · exact accepted.symm
 
-def roots (hist : History) : List Root := hist.runs.flatMap fun r => r.body.roots
+def executions (hist : History) : List TopLevel.Execution := hist.runs.flatMap fun r => r.body.executions
 
 def frames (hist : History) : List Frame.Run.Kept := hist.runs.flatMap fun r => r.body.frames
 
@@ -145,10 +145,10 @@ def calls (hist : History) : List Frame.Run.Call := hist.runs.flatMap fun r => r
 
 def keptCalls (hist : History) : List Frame.Run.Call := hist.runs.flatMap fun r => r.body.keptCalls
 
-/-- An extension appends the new block's roots, frames, calls and kept calls in order. -/
+/-- An extension appends the new block's executions, frames, calls and kept calls in order. -/
 theorem extend_views {hist next : History} {block : Block} (extended : hist.extend block = .ok next) :
     ∃ r : Block.Run hist.cfg, r.block = block ∧
-      next.roots = hist.roots ++ r.body.roots ∧
+      next.executions = hist.executions ++ r.body.executions ∧
       next.frames = hist.frames ++ r.body.frames ∧
       next.calls = hist.calls ++ r.body.calls ∧
       next.keptCalls = hist.keptCalls ++ r.body.keptCalls := by
@@ -158,7 +158,7 @@ theorem extend_views {hist next : History} {block : Block} (extended : hist.exte
   · rename_i post accepted
     cases extended
     refine ⟨(Block.Run.ofRunBlock accepted).val, (Block.Run.ofRunBlock accepted).property.2.1, ?_⟩
-    simp only [roots, frames, calls, keptCalls, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
+    simp only [executions, frames, calls, keptCalls, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
       List.append_nil, and_self]
 
 theorem iff {cfg : ChainConfig} {start now : BlockChain} {blocks : List Block} :
@@ -172,18 +172,18 @@ theorem iff {cfg : ChainConfig} {start now : BlockChain} {blocks : List Block} :
     obtain ⟨runs, mapEq, linked⟩ := IsHistory.iff.mpr ran
     exact ⟨⟨cfg, start, runs, now, linked⟩, rfl, rfl, rfl, mapEq⟩
 
-/-- Each entered root is a run of the executable from its recorded entry state. -/
-theorem roots_run_entered (hist : History) :
-    ∀ root ∈ hist.roots, Frame.run root.running = root.outcome ∧ root.running.Entered := by
-  intro root hr
-  change root ∈ hist.runs.flatMap (fun r => r.body.roots) at hr
+/-- Each entered execution is a run of the executable from its recorded entry state. -/
+theorem executions_run_entered (hist : History) :
+    ∀ execution ∈ hist.executions, Frame.run execution.running = execution.outcome ∧ execution.running.Entered := by
+  intro execution hr
+  change execution ∈ hist.runs.flatMap (fun r => r.body.executions) at hr
   obtain ⟨r, _, hr⟩ := List.mem_flatMap.mp hr
-  exact r.roots_run_entered root hr
+  exact r.executions_run_entered execution hr
 
-/-- Every frame of an entered history root runs from its recorded entry state. -/
-theorem frames_run_entered (hist : History) {root : Root} (hr : root ∈ hist.roots) :
-    ∀ n ∈ root.run.frames, Frame.run n.start = n.exit ∧ n.start.Entered := by
-  change root ∈ hist.runs.flatMap (fun r => r.body.roots) at hr
+/-- Every frame of an entered history execution runs from its recorded entry state. -/
+theorem frames_run_entered (hist : History) {execution : TopLevel.Execution} (hr : execution ∈ hist.executions) :
+    ∀ n ∈ execution.run.frames, Frame.run n.start = n.exit ∧ n.start.Entered := by
+  change execution ∈ hist.runs.flatMap (fun r => r.body.executions) at hr
   obtain ⟨r, _, hr⟩ := List.mem_flatMap.mp hr
   exact r.frames_run_entered hr
 

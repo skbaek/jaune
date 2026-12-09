@@ -9,7 +9,7 @@ gas limit is below `gasLimitMaximum = 2 ^ 63`. A transaction's gas limit fits in
 (`checkTransactionGasLimits`), its intrinsic gas fits in its gas limit (`validateTransaction`),
 and every calldata byte costs intrinsic gas, so its calldata is shorter than the block gas limit.
 A system call has `systemTransactionGas` and a word or no calldata. Preparation never touches
-the stack, memory or return buffer and never raises the gas measure, so the root it enters is
+the stack, memory or return buffer and never raises the gas measure, so the execution it enters is
 `Frame.Running.Entered`. With `Frame.Run.calls_ran_entered`, so is every frame a kept history runs.
 -/
 
@@ -287,10 +287,10 @@ whose length is a word. -/
 def Input.Fresh (input : Input) : Prop :=
   input.checkpoint.Fresh ∧ input.message.context.calldata.length < 2 ^ 256
 
-/-- The root a fresh top-level input enters is entered. -/
-theorem run_root_entered {input : Input} {result : Result} {root : Root} (hi : input.Fresh)
-    (accepted : run input = .ok result) (entry : result.enteredRoot = some root) :
-    root.running.Entered := by
+/-- The execution a fresh top-level input enters is entered. -/
+theorem run_execution_entered {input : Input} {result : Result} {execution : TopLevel.Execution} (hi : input.Fresh)
+    (accepted : run input = .ok result) (entry : result.execution? = some execution) :
+    execution.running.Entered := by
   unfold run at accepted
   obtain ⟨prepared, hp, accepted⟩ := Except.bind_eq_ok accepted
   cases prepared with
@@ -303,8 +303,8 @@ theorem run_root_entered {input : Input} {result : Result} {root : Root} (hi : i
     | ok top =>
       rw [htop] at accepted
       cases accepted
-      have entered : Frame.enteredRoot ⟨message, checkpoint⟩ = some root := entry
-      obtain ⟨running, he, rfl⟩ := Frame.enteredRoot_eq_some entered
+      have entered : Frame.topLevelExecution? ⟨message, checkpoint⟩ = some execution := entry
+      obtain ⟨running, he, rfl⟩ := Frame.topLevelExecution?_eq_some entered
       obtain ⟨hpc, hctx, hm⟩ := Frame.enterWith_run he
       show running.Entered
       exact ⟨hpc, hm ▸ hfresh.1, hm ▸ hfresh.2.1, hm ▸ hfresh.2.2.1,
@@ -423,12 +423,12 @@ theorem Transaction.prepare_fresh {block : BlockContext} {state : State} {admitt
   dsimp only
   split <;> simp_all
 
-/-- The root of every transaction a block with a valid gas limit runs is entered. -/
-theorem Transaction.run_root_entered {block : BlockContext} {state : State} {bout : BlockOutput}
-    {tx : Jaune.Transaction} {index : Nat} {run : Transaction.Result} {output : BlockOutput} {root : Root}
+/-- The execution of every transaction a block with a valid gas limit runs is entered. -/
+theorem Transaction.run_execution_entered {block : BlockContext} {state : State} {bout : BlockOutput}
+    {tx : Jaune.Transaction} {index : Nat} {run : Transaction.Result} {output : BlockOutput} {execution : TopLevel.Execution}
     (gasLimit : block.gasLimit < 2 ^ 63) (accepted : Transaction.run block state bout tx index = .ok (run, output))
-    (entry : run.messageResult.enteredRoot = some root) : root.running.Entered := by
-  have roots := Transaction.run_messageRoots accepted
+    (entry : run.messageResult.execution? = some execution) : execution.running.Entered := by
+  have executions := Transaction.run_messageExecutions accepted
   unfold Transaction.run at accepted
   obtain ⟨admitted, ha, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨prepared, hp, accepted⟩ := Except.bind_eq_ok accepted
@@ -441,18 +441,18 @@ theorem Transaction.run_root_entered {block : BlockContext} {state : State} {bou
   obtain ⟨hd, hg⟩ := Transaction.admit_bounds ha
   have hfresh := Transaction.prepare_fresh hp (by omega) (by omega)
   rw [← hentry] at hfresh
-  exact TopLevel.run_root_entered hfresh roots.1 entry
+  exact TopLevel.run_execution_entered hfresh executions.1 entry
 
-/-- The root of a system call with a word-length calldata is entered. -/
-theorem SystemCall.run_root_entered {block : BlockContext} {state : State} {target : Address}
-    {code : ByteArray} {data : Bytes} {run : SystemCall.Result} {root : Root} (hdata : data.length < 2 ^ 256)
+/-- The execution of a system call with a word-length calldata is entered. -/
+theorem SystemCall.run_execution_entered {block : BlockContext} {state : State} {target : Address}
+    {code : ByteArray} {data : Bytes} {run : SystemCall.Result} {execution : TopLevel.Execution} (hdata : data.length < 2 ^ 256)
     (accepted : SystemCall.run block state target code data = .ok run)
-    (entry : run.messageResult.enteredRoot = some root) : root.running.Entered := by
+    (entry : run.messageResult.execution? = some execution) : execution.running.Entered := by
   unfold SystemCall.run at accepted
   obtain ⟨message, hm, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨_, _, accepted⟩ := Except.bind_eq_ok accepted
   cases accepted
-  exact TopLevel.run_root_entered (TopLevel.systemInput_fresh hdata) hm entry
+  exact TopLevel.run_execution_entered (TopLevel.systemInput_fresh hdata) hm entry
 
 /-! ### Bodies and blocks -/
 
@@ -461,22 +461,22 @@ private def ShortData : BodyOperation → Prop
   | .systemCall _ data _ => ∀ d, data = .ok d → d.length < 2 ^ 256
   | _ => True
 
-private theorem Body.stepRecorded_root_entered {block : BlockContext} {p : Jaune.Body.InterimResult} {op : BodyOperation}
-    {record : Body.OperationResult} {next : Jaune.Body.InterimResult} {root : Root} (gasLimit : block.gasLimit < 2 ^ 63)
+private theorem Body.stepRecorded_execution_entered {block : BlockContext} {p : Jaune.Body.InterimResult} {op : BodyOperation}
+    {record : Body.OperationResult} {next : Jaune.Body.InterimResult} {execution : TopLevel.Execution} (gasLimit : block.gasLimit < 2 ^ 63)
     (hop : ShortData op) (h : Body.stepRecorded block p op = .ok (record, next))
-    (entry : record.enteredRoot = some root) : root.running.Entered := by
+    (entry : record.execution? = some execution) : execution.running.Entered := by
   cases op with
   | systemCall address data index =>
     simp only [Body.stepRecorded, Body.stepWith] at h
     obtain ⟨d, hd, h⟩ := Except.bind_eq_ok h
     obtain ⟨message, hm, h⟩ := Except.bind_eq_ok h
     cases h
-    exact SystemCall.run_root_entered (hop d hd) (Except.mapError_eq_ok_iff.mp hm) entry
+    exact SystemCall.run_execution_entered (hop d hd) (Except.mapError_eq_ok_iff.mp hm) entry
   | transaction tx index =>
     simp only [Body.stepRecorded, Body.stepWith] at h
     obtain ⟨⟨run, bout⟩, hr, h⟩ := Except.bind_eq_ok h
     cases h
-    exact Transaction.run_root_entered gasLimit hr entry
+    exact Transaction.run_execution_entered gasLimit hr entry
   | requestCall type address index =>
     simp only [Body.stepRecorded, Body.stepWith] at h
     obtain ⟨message, hm, h⟩ := Except.bind_eq_ok h
@@ -488,7 +488,7 @@ private theorem Body.stepRecorded_root_entered {block : BlockContext} {p : Jaune
     · obtain ⟨checked, hr, hm⟩ := Except.bind_eq_ok hm
       have hrun : checked = message := by split at hm <;> cases hm; rfl
       subst hrun
-      exact SystemCall.run_root_entered (by simp) (Except.mapError_eq_ok_iff.mp hr) entry
+      exact SystemCall.run_execution_entered (by simp) (Except.mapError_eq_ok_iff.mp hr) entry
   | withdrawals ws index =>
     simp only [Body.stepRecorded, Body.stepWith] at h; cases h; cases entry
   | depositRequests =>
@@ -504,20 +504,20 @@ private theorem Body.stepRecorded_root_entered {block : BlockContext} {p : Jaune
     obtain ⟨_, _, h⟩ := Except.bind_eq_ok h
     cases h; cases entry
 
-private theorem body_run_root_entered {block : BlockContext} (gasLimit : block.gasLimit < 2 ^ 63) :
+private theorem body_run_execution_entered {block : BlockContext} (gasLimit : block.gasLimit < 2 ^ 63) :
     ∀ (ops : List BodyOperation) {p : Jaune.Body.InterimResult} {records : List Body.OperationResult} {final : Jaune.Body.InterimResult},
       (∀ op ∈ ops, ShortData op) → Body.runRecorded block p ops = .ok ⟨records, final⟩ →
-      ∀ record ∈ records, ∀ root, record.enteredRoot = some root → root.running.Entered
+      ∀ record ∈ records, ∀ execution, record.execution? = some execution → execution.running.Entered
   | [], _, _, _, _, h => by cases h; simp
   | op :: ops, p, records, final, hops, h => by
     simp only [Body.runRecorded] at h
     obtain ⟨⟨record, next⟩, hstep, h⟩ := Except.bind_eq_ok h
     obtain ⟨⟨rest, final'⟩, hrest, h⟩ := Except.bind_eq_ok h
     cases h
-    intro r hr root entry
+    intro r hr execution entry
     rcases List.mem_cons.mp hr with rfl | hr
-    · exact Body.stepRecorded_root_entered gasLimit (hops op (List.mem_cons_self ..)) hstep entry
-    · exact body_run_root_entered gasLimit ops (fun o ho => hops o (List.mem_cons_of_mem _ ho)) hrest r hr root entry
+    · exact Body.stepRecorded_execution_entered gasLimit (hops op (List.mem_cons_self ..)) hstep entry
+    · exact body_run_execution_entered gasLimit ops (fun o ho => hops o (List.mem_cons_of_mem _ ho)) hrest r hr execution entry
 
 private theorem shortData_of_not_systemCall {op : BodyOperation}
     (h : ∀ a d i, op ≠ .systemCall a d i) : ShortData op := by
@@ -565,17 +565,17 @@ private theorem operations_shortData (block : BlockContext) (txs : List Jaune.Tr
     · split at hop <;> simp at hop
 
 /-- Every top-level frame the run of a block with a valid gas limit enters is entered. -/
-theorem Block.BodyRecord.roots_entered {fork : Fork} {parent : BlockChain} {block : Block} {run : Block.BodyRecord}
+theorem Block.BodyRecord.executions_entered {fork : Fork} {parent : BlockChain} {block : Block} {run : Block.BodyRecord}
     (executed : Block.runBodyRecorded fork parent block = .ok run) (gasLimit : block.header.gasLimit < 2 ^ 63) :
-    ∀ root ∈ run.roots, root.running.Entered := by
+    ∀ execution ∈ run.executions, execution.running.Entered := by
   unfold Block.runBodyRecorded at executed
   obtain ⟨decoded, _, executed⟩ := Except.bind_eq_ok executed
   obtain ⟨⟨ops, final⟩, hr, executed⟩ := Except.bind_eq_ok executed
   cases executed
-  intro root hroot
+  intro execution hroot
   obtain ⟨record, hrec, entry⟩ := List.mem_filterMap.mp hroot
-  exact body_run_root_entered (block := initBlockContext fork parent block.header) gasLimit _
-    (operations_shortData _ _ _ _) hr record hrec root entry
+  exact body_run_execution_entered (block := initBlockContext fork parent block.header) gasLimit _
+    (operations_shortData _ _ _ _) hr record hrec execution entry
 
 /-! ### Header validation and kept histories -/
 

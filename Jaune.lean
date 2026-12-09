@@ -92,7 +92,7 @@ import Jaune.FrameRun.Memory
 import Jaune.FrameRun.Calls
 import Jaune.FrameRun.CallsHistory
 import Jaune.FrameRun.Entered
-import Jaune.FrameRun.EnteredRoots
+import Jaune.FrameRun.EnteredExecutions
 import Jaune.FrameRun.Sized
 import Jaune.FrameRun.Warmth
 import Jaune.FrameRun.KindCoherence

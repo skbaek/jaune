@@ -26,7 +26,7 @@ individual declarations one by one.
 
 | class | meaning | what it covers |
 |---|---|---|
-| **supported** | Intended entry point for a task in this guide. Exercised at this revision by a checked example, a gate or the fixture runner. | The canonical execution modules: `Jaune.FrameRun.Basic`, `Jaune.FrameRun.Adequacy`, `Jaune.FrameRun.Prefix`, `Jaune.FrameRun.Views`, `Jaune.FrameRun.SettlementViews`, `Jaune.FrameRun.Order`, `Jaune.FrameRun.Decompose`, `Jaune.FrameRun.Calls`, `Jaune.FrameRun.CallsHistory`, `Jaune.FrameRun.Entered`, `Jaune.FrameRun.EnteredRoots`, `Jaune.FrameRun.Warmth`, `Jaune.FrameRun.KindCoherence`, `Jaune.SymbolicPush`, `Jaune.SymbolicArithmetic`. Also the entry-point families named in sections 3–5, such as `exec`, `Frame.runTop`, `TopLevel.run`, `Transaction.run`, the checked chain types, and `State`/`Storage` access, and the lemma families and modules named in section 6. |
+| **supported** | Intended entry point for a task in this guide. Exercised at this revision by a checked example, a gate or the fixture runner. | The canonical execution modules: `Jaune.FrameRun.Basic`, `Jaune.FrameRun.Adequacy`, `Jaune.FrameRun.Prefix`, `Jaune.FrameRun.Views`, `Jaune.FrameRun.SettlementViews`, `Jaune.FrameRun.Order`, `Jaune.FrameRun.Decompose`, `Jaune.FrameRun.Calls`, `Jaune.FrameRun.CallsHistory`, `Jaune.FrameRun.Entered`, `Jaune.FrameRun.EnteredExecutions`, `Jaune.FrameRun.Warmth`, `Jaune.FrameRun.KindCoherence`, `Jaune.SymbolicPush`, `Jaune.SymbolicArithmetic`. Also the entry-point families named in sections 3–5, such as `exec`, `Frame.runTop`, `TopLevel.run`, `Transaction.run`, the checked chain types, and `State`/`Storage` access, and the lemma families and modules named in section 6. |
 | **incidental** | Public only because Lean cannot hide it. It may be renamed, restated or removed in any commit, without notice. | Every other public declaration (section 6 lifts named families out of this class) in the `Jaune` library closure, such as interpreter internals in `Jaune.Machine`, `Jaune.Execution` and `Jaune.MessageCall.Totality`, and helper lemmas in `Jaune.Basic` and `Jaune.Types`. Also the `Fueled` residue lemmas in `Jaune.Fuel`, and the cached driver `Jaune.Implementation.CachedDriver` (an implementation module with the public `execFueledCached` and private equation `execFueled_eq_cached`, reached through `Jaune.MessageCall.Exec`). Runner-side modules outside `import Jaune` (`Jaune.T8n`, `Jaune.ChainStore`, `Jaune.FixtureException`, `Jaune.FixtureTransition`, `Jaune.MessageCall.Trace`, `Jaune.MessageCall.TraceJson`, `Jaune.MessageCall.TraceEvent`, `Jaune.Run.BodyFactsT8n`, `Jaune.Adapter.IO`, `Main`, `MemoryProbe`, `TraceMain`) are adapters, and the executable checks (`Jaune.BLSGuards` and the `Jaune.Check.*` modules, library `JauneChecks`) are checks; neither is proof surface. `scripts/layering.json` classifies every module. |
 | **experimental** | Implemented and gated, but expected to change as its upstream target moves. | The Amsterdam lane: `amsterdamRules`, the `StateGasRules` / `stateGas` dimension, `prepareCallAmsterdam` / `prepareCreateAmsterdam` and their lemmas, the state-gas arms of `settle` and `resume`, and the `BlockAccessList` / `BlockAccessList*` family. Also the reusable axiom-audit command `#expect_axioms` (`scripts/AxiomAudit.lean`, library `Assurance`). |
 
@@ -184,7 +184,7 @@ prefix. A prefix carries no step count, and it does not stop inside a child.
 **Imports.** `import Jaune.FrameRun.Calls` gives the calls of a frame run;
 `Jaune.FrameRun.CallsHistory` lifts them to messages, transactions, bodies,
 blocks and kept histories. `Jaune.FrameRun.Entered` gives entered frames and
-their propagation over a run; `Jaune.FrameRun.EnteredRoots` proves that every
+their propagation over a run; `Jaune.FrameRun.EnteredExecutions` proves that every
 top-level frame a validated block enters is entered. `Jaune.FrameRun.Warmth`
 gives warm (EIP-2929 accessed) addresses over a run, and
 `Jaune.FrameRun.KindCoherence` discharges the kind-coherence premise of a
@@ -249,7 +249,7 @@ memory and return buffer, calldata shorter than `2 ^ 256` bytes (what
 `step_spawn_enter_entered` give it at a child's entry; `visits_entered`,
 `frames_entered` and `calls_ran_entered` propagate it from an entered root to
 every frame start of the run and to the run of every call.
-`KeptHistory.roots_entered`, `KeptHistory.frames_entered` and
+`KeptHistory.executions_entered`, `KeptHistory.frames_entered` and
 `KeptHistory.calls_ran_entered` discharge it for every frame of a kept history
 with no premise beyond the history itself. `KeptStep.of_transition` gives a
 kept step from every successful configured transition

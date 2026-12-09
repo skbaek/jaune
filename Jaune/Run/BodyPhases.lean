@@ -6,7 +6,7 @@ import Jaune.FrameRun.CallsHistory
 `Block.BodyRecord.phases` reads the recorded body as pre-execution calls,
 transactions, withdrawals, requests, and final operations. Each phase starts at
 the preceding phase's final interim result. For a recorded block body every replay
-succeeds, and the phase view preserves the order of its roots and calls.
+succeeds, and the phase view preserves the order of its executions and calls.
 -/
 
 namespace Jaune
@@ -56,11 +56,11 @@ theorem Block.BodyRecord.phases_records {fork : Fork} {parent : BlockChain} {blo
   rw [phaseFrom_of_ran hp, phaseFrom_of_ran ht, phaseFrom_of_ran hw, phaseFrom_of_ran hq, phaseFrom_of_ran hf]
   simp only [Block.BodyRecord.Phases.records, recordsEq, txRecords, wdRecords, requestRecords, List.append_assoc]
 
-/-- The phase view preserves the entered roots of the recorded body. -/
+/-- The phase view preserves the entered executions of the recorded body. -/
 theorem Block.BodyRecord.phases_roots {fork : Fork} {parent : BlockChain} {block : Block}
     {r : Block.BodyRecord} (ran : Block.runBodyRecorded fork parent block = .ok r) :
-    r.phases.roots = r.roots := by
-  simp only [Block.BodyRecord.Phases.roots, Block.BodyRecord.roots, Block.BodyRecord.phases_records ran]
+    r.phases.executions = r.executions := by
+  simp only [Block.BodyRecord.Phases.executions, Block.BodyRecord.executions, Block.BodyRecord.phases_records ran]
 
 /-- The phase view preserves calls and kept calls of the recorded body. -/
 theorem Block.BodyRecord.phases_calls {fork : Fork} {parent : BlockChain} {block : Block}
