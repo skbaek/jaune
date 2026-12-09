@@ -180,7 +180,7 @@ def run (inputPath outputPath : String) : IO Unit := do
         pure (identity ++ [("outcome", Json.str "rejected"), ("traceComplete", Json.bool false),
           ("error", Json.str error.render)])
       | .ok ⟨run, bout⟩ =>
-        let effects := run.message.settlement run.entry
+        let effects := run.messageResult.settlement run.entry
         if effects.returnData.length > cfg.maxDataBytes then
           throw (IO.userError "trace: output exceeds maxDataBytes")
         writeRow cfg trace (Json.mkObj [

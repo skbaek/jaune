@@ -548,7 +548,7 @@ theorem Transaction.run_root_calldata_length_lt {block : BlockContext} {state : 
     {bout : BlockOutput} {tx : Jaune.Transaction} {index : Nat} {run : Transaction.Result}
     {output : BlockOutput} {root : Root} (gasLimit : block.gasLimit < 2 ^ 63)
     (accepted : Transaction.run block state bout tx index = .ok (run, output))
-    (entry : run.message.enteredRoot = some root) :
+    (entry : run.messageResult.enteredRoot = some root) :
     root.running.context.calldata.length ≤ tx.gasLimit ∧ root.running.context.calldata.length < 2 ^ 63 := by
   have roots := Transaction.run_messageRoots accepted
   unfold Transaction.run at accepted
@@ -570,7 +570,7 @@ theorem Transaction.run_root_calldata_length_lt {block : BlockContext} {state : 
 private theorem SystemCall.run_root_calldata {block : BlockContext} {state : State} {target : Address}
     {code : ByteArray} {data : Bytes} {run : SystemCall.Result} {root : Root} (hdata : data.length < 2 ^ 63)
     (accepted : SystemCall.run block state target code data = .ok run)
-    (entry : run.message.enteredRoot = some root) : root.running.context.calldata.length < 2 ^ 63 := by
+    (entry : run.messageResult.enteredRoot = some root) : root.running.context.calldata.length < 2 ^ 63 := by
   unfold SystemCall.run at accepted
   obtain ⟨message, hm, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨_, _, accepted⟩ := Except.bind_eq_ok accepted

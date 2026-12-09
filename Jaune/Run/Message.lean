@@ -325,13 +325,13 @@ def Result.settlement (run : Result) (input : Input) : Settlement :=
 
 end TopLevel
 
-/-- The actual message and input of a protocol system call. -/
+/-- A protocol system call: its top-level input, and the result of running that input's message. -/
 structure SystemCall.Result where
   input : TopLevel.Input
-  message : TopLevel.Result
+  messageResult : TopLevel.Result
 
 def SystemCall.Result.settlement (run : SystemCall.Result) : TopLevel.Settlement :=
-  run.message.settlement run.input
+  run.messageResult.settlement run.input
 
 /-- Run a protocol system call on its current world and validate the refund counter. -/
 def SystemCall.run (block : BlockContext) (state : State)

@@ -149,17 +149,17 @@ theorem MessageRoots.atMostOne {input run roots} (h : MessageRoots input run roo
   cases run.enteredRoot <;> simp
 
 def Transaction.Result.frames (transaction : Transaction.Result) : List Frame.Run.Kept :=
-  transaction.message.frames
+  transaction.messageResult.frames
 
 /-- The transaction's sender, final observations and roots come from the same run. -/
 def TransactionRoots (block : BlockContext) (start : State) (input : BlockOutput) (tx : Jaune.Transaction)
     (index : Nat) (state : State) (output : BlockOutput) (sender : Address) (roots : List Root) : Prop :=
   ∃ run, Transaction.run block start input tx index = .ok (run, output) ∧ run.state = state ∧
-    run.sender = sender ∧ MessageRoots run.entry run.message roots
+    run.sender = sender ∧ MessageRoots run.entry run.messageResult roots
 
 theorem Transaction.run_messageRoots {block start input tx index run output}
     (accepted : Transaction.run block start input tx index = .ok (run, output)) :
-    MessageRoots run.entry run.message run.message.enteredRoot.toList := by
+    MessageRoots run.entry run.messageResult run.messageResult.enteredRoot.toList := by
   unfold Transaction.run at accepted
   obtain ⟨_, _, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨prepared, _, accepted⟩ := Except.bind_eq_ok accepted
@@ -182,8 +182,8 @@ theorem exists_transactionRoots {block start input tx index state output}
     exact ⟨run.sender, _, run, executed, rfl, rfl, Transaction.run_messageRoots executed⟩
 
 def Body.OperationResult.enteredRoot : Body.OperationResult → Option Root
-  | .systemCall _ _ run | .requestCall _ _ _ run => run.message.enteredRoot
-  | .transaction run => run.message.enteredRoot
+  | .systemCall _ _ run | .requestCall _ _ _ run => run.messageResult.enteredRoot
+  | .transaction run => run.messageResult.enteredRoot
   | .withdrawals .. | .depositRequests .. | .rewards .. | .buildAccessList .. | .checkAccessListLimit => none
 
 def Block.BodyRecord.roots (run : Block.BodyRecord) : List Root := run.operationResults.filterMap Body.OperationResult.enteredRoot

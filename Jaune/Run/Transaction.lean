@@ -262,7 +262,7 @@ structure Transaction.Result where
   blobGasUsed : Nat
   effectiveGasPrice : Nat
   entry : TopLevel.Input
-  message : TopLevel.Result
+  messageResult : TopLevel.Result
   gasSettlement : TransactionGasSettlement
   state : State
   receipt : Fin 5 × Receipt

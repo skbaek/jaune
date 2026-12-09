@@ -437,7 +437,7 @@ theorem Transaction.prepare_fresh {block : BlockContext} {state : State} {admitt
 theorem Transaction.run_root_entered {block : BlockContext} {state : State} {bout : BlockOutput}
     {tx : Jaune.Transaction} {index : Nat} {run : Transaction.Result} {output : BlockOutput} {root : Root}
     (gasLimit : block.gasLimit < 2 ^ 63) (accepted : Transaction.run block state bout tx index = .ok (run, output))
-    (entry : run.message.enteredRoot = some root) : root.running.Entered := by
+    (entry : run.messageResult.enteredRoot = some root) : root.running.Entered := by
   have roots := Transaction.run_messageRoots accepted
   unfold Transaction.run at accepted
   obtain ⟨admitted, ha, accepted⟩ := Except.bind_eq_ok accepted
@@ -457,7 +457,7 @@ theorem Transaction.run_root_entered {block : BlockContext} {state : State} {bou
 theorem SystemCall.run_root_entered {block : BlockContext} {state : State} {target : Address}
     {code : ByteArray} {data : Bytes} {run : SystemCall.Result} {root : Root} (hdata : data.length < 2 ^ 256)
     (accepted : SystemCall.run block state target code data = .ok run)
-    (entry : run.message.enteredRoot = some root) : root.running.Entered := by
+    (entry : run.messageResult.enteredRoot = some root) : root.running.Entered := by
   unfold SystemCall.run at accepted
   obtain ⟨message, hm, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨_, _, accepted⟩ := Except.bind_eq_ok accepted

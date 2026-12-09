@@ -48,10 +48,10 @@ def TopLevel.Result.keptCalls (run : TopLevel.Result) : List Frame.Run.Call :=
   run.enteredRoot.toList.flatMap Root.keptCalls
 
 def Transaction.Result.calls (transaction : Transaction.Result) : List Frame.Run.Call :=
-  transaction.message.calls
+  transaction.messageResult.calls
 
 def Transaction.Result.keptCalls (transaction : Transaction.Result) : List Frame.Run.Call :=
-  transaction.message.keptCalls
+  transaction.messageResult.keptCalls
 
 def Block.BodyRecord.calls (run : Block.BodyRecord) : List Frame.Run.Call := run.roots.flatMap Root.calls
 
