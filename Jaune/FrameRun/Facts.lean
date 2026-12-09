@@ -93,31 +93,39 @@ theorem Root.frames_of_success {root : Root}
     root.frames = root.run.committedFrames := by
   simp [Root.frames, success]
 
+/-- The code root a top-level frame enters, from its checkpoint; none when the frame finishes at
+entry, such as a precompile. -/
+def Frame.enteredRoot (frame : Frame) : Option Root :=
+  (enterWith frame frame.checkpoint).running?.map (Root.ofEntry frame)
+
+theorem Frame.enteredRoot_eq_some {frame : Frame} {root : Root} (entry : frame.enteredRoot = some root) :
+    ∃ running, enterWith frame frame.checkpoint = .run running ∧ root = Root.ofEntry frame running := by
+  unfold Frame.enteredRoot at entry
+  cases started : enterWith frame frame.checkpoint with
+  | done result => simp [started, Frame.Entry.running?] at entry
+  | run running =>
+    simp only [started, Frame.Entry.running?, Option.map_some, Option.some.injEq] at entry
+    exact ⟨running, rfl, entry.symm⟩
+
 /-- A refusal or a completion at entry, such as a precompile, contributes no code root. -/
 def TopLevel.Result.enteredRoot : TopLevel.Result → Option Root
   | .refused _ => none
-  | .frame f _ top => top.root.map (Root.ofEntry f)
+  | .frame f _ _ => f.enteredRoot
 
 def TopLevel.Result.frames (run : TopLevel.Result) : List Frame.Run.Kept :=
   run.enteredRoot.toList.flatMap Root.frames
 
-theorem Frame.runTop_settled {frame : Frame} {top : Frame.TopResult} {running : Frame.Running}
-    (accepted : frame.runTop = .ok top) (entry : top.root = some running) :
-    (Root.ofEntry frame running).settled = .ok top.result := by
-  have result := congrArg (Except.map Frame.TopResult.result) accepted
-  rw [Frame.runTop_eq] at result
-  have recorded := (Frame.runTop_root accepted).symm.trans entry
-  cases started : enterWith frame frame.checkpoint with
-  | done => rw [started] at recorded; cases recorded
-  | run root =>
-    rw [started] at recorded result
-    cases recorded
-    exact result
+theorem Frame.runTop_settled {frame : Frame} {result : Frame.Result} {root : Root}
+    (accepted : frame.runTop = .ok result) (entry : frame.enteredRoot = some root) :
+    root.settled = .ok result := by
+  obtain ⟨running, started, rfl⟩ := Frame.enteredRoot_eq_some entry
+  rw [Frame.runTop_eq, started] at accepted
+  exact accepted
 
 /-- An entered root settles to the result held by the successful message that supplied it. -/
 theorem TopLevel.run_root_settled {input : TopLevel.Input} {run : TopLevel.Result} {root : Root}
     (accepted : TopLevel.run input = .ok run) (entry : run.enteredRoot = some root) :
-    ∃ top refund, run = .frame root.frame refund top ∧ root.settled = .ok top.result := by
+    ∃ result refund, run = .frame root.frame refund result ∧ root.settled = .ok result := by
   unfold TopLevel.run at accepted
   obtain ⟨prepared, _, accepted⟩ := Except.bind_eq_ok accepted
   cases preparation : prepared.toPreparation with
@@ -126,15 +134,13 @@ theorem TopLevel.run_root_settled {input : TopLevel.Input} {run : TopLevel.Resul
     rw [preparation] at accepted
     cases acceptedFrame : frame.runTop with
     | error err => simp [TopLevel.Preparation.run, acceptedFrame, Except.map] at accepted
-    | ok top =>
+    | ok result =>
       simp only [TopLevel.Preparation.run, acceptedFrame, Except.map, Except.ok.injEq] at accepted
       subst run
-      cases recorded : top.root with
-      | none => simp [TopLevel.Result.enteredRoot, recorded] at entry
-      | some running =>
-        simp only [TopLevel.Result.enteredRoot, recorded, Option.map_some, Option.some.injEq] at entry
-        subst root
-        exact ⟨top, refund, rfl, Frame.runTop_settled acceptedFrame recorded⟩
+      have entered : frame.enteredRoot = some root := entry
+      have settled := Frame.runTop_settled acceptedFrame entered
+      obtain ⟨running, _, rfl⟩ := Frame.enteredRoot_eq_some entered
+      exact ⟨result, refund, rfl, settled⟩
 
 /-- The roots of a successful message come from that run's sole possible code entry. -/
 def MessageRoots (input : TopLevel.Input) (run : TopLevel.Result) (roots : List Root) : Prop :=

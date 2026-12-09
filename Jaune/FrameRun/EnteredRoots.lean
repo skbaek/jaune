@@ -303,22 +303,12 @@ theorem run_root_entered {input : Input} {result : Result} {root : Root} (hi : i
     | ok top =>
       rw [htop] at accepted
       cases accepted
-      have hroot := Frame.runTop_root htop
-      cases hr : top.root with
-      | none => simp [Result.enteredRoot, hr] at entry
-      | some running =>
-        simp only [Result.enteredRoot, hr, Option.map_some, Option.some.injEq] at entry
-        subst entry
-        rw [hr] at hroot
-        cases he : enterWith ⟨message, checkpoint⟩ (Frame.mk message checkpoint).checkpoint with
-        | done => rw [he] at hroot; cases hroot
-        | run r =>
-          rw [he] at hroot
-          cases hroot
-          obtain ⟨hpc, hctx, hm⟩ := Frame.enterWith_run he
-          show running.Entered
-          exact ⟨hpc, hm ▸ hfresh.1, hm ▸ hfresh.2.1, hm ▸ hfresh.2.2.1,
-            by rw [hctx]; exact hdata ▸ hi.2, hm ▸ hfresh.2.2.2⟩
+      have entered : Frame.enteredRoot ⟨message, checkpoint⟩ = some root := entry
+      obtain ⟨running, he, rfl⟩ := Frame.enteredRoot_eq_some entered
+      obtain ⟨hpc, hctx, hm⟩ := Frame.enterWith_run he
+      show running.Entered
+      exact ⟨hpc, hm ▸ hfresh.1, hm ▸ hfresh.2.1, hm ▸ hfresh.2.2.1,
+        by rw [hctx]; exact hdata ▸ hi.2, hm ▸ hfresh.2.2.2⟩
 
 theorem initialCheckpoint_fresh {message : Message} {world accessed keys created destructs}
     (gas : message.gas < 2 ^ 63) :

@@ -298,8 +298,7 @@ def Result.settlement (run : Result) (input : Input) : Settlement :=
   | .refused (.stateGas reason grant accountReads storageReads) =>
     { state := entryWorld.state, error := some (.halt reason), stateGasLeft := grant
       accountReads := accountReads, storageReads := storageReads, storageWrites := entryWorld.storageWrites }
-  | .frame f _ run =>
-    let result := run.result
+  | .frame f _ result =>
     let (world, substate) := match result with
       | .success _ _ _ world substate _ => (world, some substate)
       | _ => (f.checkpoint.world, none)

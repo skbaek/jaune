@@ -515,22 +515,12 @@ theorem TopLevel.run_root_calldata {input : TopLevel.Input} {result : TopLevel.R
     | ok top =>
       rw [htop] at accepted
       cases accepted
-      have hroot := Frame.runTop_root htop
-      cases hr : top.root with
-      | none => simp [TopLevel.Result.enteredRoot, hr] at entry
-      | some running =>
-        simp only [TopLevel.Result.enteredRoot, hr, Option.map_some, Option.some.injEq] at entry
-        subst entry
-        rw [hr] at hroot
-        cases he : enterWith ⟨message, checkpoint⟩ (Frame.mk message checkpoint).checkpoint with
-        | done => rw [he] at hroot; cases hroot
-        | run r =>
-          rw [he] at hroot
-          cases hroot
-          obtain ⟨_, hctx, _⟩ := Frame.enterWith_run he
-          show running.context.calldata = _
-          rw [hctx]
-          exact hdata
+      have entered : Frame.enteredRoot ⟨message, checkpoint⟩ = some root := entry
+      obtain ⟨running, he, rfl⟩ := Frame.enteredRoot_eq_some entered
+      obtain ⟨_, hctx, _⟩ := Frame.enterWith_run he
+      show running.context.calldata = _
+      rw [hctx]
+      exact hdata
 
 private theorem Transaction.prepare_calldata_length_le {block : BlockContext} {state : State}
     {admitted : Transaction.Admitted} {tx : Jaune.Transaction} {prepared : Transaction.Prepared}

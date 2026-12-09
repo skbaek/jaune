@@ -39,9 +39,9 @@ example (start : Frame.Running) (exit : Except Fault Frame.Exit) :
     Nonempty (Frame.Run start (.exit exit)) ↔ Frame.run start = exit :=
   Frame.run_iff start exit
 
-/-- Projecting the settled result of top-level execution preserves entry and settlement. -/
+/-- Top-level execution is entry, then the frame's run, then settlement. -/
 example (frame : Frame) :
-    (Frame.runTop frame).map Frame.TopResult.result =
+    Frame.runTop frame =
       match enterWith frame frame.checkpoint with
       | .done result => result
       | .run start => Frame.run start >>= settle frame :=

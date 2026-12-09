@@ -354,14 +354,12 @@ theorem run_canonical {input : Input} (h : input.checkpoint.world.Canonical)
     | ok top =>
       rw [accepted] at hr
       cases hr
-      have result := congrArg (Except.map Frame.TopResult.result) accepted
       have hf : Frame.Canonical ⟨message, s⟩ := ⟨hs, by rw [show message.context.tx.originalState =
         input.message.context.tx.originalState from congrArg TransactionContext.originalState htx]; exact ho⟩
-      have hw := Frame.runTop_canonical hf result
+      have hw := Frame.runTop_canonical hf accepted
       unfold Result.settlement
       dsimp only
-      cases hres : top.result <;> rw [hres] at hw <;>
-        (split <;> exact hw.1)
+      cases top <;> (split <;> exact hw.1)
 
 end TopLevel
 
