@@ -67,15 +67,26 @@ end Jaune.Frame.Run
 
 namespace Jaune
 
-/-- The code entry recorded by a top-level message, with its complete checked frame run. -/
+/-- A top-level message call that ran code: the call as posed, the machine at the first
+instruction of the called code, and the fact that entering the call gives that machine. -/
 structure Root where
+  /-- The call as posed: its message, and the checkpoint to fall back to if it fails. -/
   frame : Frame
+  /-- The machine at the first instruction of the called code. -/
   running : Frame.Running
-  outcome : Except Fault Frame.Exit
-  run : Frame.Run running (.exit outcome)
+  /-- Entering the call from its checkpoint reaches code, at `running`. -/
+  entered : enterWith frame frame.checkpoint = .run running
 
-def Root.ofEntry (frame : Frame) (running : Frame.Running) : Root :=
-  ⟨frame, running, Frame.run running, Frame.Run.canonical running⟩
+def Root.ofEntry (frame : Frame) (running : Frame.Running)
+    (entered : enterWith frame frame.checkpoint = .run running) : Root :=
+  ⟨frame, running, entered⟩
+
+/-- How the called code stopped, before settlement. -/
+def Root.outcome (root : Root) : Except Fault Frame.Exit := Frame.run root.running
+
+/-- The whole execution of the called code, nested calls included. -/
+def Root.run (root : Root) : Frame.Run root.running (.exit root.outcome) :=
+  Frame.Run.canonical root.running
 
 def Root.settled (root : Root) : Except Fault Frame.Result :=
   root.outcome >>= settle root.frame
@@ -96,16 +107,28 @@ theorem Root.frames_of_success {root : Root}
 /-- The code root a top-level frame enters, from its checkpoint; none when the frame finishes at
 entry, such as a precompile. -/
 def Frame.enteredRoot (frame : Frame) : Option Root :=
-  (enterWith frame frame.checkpoint).running?.map (Root.ofEntry frame)
+  match entered : enterWith frame frame.checkpoint with
+  | .run running => some ⟨frame, running, entered⟩
+  | .done _ => none
 
 theorem Frame.enteredRoot_eq_some {frame : Frame} {root : Root} (entry : frame.enteredRoot = some root) :
-    ∃ running, enterWith frame frame.checkpoint = .run running ∧ root = Root.ofEntry frame running := by
+    ∃ running, ∃ entered : enterWith frame frame.checkpoint = .run running,
+      root = Root.ofEntry frame running entered := by
   unfold Frame.enteredRoot at entry
-  cases started : enterWith frame frame.checkpoint with
-  | done result => simp [started, Frame.Entry.running?] at entry
-  | run running =>
-    simp only [started, Frame.Entry.running?, Option.map_some, Option.some.injEq] at entry
-    exact ⟨running, rfl, entry.symm⟩
+  split at entry
+  · next running entered => exact ⟨running, entered, (Option.some.inj entry).symm⟩
+  · cases entry
+
+/-- A root's frame enters the root itself. -/
+theorem Root.enteredRoot_frame (root : Root) : root.frame.enteredRoot = some root := by
+  unfold Frame.enteredRoot
+  split
+  · next running entered =>
+    obtain ⟨frame, running', entered'⟩ := root
+    have same : Frame.Entry.run running = .run running' := entered.symm.trans entered'
+    cases same
+    rfl
+  · next result done => exact absurd (done.symm.trans root.entered) (by simp)
 
 /-- A refusal or a completion at entry, such as a precompile, contributes no code root. -/
 def TopLevel.Result.enteredRoot : TopLevel.Result → Option Root
