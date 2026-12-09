@@ -30,7 +30,7 @@ theorem body_eq_fields (r : Block.Run cfg) :
     r.body.fork = r.fork ∧ r.body.parent = r.parent ∧ r.body.block = r.block :=
   Block.runBodyRecorded_eq r.run_eq
 
-/-- The body run's final prefix carries the post-state. -/
+/-- The body run's final interim result carries the post-state. -/
 theorem post_state (r : Block.Run cfg) : r.body.final.state = r.post.state := by
   obtain ⟨_, fork, hf, hs⟩ := BlockChain.runBlock_eq_ok_iff.mp r.ran
   obtain ⟨run, hrun, hfinal⟩ := Block.exists_runBodyRecorded (BlockChain.runBlockAt_eq_ok_iff.mp hs)

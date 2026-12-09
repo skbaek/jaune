@@ -1,6 +1,6 @@
 import Jaune.Run.Block
 import Jaune.MessageCall.Canonical
-import Jaune.Run.Prefix
+import Jaune.Run.InterimResult
 import Jaune.GasFacts
 
 /-!
@@ -428,9 +428,9 @@ theorem SystemCall.runChecked_canonical {block : BlockContext} {state : State} (
 
 /-! ### The body -/
 
-/-- **One body operation keeps the prefix's state canonical.** -/
-theorem Body.stepRecorded_canonical {block : BlockContext} {p : Jaune.Body.Prefix}
-    (hp : p.state.Canonical) {op : BodyOperation} {r : Body.OperationResult} {q : Jaune.Body.Prefix}
+/-- **One body operation keeps the interim result's state canonical.** -/
+theorem Body.stepRecorded_canonical {block : BlockContext} {p : Jaune.Body.InterimResult}
+    (hp : p.state.Canonical) {op : BodyOperation} {r : Body.OperationResult} {q : Jaune.Body.InterimResult}
     (hs : Body.stepRecorded block p op = .ok (r, q)) : q.state.Canonical := by
   cases op with
   | systemCall address data index =>
@@ -472,9 +472,9 @@ theorem Body.stepRecorded_canonical {block : BlockContext} {p : Jaune.Body.Prefi
     cases hs
     exact hp
 
-/-- The streaming step keeps the prefix's state canonical. -/
-theorem Body.step_canonical {block : BlockContext} {p : Jaune.Body.Prefix}
-    (hp : p.state.Canonical) {op : BodyOperation} {q : Jaune.Body.Prefix}
+/-- The streaming step keeps the interim result's state canonical. -/
+theorem Body.step_canonical {block : BlockContext} {p : Jaune.Body.InterimResult}
+    (hp : p.state.Canonical) {op : BodyOperation} {q : Jaune.Body.InterimResult}
     (hs : Body.step block p op = .ok q) : q.state.Canonical := by
   rw [← Body.stepRecorded_next] at hs
   cases hr : Body.stepRecorded block p op with
@@ -484,10 +484,10 @@ theorem Body.step_canonical {block : BlockContext} {p : Jaune.Body.Prefix}
     cases hs
     exact Body.stepRecorded_canonical hp hr
 
-/-- A recorded run of operations keeps the prefix's state canonical. -/
+/-- A recorded run of operations keeps the interim result's state canonical. -/
 theorem Body.runRecorded_canonical (block : BlockContext) :
-    ∀ (ops : List BodyOperation) {p : Jaune.Body.Prefix}, p.state.Canonical →
-      ∀ {rs : List Body.OperationResult} {q : Jaune.Body.Prefix}, Body.runRecorded block p ops = .ok (rs, q) →
+    ∀ (ops : List BodyOperation) {p : Jaune.Body.InterimResult}, p.state.Canonical →
+      ∀ {rs : List Body.OperationResult} {q : Jaune.Body.InterimResult}, Body.runRecorded block p ops = .ok (rs, q) →
         q.state.Canonical
   | [], _, hp, _, _, hr => by cases hr; exact hp
   | op :: ops, p, hp, rs, q, hr => by
@@ -497,10 +497,10 @@ theorem Body.runRecorded_canonical (block : BlockContext) :
     cases hr
     exact Body.runRecorded_canonical block ops (Body.stepRecorded_canonical hp hs) hr'
 
-/-- The streaming fold keeps the prefix's state canonical. -/
+/-- The streaming fold keeps the interim result's state canonical. -/
 theorem Body.fold_canonical (block : BlockContext) :
-    ∀ (ops : List BodyOperation) {p : Jaune.Body.Prefix}, p.state.Canonical →
-      ∀ {q : Jaune.Body.Prefix}, ops.foldlM (Body.step block) p = .ok q → q.state.Canonical
+    ∀ (ops : List BodyOperation) {p : Jaune.Body.InterimResult}, p.state.Canonical →
+      ∀ {q : Jaune.Body.InterimResult}, ops.foldlM (Body.step block) p = .ok q → q.state.Canonical
   | [], _, hp, _, hf => by cases hf; exact hp
   | op :: ops, p, hp, q, hf => by
     rw [List.foldlM_cons] at hf
@@ -510,7 +510,7 @@ theorem Body.fold_canonical (block : BlockContext) :
 /-- The importer's body over a canonical prestate leaves a canonical state. -/
 theorem Block.runBody_canonical {block : BlockContext} {state : State} (h : state.Canonical)
     {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal}
-    {q : Jaune.Body.Prefix} (hp : Body.runStreaming block state txs ommers wds = .ok q) :
+    {q : Jaune.Body.InterimResult} (hp : Body.runStreaming block state txs ommers wds = .ok q) :
     q.state.Canonical := by
   unfold Body.runStreaming at hp
   obtain ⟨decoded, _, hp⟩ := Except.bind_eq_ok hp

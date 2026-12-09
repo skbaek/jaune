@@ -221,7 +221,7 @@ def engineVerdict (cfg : ChainConfig) (cf : ConsensusFork) (exec : BlockChain)
     | .error e => throw (.forkLookup e)
     | .ok (.error e) => throw (.transition e)
     | .ok (.ok post) => pure post
-  let (_, bout) ← ((Block.runBody f exec blk).map Body.Prefix.output).mapError .body
+  let (_, bout) ← ((Block.runBody f exec blk).map Body.InterimResult.output).mapError .body
   if bout.requests != req.executionRequests then throw .requestsMismatch
   pure post
 

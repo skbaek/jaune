@@ -573,8 +573,8 @@ private def ShortData : BodyOperation → Prop
   | .systemCall _ data _ => ∀ d, data = .ok d → d.length < 2 ^ 63
   | _ => True
 
-private theorem Body.stepRecorded_root_calldata {block : BlockContext} {p : Jaune.Body.Prefix} {op : BodyOperation}
-    {record : Body.OperationResult} {next : Jaune.Body.Prefix} {root : Root} (gasLimit : block.gasLimit < 2 ^ 63)
+private theorem Body.stepRecorded_root_calldata {block : BlockContext} {p : Jaune.Body.InterimResult} {op : BodyOperation}
+    {record : Body.OperationResult} {next : Jaune.Body.InterimResult} {root : Root} (gasLimit : block.gasLimit < 2 ^ 63)
     (hop : ShortData op) (h : Body.stepRecorded block p op = .ok (record, next))
     (entry : record.enteredRoot = some root) : root.running.context.calldata.length < 2 ^ 63 := by
   cases op with
@@ -617,7 +617,7 @@ private theorem Body.stepRecorded_root_calldata {block : BlockContext} {p : Jaun
     cases h; cases entry
 
 private theorem body_run_root_calldata {block : BlockContext} (gasLimit : block.gasLimit < 2 ^ 63) :
-    ∀ (ops : List BodyOperation) {p : Jaune.Body.Prefix} {records : List Body.OperationResult} {final : Jaune.Body.Prefix},
+    ∀ (ops : List BodyOperation) {p : Jaune.Body.InterimResult} {records : List Body.OperationResult} {final : Jaune.Body.InterimResult},
       (∀ op ∈ ops, ShortData op) → Body.runRecorded block p ops = .ok (records, final) →
       ∀ record ∈ records, ∀ root, record.enteredRoot = some root →
         root.running.context.calldata.length < 2 ^ 63

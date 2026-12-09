@@ -910,7 +910,7 @@ def operational : TransitionError → Bool
   | .internal _ => true
   | _ => false
 
-/-- Run the body's transaction step from each prefix, keeping the prefix before
+/-- Run the body's transaction step from each interim result, keeping the one before
 a rejected transaction.
 
 A rejected transaction leaves no trace in the block: each accepted transaction
@@ -920,10 +920,10 @@ trie, the receipts trie and the block-level access list alike. Rejections are
 still reported under their position in the input. This is the target's rule
 since ethereum/execution-specs#3849 (rejected transactions are numbered out)
 and #3361 (the body lists only accepted transactions). -/
-def foldTransactionsWith (step : Body.Prefix → BodyOperation → Except TransitionError Body.Prefix) :
-    List (Nat × TransactionParse Transaction) → Body.Prefix → List Rejection →
+def foldTransactionsWith (step : Body.InterimResult → BodyOperation → Except TransitionError Body.InterimResult) :
+    List (Nat × TransactionParse Transaction) → Body.InterimResult → List Rejection →
       List Transaction →
-      Except TransitionError (Body.Prefix × List Rejection × List Transaction)
+      Except TransitionError (Body.InterimResult × List Rejection × List Transaction)
   | [], p, rej, inc => .ok ⟨p, rej, inc⟩
   | ⟨i, .error e⟩ :: rest, p, rej, inc =>
     foldTransactionsWith step rest p (rej ++ [⟨i, .parse e⟩]) inc
@@ -937,12 +937,12 @@ def foldTransactionsWith (step : Body.Prefix → BodyOperation → Except Transi
 /-- The transition tool's signed-transaction fold uses the Checked body step. -/
 def foldTransactions (block : BlockContext) := foldTransactionsWith (Body.step block)
 
-/-- State-test mode: exactly one transaction from the empty prefix, no system
+/-- State-test mode: exactly one transaction from the initial interim result, no system
 operations, no withdrawals, no requests. -/
 def runStateTest (block : BlockContext) (state : State) (txs : List (TransactionParse Transaction)) :
     Except TransitionError Outcome := do
   let selected := match txs with | [] => [] | t :: _ => [⟨0, t⟩]
-  let ⟨p, rej, inc⟩ ← foldTransactions block selected (Body.Prefix.init state) [] []
+  let ⟨p, rej, inc⟩ ← foldTransactions block selected (Body.InterimResult.init state) [] []
   .ok ⟨p.state, p.toBlockOutput, rej, none, inc⟩
 
 /-- The reward `--state.reward` asks for, as the target resolves it
@@ -1030,10 +1030,10 @@ the goal, as renumbered by ethereum/execution-specs#3849). The list is built
 after the requests and the item rule is applied to it; a violation is the
 `blockException` of a result that still carries the list, as the target
 assigns `block_output.block_access_list` before validating it. -/
-def runBlockchainWith (step : Body.Prefix → BodyOperation → Except TransitionError Body.Prefix)
+def runBlockchainWith (step : Body.InterimResult → BodyOperation → Except TransitionError Body.InterimResult)
     (block : BlockContext) (state : State) (txs : List (TransactionParse Transaction)) (wds : List Withdrawal)
     (reward : Option Nat) (ommers : List OmmerRewardInput) : Except TransitionError Outcome := do
-  let p ← (preExecutionOperations block).foldlM step (Body.Prefix.init state)
+  let p ← (preExecutionOperations block).foldlM step (Body.InterimResult.init state)
   let ⟨p, rej, inc⟩ ← foldTransactionsWith step txs.putIndex p [] []
   let p ← (postExecutionOperations block inc.length wds reward ommers).foldlM step p
   let requests :=
@@ -1152,13 +1152,13 @@ private def blockAccessListPipelineBalances (list : BlockAccessList) (address : 
   | none => false
 
 private def blockAccessListPipelineRequestNetApplyBody : Bool :=
-  match (Body.runStreaming blockAccessListPipelineBlock blockAccessListPipelineToggleState [] [] []).map Body.Prefix.output with
+  match (Body.runStreaming blockAccessListPipelineBlock blockAccessListPipelineToggleState [] [] []).map Body.InterimResult.output with
   | .ok ⟨state, bout⟩ =>
     (state.get blockAccessListPipelineHelper).storage.get 0 == 0 && blockAccessListPipelineHelperNoNet bout.blockAccessList
   | .error _ => false
 
 private def blockAccessListPipelineRequestOneWriteApplyBody : Bool :=
-  match (Body.runStreaming blockAccessListPipelineBlock blockAccessListPipelineOneCallState [] [] []).map Body.Prefix.output with
+  match (Body.runStreaming blockAccessListPipelineBlock blockAccessListPipelineOneCallState [] [] []).map Body.InterimResult.output with
   | .ok ⟨state, bout⟩ =>
     (state.get blockAccessListPipelineHelper).storage.get 0 == 1 && blockAccessListPipelineHelperOneWrite bout.blockAccessList
   | .error _ => false
@@ -1181,7 +1181,7 @@ private def blockAccessListPipelineForwardApplyBody (half : Bool) : Bool :=
   let forwarded := if half then amount / 2 else amount
   let wds : List Withdrawal :=
     [{ index := 0, validatorIndex := 0, address := blockAccessListPipelineWithdrawalRequestsAddress, amount := 2 }]
-  match (Body.runStreaming blockAccessListPipelineBlock (blockAccessListPipelineForwardState half) [] [] wds).map Body.Prefix.output with
+  match (Body.runStreaming blockAccessListPipelineBlock (blockAccessListPipelineForwardState half) [] [] wds).map Body.InterimResult.output with
   | .ok ⟨state, bout⟩ =>
     (state.get blockAccessListPipelineWithdrawalRequestsAddress).balance == retained &&
       (state.get blockAccessListPipelineBeneficiary).balance == forwarded &&

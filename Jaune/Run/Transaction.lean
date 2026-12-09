@@ -1,5 +1,5 @@
 import Jaune.Run.Message
-import Jaune.Run.Prefix
+import Jaune.Run.InterimResult
 
 section
 open Jaune

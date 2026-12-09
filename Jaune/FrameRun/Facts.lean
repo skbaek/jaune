@@ -2,8 +2,8 @@ import Jaune.FrameRun.Order
 import Jaune.FrameRun.Adequacy
 import Jaune.Run.Block
 import Jaune.Transaction
-import Jaune.Run.Prefix
-import Jaune.Run.PrefixFacts
+import Jaune.Run.InterimResult
+import Jaune.Run.InterimResultFacts
 
 /-!
 # `Exec`-free restatements over the checked frame sequence (goal `jaune-shape-and-names-v1`, G2b)
@@ -279,7 +279,7 @@ theorem Transaction.run_output {block : BlockContext} {state : State} {bout : Bl
 
 /-- A transaction at the next index adds its receipt at that index, appends its logs and enters
 the transaction under the same key. -/
-theorem Body.Prefix.Receipts.step_transaction {block : BlockContext} {p q : Jaune.Body.Prefix}
+theorem Body.InterimResult.Receipts.step_transaction {block : BlockContext} {p q : Jaune.Body.InterimResult}
     {tx : Jaune.Transaction} {n : Nat} {rcpts : List (Fin 5 × Receipt)} (hp : p.Receipts n rcpts)
     (h : Body.step block p (.transaction tx n) = .ok q) :
     ∃ receipt, q.Receipts (n + 1) (rcpts ++ [receipt]) ∧ q.logs = p.logs ++ receipt.2.logs ∧
@@ -340,7 +340,7 @@ theorem Transaction.run_legacyGas {block : BlockContext} {state : State} {bout :
 
 /-- Under rules without state gas every operation keeps the legacy relation between the block
 counters. -/
-theorem Body.step_legacyGasAccounting {block : BlockContext} {p q : Jaune.Body.Prefix} {op : BodyOperation}
+theorem Body.step_legacyGasAccounting {block : BlockContext} {p q : Jaune.Body.InterimResult} {op : BodyOperation}
     (hnone : block.rules.stateGas = none) (hp : p.toBlockOutput.LegacyGasAccounting)
     (h : Body.step block p op = .ok q) : q.toBlockOutput.LegacyGasAccounting := by
   cases op with
@@ -379,7 +379,7 @@ theorem Body.step_legacyGasAccounting {block : BlockContext} {p q : Jaune.Body.P
     cases h; exact hp
 
 theorem Body.fold_legacyGasAccounting {block : BlockContext} (hnone : block.rules.stateGas = none) :
-    ∀ (ops : List BodyOperation) (p q : Jaune.Body.Prefix), p.toBlockOutput.LegacyGasAccounting →
+    ∀ (ops : List BodyOperation) (p q : Jaune.Body.InterimResult), p.toBlockOutput.LegacyGasAccounting →
       ops.foldlM (Body.step block) p = .ok q → q.toBlockOutput.LegacyGasAccounting
   | [], p, q, hp, h => by cases h; exact hp
   | op :: ops, p, q, hp, h => by
@@ -390,23 +390,23 @@ theorem Body.fold_legacyGasAccounting {block : BlockContext} (hnone : block.rule
 theorem Body.runStreaming_legacyGasAccounting {block : BlockContext} {state : State}
     (hnone : block.rules.stateGas = none)
     {txs : List (Bytes ⊕ Jaune.Transaction)} {ommers : List Header} {wds : List Withdrawal}
-    {q : Jaune.Body.Prefix} (h : Body.runStreaming block state txs ommers wds = .ok q) :
+    {q : Jaune.Body.InterimResult} (h : Body.runStreaming block state txs ommers wds = .ok q) :
     q.toBlockOutput.LegacyGasAccounting := by
   unfold Body.runStreaming at h
   obtain ⟨_, _, h⟩ := Except.bind_eq_ok h
-  exact Body.fold_legacyGasAccounting hnone _ (Jaune.Body.Prefix.init state) _
+  exact Body.fold_legacyGasAccounting hnone _ (Jaune.Body.InterimResult.init state) _
     BlockOutput.init_legacyGasAccounting h
 
 /-- Every operation except the access-list build and its limit check reads only the summary
 for its operation record and the next summary. -/
-theorem Body.stepRecorded_summary (block : BlockContext) {p p' : Jaune.Body.Prefix} {op : BodyOperation}
+theorem Body.stepRecorded_summary (block : BlockContext) {p p' : Jaune.Body.InterimResult} {op : BodyOperation}
     (noBuild : op ≠ .buildAccessList) (noLimit : op ≠ .checkAccessListLimit)
     (summary : p.summary = p'.summary) :
     (stepRecorded block p op).map (fun (record, next) => (record, next.summary)) =
       (stepRecorded block p' op).map (fun (record, next) => (record, next.summary)) := by
   have out : outputSummary p.toBlockOutput = outputSummary p'.toBlockOutput := congrArg Prod.snd summary
   have state : p.state = p'.state := congrArg Prod.fst summary
-  simp only [Jaune.Body.Prefix.summary, outputSummary, Jaune.Body.Prefix.toBlockOutput, Prod.mk.injEq] at summary
+  simp only [Jaune.Body.InterimResult.summary, outputSummary, Jaune.Body.InterimResult.toBlockOutput, Prod.mk.injEq] at summary
   obtain ⟨_, hg, hs, hc, hb, hr⟩ := summary
   cases op with
   | buildAccessList => exact absurd rfl noBuild
@@ -418,7 +418,7 @@ theorem Body.stepRecorded_summary (block : BlockContext) {p p' : Jaune.Body.Pref
     cases Transaction.run block p'.state p.toBlockOutput tx index <;>
       cases Transaction.run block p'.state p'.toBlockOutput tx index <;>
       intro same <;>
-      simp_all [Except.map, bind, Except.bind, pure, Except.pure, Jaune.Body.Prefix.summary]
+      simp_all [Except.map, bind, Except.bind, pure, Except.pure, Jaune.Body.InterimResult.summary]
   | systemCall address data index =>
     simp only [stepRecorded, stepWith, state]
     cases data with
@@ -428,11 +428,11 @@ theorem Body.stepRecorded_summary (block : BlockContext) {p p' : Jaune.Body.Pref
       cases SystemCall.run block p'.state address (p'.state.getCode address) bytes with
       | error => rfl
       | ok run =>
-        simp only [Except.mapError, Except.map, pure, Except.pure, Jaune.Body.Prefix.summary, outputSummary,
-          Jaune.Body.Prefix.toBlockOutput, hg, hs, hc, hb, hr]
+        simp only [Except.mapError, Except.map, pure, Except.pure, Jaune.Body.InterimResult.summary, outputSummary,
+          Jaune.Body.InterimResult.toBlockOutput, hg, hs, hc, hb, hr]
   | withdrawals ws index =>
-    simp only [stepRecorded, stepWith, state, Except.map, pure, Except.pure, Jaune.Body.Prefix.summary,
-      outputSummary, Jaune.Body.Prefix.toBlockOutput, hg, hs, hc, hb, hr]
+    simp only [stepRecorded, stepWith, state, Except.map, pure, Except.pure, Jaune.Body.InterimResult.summary,
+      outputSummary, Jaune.Body.InterimResult.toBlockOutput, hg, hs, hc, hb, hr]
   | depositRequests =>
     have deposits : parseDepositRequests p.toBlockOutput = parseDepositRequests p'.toBlockOutput :=
       parseDepositRequests_congr hr
@@ -440,22 +440,22 @@ theorem Body.stepRecorded_summary (block : BlockContext) {p p' : Jaune.Body.Pref
     cases parseDepositRequests p'.toBlockOutput with
     | error => rfl
     | ok bytes =>
-      simp only [bind, Except.bind, Except.map, pure, Except.pure, Jaune.Body.Prefix.summary,
-        outputSummary, Jaune.Body.Prefix.toBlockOutput, state, hg, hs, hc, hb, hr]
+      simp only [bind, Except.bind, Except.map, pure, Except.pure, Jaune.Body.InterimResult.summary,
+        outputSummary, Jaune.Body.InterimResult.toBlockOutput, state, hg, hs, hc, hb, hr]
   | requestCall kind address index =>
     simp only [stepRecorded, stepWith, state]
     cases SystemCall.runChecked block p'.state address [] with
     | error => rfl
     | ok run =>
-      simp only [bind, Except.bind, Except.map, pure, Except.pure, Jaune.Body.Prefix.summary,
-        outputSummary, Jaune.Body.Prefix.toBlockOutput, hg, hs, hc, hb, hr]
+      simp only [bind, Except.bind, Except.map, pure, Except.pure, Jaune.Body.InterimResult.summary,
+        outputSummary, Jaune.Body.InterimResult.toBlockOutput, hg, hs, hc, hb, hr]
   | rewards coinbase minerReward credits =>
-    simp only [stepRecorded, stepWith, state, Except.map, pure, Except.pure, Jaune.Body.Prefix.summary,
-      outputSummary, Jaune.Body.Prefix.toBlockOutput, hg, hs, hc, hb, hr]
+    simp only [stepRecorded, stepWith, state, Except.map, pure, Except.pure, Jaune.Body.InterimResult.summary,
+      outputSummary, Jaune.Body.InterimResult.toBlockOutput, hg, hs, hc, hb, hr]
 
 /-- Starting summaries determine the recorded operations and the final summary when the
 schedule omits the two operations that read the accumulated access list. -/
-theorem Body.runRecorded_summary (block : BlockContext) (ops : List BodyOperation) (p p' : Jaune.Body.Prefix)
+theorem Body.runRecorded_summary (block : BlockContext) (ops : List BodyOperation) (p p' : Jaune.Body.InterimResult)
     (schedule : ∀ op ∈ ops, op ≠ .buildAccessList ∧ op ≠ .checkAccessListLimit)
     (summary : p.summary = p'.summary) :
     (runRecorded block p ops).map (fun (records, final) => (records, final.summary)) =
@@ -486,8 +486,8 @@ theorem Body.runRecorded_summary (block : BlockContext) (ops : List BodyOperatio
       · obtain ⟨rfl, finalEq⟩ := tail
         simp only [Except.map, pure, Except.pure, finalEq]
 
-/-- The streaming fold preserves the recording run's final prefix and its first failure. -/
-theorem Body.runRecorded_final (block : BlockContext) (p : Jaune.Body.Prefix) (ops : List BodyOperation) :
+/-- The streaming fold preserves the recording run's final interim result and its first failure. -/
+theorem Body.runRecorded_final (block : BlockContext) (p : Jaune.Body.InterimResult) (ops : List BodyOperation) :
     (runRecorded block p ops).map Prod.snd = ops.foldlM (step block) p := by
   induction ops generalizing p with
   | nil => rfl
@@ -500,8 +500,8 @@ theorem Body.runRecorded_final (block : BlockContext) (p : Jaune.Body.Prefix) (o
       simp only [bind, Except.bind]
       cases runRecorded block next ops <;> rfl
 
-/-- Run the second part of a schedule from the prefix that the first part produced. -/
-theorem Body.runRecorded_append (block : BlockContext) (p : Jaune.Body.Prefix) (xs ys : List BodyOperation) :
+/-- Run the second part of a schedule from the interim result that the first part produced. -/
+theorem Body.runRecorded_append (block : BlockContext) (p : Jaune.Body.InterimResult) (xs ys : List BodyOperation) :
     runRecorded block p (xs ++ ys) = (do
       let (left, mid) ← runRecorded block p xs
       let (right, final) ← runRecorded block mid ys
@@ -521,12 +521,12 @@ theorem Body.runRecorded_append (block : BlockContext) (p : Jaune.Body.Prefix) (
       · simp only [bind, Except.bind, pure, Except.pure]
         cases runRecorded block mid ys <;> rfl
 
-/-- A recorded phase and the prefix consumed by the following phase. -/
+/-- A recorded phase and the interim result the following phase starts from. -/
 structure Body.Phase where
   records : List Body.OperationResult
-  final : Jaune.Body.Prefix
+  final : Jaune.Body.InterimResult
 
-def Body.Phase.Ran (phase : Body.Phase) (block : BlockContext) (start : Jaune.Body.Prefix)
+def Body.Phase.Ran (phase : Body.Phase) (block : BlockContext) (start : Jaune.Body.InterimResult)
     (ops : List BodyOperation) : Prop := Body.runRecorded block start ops = .ok (phase.records, phase.final)
 
 def Body.Phase.roots (phase : Body.Phase) : List Root := phase.records.filterMap Body.OperationResult.enteredRoot
@@ -556,7 +556,7 @@ theorem Body.Phase.exists_of_fold {block start ops final}
 def PreRoots (block : BlockContext) (state : State) (phase : Body.Phase) : Prop :=
   phase.Ran block (.init state) (Body.preExecutionOperations block)
 
-def RequestRoots (block : BlockContext) (index : Nat) (start : Jaune.Body.Prefix) (phase : Body.Phase) : Prop :=
+def RequestRoots (block : BlockContext) (index : Nat) (start : Jaune.Body.InterimResult) (phase : Body.Phase) : Prop :=
   phase.Ran block start (Body.requestOperations block index)
 
 theorem exists_preRoots {block state final}
@@ -595,7 +595,7 @@ theorem Block.runBodyRecorded_final (fork : Fork) (parent : BlockChain) (block :
     cases Body.runRecorded (initBlockContext fork parent block.header) (.init parent.state)
       (Body.operations (initBlockContext fork parent block.header) decoded block.ommers block.withdrawals) <;> rfl
 
-/-- An accepted block has a Checked run whose final prefix supplied the accepted post-state. -/
+/-- An accepted block has a Checked run whose final interim result supplied the accepted post-state. -/
 theorem Block.exists_runBodyRecorded {ε : Type} {embed : TransitionError → ε} {fork : Fork}
     {parent post : BlockChain} {block : Block} {ommers : Unit → Except ε Unit}
     (accepted : BlockChain.runBlockWith embed fork parent block ommers = .ok post) :

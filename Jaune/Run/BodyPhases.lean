@@ -5,7 +5,7 @@ import Jaune.FrameRun.CallsHistory
 
 `Block.BodyRecord.phases` reads the recorded body as pre-execution calls,
 transactions, withdrawals, requests, and final operations. Each phase starts at
-the preceding phase's final prefix. For a recorded block body every replay
+the preceding phase's final interim result. For a recorded block body every replay
 succeeds, and the phase view preserves the order of its roots and calls.
 -/
 
@@ -14,13 +14,13 @@ namespace Jaune
 open Jaune
 
 /-- One phase replayed: the operations `ops` run from `start`. -/
-private def phaseFrom (block : BlockContext) (start : Jaune.Body.Prefix) (ops : List BodyOperation) :
+private def phaseFrom (block : BlockContext) (start : Jaune.Body.InterimResult) (ops : List BodyOperation) :
     Body.Phase :=
   match Body.runRecorded block start ops with
   | .ok (records, final) => ⟨records, final⟩
   | .error _ => ⟨[], start⟩
 
-private theorem phaseFrom_of_ran {block : BlockContext} {start : Jaune.Body.Prefix}
+private theorem phaseFrom_of_ran {block : BlockContext} {start : Jaune.Body.InterimResult}
     {ops : List BodyOperation} {phase : Body.Phase} (h : phase.Ran block start ops) :
     phaseFrom block start ops = phase := by
   unfold Body.Phase.Ran at h
@@ -28,7 +28,7 @@ private theorem phaseFrom_of_ran {block : BlockContext} {start : Jaune.Body.Pref
   rw [h]
 
 /-- The five phases of a block body's result, each read from the previous phase's final
-prefix, starting from the parent's state. -/
+interim result, starting from the parent's state. -/
 def Block.BodyRecord.phases (r : Block.BodyRecord) : Block.BodyRecord.Phases :=
   let pre := phaseFrom r.context (.init r.parent.state) (Body.preExecutionOperations r.context)
   let transactions := phaseFrom r.context pre.final (Jaune.Body.transactionOperations r.transactions)

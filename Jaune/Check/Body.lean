@@ -25,7 +25,7 @@ Regression for the transaction-scoped original state (finding 3.8). Slot `(a, k)
 block prestate. The first transaction starts on the prestate and so reads 11 as the slot's original
 value, then overwrites it with 22; the second starts on the first's output and must read 22. The
 W1 guard opened each boundary with `Benv.beginTransaction`; the Checked body opens it by passing
-the prefix state to `Transaction.run`, which hands it to `Transaction.prepare` as the original
+the interim result's state to `Transaction.run`, which hands it to `Transaction.prepare` as the original
 state. -/
 
 /-- The block record of `(default : Benv).stat`. -/
@@ -217,7 +217,7 @@ private def bodyRewards (pow : ProofOfWorkRules) (number : Nat) (coinbase : Addr
   | some p =>
     if p.blockReward = pow.blockReward ∧ p.bombDelay = pow.bombDelay then
       match (Body.postExecutionOperations block 0 ommers []).foldlM (Body.step block)
-          (Jaune.Body.Prefix.init st) with
+          (Jaune.Body.InterimResult.init st) with
       | .ok q => q.state
       | .error _ => .empty
     else .empty
@@ -244,7 +244,7 @@ private def bodyRewards (pow : ProofOfWorkRules) (number : Nat) (coinbase : Addr
 private def bodyPowContext : BlockContext :=
   initBlockContext .byzantium bodyPowChain (bodyPowBlockWith [bodyPowOmmer])
 
-#guard (match (Body.runStreaming bodyPowContext bodyPowChain.state [] [bodyPowOmmer] []).map Body.Prefix.output with
+#guard (match (Body.runStreaming bodyPowContext bodyPowChain.state [] [bodyPowOmmer] []).map Body.InterimResult.output with
   | .ok ⟨st, bout⟩ =>
       st.balance bodyPowCoinbase == (3093750000000000000 : Nat).toU256 &&
       st.balance bodyOmmerCoinbase == (2625000000000000000 : Nat).toU256 &&
@@ -264,12 +264,12 @@ private def bodySystemCallState : State :=
 private def bodySystemCallContext (block : BlockContext) : BlockContext :=
   { block with blockHashes := [] }
 
-#guard (match (Body.runStreaming (bodySystemCallContext bodyPowContext) bodySystemCallState [] [bodyPowOmmer] []).map Body.Prefix.output with
+#guard (match (Body.runStreaming (bodySystemCallContext bodyPowContext) bodySystemCallState [] [bodyPowOmmer] []).map Body.InterimResult.output with
   | .ok ⟨st, _⟩ => (st.get beaconRootsAddress).storage.isEmpty &&
       (st.get historyStorageAddress).storage.isEmpty
   | .error _ => false)
 #guard (match (Body.runStreaming (bodySystemCallContext (initBlockContext .cancun bodyPowChain bodyTestHeader))
-    bodySystemCallState [] [] []).map Body.Prefix.output with
+    bodySystemCallState [] [] []).map Body.InterimResult.output with
   | .ok ⟨st, _⟩ => !(st.get beaconRootsAddress).storage.isEmpty &&
       (st.get historyStorageAddress).storage.isEmpty
   | .error _ => false)
@@ -277,7 +277,7 @@ private def bodySystemCallContext (block : BlockContext) : BlockContext :=
 -- Under Prague's rules the same body runs every step: the request pass calls the request
 -- contracts, which this chain has not deployed.
 #guard (match (Body.runStreaming (initBlockContext .prague bodyPowChain (bodyPowBlockWith []))
-    bodyPowChain.state [] [bodyPowOmmer] []).map Body.Prefix.output with
+    bodyPowChain.state [] [bodyPowOmmer] []).map Body.InterimResult.output with
   | .error (.block (.systemContractEmpty _)) => true
   | _ => false)
 

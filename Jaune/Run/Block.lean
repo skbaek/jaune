@@ -1,5 +1,5 @@
 import Jaune.Run.Message
-import Jaune.Run.Prefix
+import Jaune.Run.InterimResult
 import Jaune.Run.Body
 
 namespace Jaune
@@ -9,7 +9,7 @@ open Jaune
 /-! ### The block record and transaction admission
 
 Decision 13 at the runner: a block is run against its `BlockContext` and the state of the body's
-prefix; the state a transaction starts on is passed explicitly and becomes the transaction
+interim result; the state a transaction starts on is passed explicitly and becomes the transaction
 record's `originalState`. Nothing here carries a block environment. -/
 
 /-- The block record a block's frames read, from its fork, its parent chain and its header. -/
@@ -72,11 +72,11 @@ structure Block.BodyRecord where
   block : Block
   transactions : List Jaune.Transaction
   operationResults : List Body.OperationResult
-  final : Jaune.Body.Prefix
+  final : Jaune.Body.InterimResult
 
 /-- Run the block body used by the chain transition. -/
 def Block.runBody (fork : Fork) (parent : BlockChain) (block : Block) :
-    Except TransitionError Body.Prefix :=
+    Except TransitionError Body.InterimResult :=
   Body.runStreaming (initBlockContext fork parent block.header) parent.state
     block.transactions block.ommers block.withdrawals
 
@@ -92,7 +92,7 @@ def Block.BodyRecord.context (run : Block.BodyRecord) : BlockContext :=
 def Block.runBodyRecorded (fork : Fork) (parent : BlockChain) (block : Block) : Except TransitionError Block.BodyRecord := do
   let context := initBlockContext fork parent block.header
   let decoded ← block.transactions.mapM (decodeTransaction context.rules)
-  let (ops, final) ← Body.runRecorded context (Jaune.Body.Prefix.init parent.state)
+  let (ops, final) ← Body.runRecorded context (Jaune.Body.InterimResult.init parent.state)
     (Body.operations context decoded block.ommers block.withdrawals)
   pure ⟨fork, parent, block, decoded, ops, final⟩
 
@@ -105,7 +105,7 @@ def BlockChain.runBlockWith {ε : Type} (embed : TransitionError → ε)
   let q ← Except.mapError embed
     (Block.runBody f ch block)
   Except.mapError (embed ∘ TransitionError.block) <|
-    Block.check block.header (Block.Commitments.ofPrefix f.ruleSet q)
+    Block.check block.header (Block.Commitments.ofInterimResult f.ruleSet q)
   .ok ⟨advanceWindow ch.window block, q.state, ch.chainId⟩
 
 end Jaune

@@ -1,20 +1,20 @@
-import Jaune.Run.Prefix
+import Jaune.Run.InterimResult
 import Jaune.Run.BodyFactsRlp
 
 /-!
-# Facts about a block body's prefix (goal `jaune-shape-and-names-v1`, G2b N4-0)
+# Facts about a block body's interim result (goal `jaune-shape-and-names-v1`, G2b N4-0)
 
-The receipts and summary of a prefix and the congruences the body facts use. Extracted unchanged
+The receipts and summary of an interim result and the congruences the body facts use. Extracted unchanged
 from `Jaune.Run.BodyFacts`.
 -/
 
 section
 open Jaune
 namespace Jaune
-/-- **The receipts so far.** The prefix holds the receipts of the transactions at
+/-- **The receipts so far.** The interim result holds the receipts of the transactions at
 `0, 1, …, n-1`, in order: its receipt keys are those indices' keys, and each is bound to its
 receipt. -/
-structure Body.Prefix.Receipts (q : Body.Prefix) (n : Nat) (rcpts : List (Fin 5 × Receipt)) :
+structure Body.InterimResult.Receipts (q : Body.InterimResult) (n : Nat) (rcpts : List (Fin 5 × Receipt)) :
     Prop where
   keys : q.receiptKeys = (List.range n).map rlpKey
   length : rcpts.length = n
@@ -25,7 +25,7 @@ end
 section
 open Jaune
 namespace Jaune
-theorem Body.Prefix.receipts_init (s : State) : (Body.Prefix.init s).Receipts 0 [] :=
+theorem Body.InterimResult.receipts_init (s : State) : (Body.InterimResult.init s).Receipts 0 [] :=
   ⟨rfl, rfl, fun _ h => absurd h (Nat.not_lt_zero _)⟩
 end Jaune
 end
@@ -33,7 +33,7 @@ end
 section
 open Jaune
 namespace Jaune
-theorem Body.Prefix.Receipts.of_eq {p q : Body.Prefix} {n : Nat} {rcpts : List (Fin 5 × Receipt)}
+theorem Body.InterimResult.Receipts.of_eq {p q : Body.InterimResult} {n : Nat} {rcpts : List (Fin 5 × Receipt)}
     (hp : p.Receipts n rcpts) (hk : q.receiptKeys = p.receiptKeys)
     (ht : q.receiptsTrie = p.receiptsTrie) : q.Receipts n rcpts :=
   ⟨hk ▸ hp.keys, hp.length, fun i h => ht ▸ hp.get i h⟩
@@ -86,9 +86,9 @@ end
 section
 open Jaune
 namespace Jaune
-/-- **A prefix's summary**: what later steps read of it — the state, the execution, state,
+/-- **An interim result's summary**: what later steps read of it — the state, the execution, state,
 sender and blob gas used so far, and the receipts so far (each receipt key with its receipt). -/
-abbrev Body.Prefix.Summary : Type :=
+abbrev Body.InterimResult.Summary : Type :=
   State × Nat × Nat × Nat × Nat × List (Bytes × Option (Fin 5 × Receipt))
 end Jaune
 end
@@ -96,8 +96,8 @@ end
 section
 open Jaune
 namespace Jaune
-/-- The summary of a prefix. -/
-def Body.Prefix.summary (p : Body.Prefix) : Body.Prefix.Summary :=
+/-- The summary of an interim result. -/
+def Body.InterimResult.summary (p : Body.InterimResult) : Body.InterimResult.Summary :=
   (p.state, outputSummary p.toBlockOutput)
 end Jaune
 end

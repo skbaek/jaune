@@ -111,8 +111,8 @@ import Jaune.MessageCall.Records
 import Jaune.MessageCall.WorldCanonical
 import Jaune.MessageCall.Measures
 import Jaune.GasFacts
-import Jaune.Run.Prefix
-import Jaune.Run.PrefixFacts
+import Jaune.Run.InterimResult
+import Jaune.Run.InterimResultFacts
 
 namespace Jaune
 

@@ -178,7 +178,7 @@ def engineVerdictGloas (cfg : ChainConfig) (exec : BlockChain) (req : Gloas.NewP
   (checkBlockRlpSize f.ruleSet.block blk.toRlpItem.toBytes.length).mapError
     (fun e => .engine (.blockSize e))
   let post ← (transitionVerdict (BlockChain.runBlockAt cfg f exec blk)).mapError .engine
-  let out ← ((Block.runBody f exec blk).map Body.Prefix.output).mapError
+  let out ← ((Block.runBody f exec blk).map Body.InterimResult.output).mapError
     (fun e => .engine (.body e))
   guardExcept (decide (out.2.requests = Gloas.getExecutionRequestsList req.execution_requests))
     (.engine .requestsMismatch)

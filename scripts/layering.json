@@ -181,8 +181,8 @@
   "Jaune.MessageCall.WorldCanonical": "specification",
   "Jaune.MessageCall.Measures": "specification",
   "Jaune.GasFacts": "specification",
-  "Jaune.Run.Prefix": "specification",
-  "Jaune.Run.PrefixFacts": "proof"
+  "Jaune.Run.InterimResult": "specification",
+  "Jaune.Run.InterimResultFacts": "proof"
  },
  "implementation_imports": [
   {

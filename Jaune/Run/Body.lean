@@ -21,7 +21,7 @@ end
 section
 open Jaune
 namespace Jaune
-/-- What one accepted operation records, beside its next prefix. -/
+/-- What one accepted operation records, beside its next interim result. -/
 inductive Body.OperationResult where
   | systemCall (index : Nat) (address : Address) (run : SystemCall.Result)
   | transaction (run : Transaction.Result)
@@ -37,10 +37,10 @@ end
 section
 open Jaune
 namespace Jaune.Body
-/-- Execute one operation from the prefix state, in the block `block`. The streaming runner
+/-- Execute one operation from the interim result's state, in the block `block`. The streaming runner
 discards the operation record, while the recording runner keeps it. -/
-@[inline] def stepWith {α : Type} (observe : Body.OperationResult → Jaune.Body.Prefix → α)
-    (block : BlockContext) (p : Jaune.Body.Prefix) : BodyOperation → Except TransitionError α
+@[inline] def stepWith {α : Type} (observe : Body.OperationResult → Jaune.Body.InterimResult → α)
+    (block : BlockContext) (p : Jaune.Body.InterimResult) : BodyOperation → Except TransitionError α
   | .systemCall address data index => do
     let data ← data
     let message ← (SystemCall.run block p.state address (p.state.getCode address) data).mapError
@@ -52,7 +52,7 @@ discards the operation record, while the recording runner keeps it. -/
         (address :: run.accountReads.toList) run.storageReads.toList run.storageWrites.toList }
   | .transaction tx index => do
     let (run, bout) ← Transaction.run block p.state p.toBlockOutput tx index
-    pure <| observe (.transaction run) (Jaune.Body.Prefix.ofBlockOutput run.state bout)
+    pure <| observe (.transaction run) (Jaune.Body.InterimResult.ofBlockOutput run.state bout)
   | .withdrawals ws index =>
     let state := processWithdrawalsState p.state ws
     pure <| observe (.withdrawals index ws) { p with
@@ -91,9 +91,9 @@ end
 section
 open Jaune
 namespace Jaune.Body
-/-- The streaming step holds only the next prefix. -/
-def step (block : BlockContext) (p : Jaune.Body.Prefix) (op : BodyOperation) :
-    Except TransitionError Jaune.Body.Prefix :=
+/-- The streaming step holds only the next interim result. -/
+def step (block : BlockContext) (p : Jaune.Body.InterimResult) (op : BodyOperation) :
+    Except TransitionError Jaune.Body.InterimResult :=
   stepWith (fun _ next => next) block p op
 end Jaune.Body
 end
@@ -102,8 +102,8 @@ section
 open Jaune
 namespace Jaune.Body
 /-- Keep the record of the same operation executed by the streaming step. -/
-def stepRecorded (block : BlockContext) (p : Jaune.Body.Prefix) (op : BodyOperation) :
-    Except TransitionError (Body.OperationResult × Jaune.Body.Prefix) :=
+def stepRecorded (block : BlockContext) (p : Jaune.Body.InterimResult) (op : BodyOperation) :
+    Except TransitionError (Body.OperationResult × Jaune.Body.InterimResult) :=
   stepWith Prod.mk block p op
 end Jaune.Body
 end
@@ -111,7 +111,7 @@ end
 section
 open Jaune
 namespace Jaune.Body
-theorem stepRecorded_next (block : BlockContext) (p : Jaune.Body.Prefix) (op : BodyOperation) :
+theorem stepRecorded_next (block : BlockContext) (p : Jaune.Body.InterimResult) (op : BodyOperation) :
     (stepRecorded block p op).map Prod.snd = step block p op := by
   cases op <;> simp only [stepRecorded, step, stepWith]
   case systemCall address data index =>
@@ -134,9 +134,9 @@ end
 section
 open Jaune
 namespace Jaune.Body
-/-- The executed operations in order, together with their final prefix. -/
-def runRecorded (block : BlockContext) : Jaune.Body.Prefix → List BodyOperation →
-    Except TransitionError (List Body.OperationResult × Jaune.Body.Prefix)
+/-- The executed operations in order, together with their final interim result. -/
+def runRecorded (block : BlockContext) : Jaune.Body.InterimResult → List BodyOperation →
+    Except TransitionError (List Body.OperationResult × Jaune.Body.InterimResult)
   | p, [] => .ok ([], p)
   | p, op :: ops => do
     let (record, next) ← stepRecorded block p op
@@ -225,10 +225,10 @@ section
 open Jaune
 namespace Jaune.Body
 /-- Decode before executing the importer operations, including pre-execution system calls, from
-the empty prefix over the block's prestate. -/
+the initial interim result over the block's prestate. -/
 def runStreaming (block : BlockContext) (state : State) (txs : List (Bytes ⊕ Jaune.Transaction))
-    (ommers : List Header) (wds : List Withdrawal) : Except TransitionError Jaune.Body.Prefix := do
+    (ommers : List Header) (wds : List Withdrawal) : Except TransitionError Jaune.Body.InterimResult := do
   let decoded ← txs.mapM (decodeTransaction block.rules)
-  (operations block decoded ommers wds).foldlM (step block) (Jaune.Body.Prefix.init state)
+  (operations block decoded ommers wds).foldlM (step block) (Jaune.Body.InterimResult.init state)
 end Jaune.Body
 end
