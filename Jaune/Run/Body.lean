@@ -134,14 +134,22 @@ end
 section
 open Jaune
 namespace Jaune.Body
-/-- The executed operations in order, together with their final interim result. -/
+/-- What running some of a body's operations recorded: each operation's result, in order, and the
+interim result at the end. -/
+structure RecordedResult where
+  /-- What each operation recorded, in order. -/
+  records : List Body.OperationResult
+  /-- The interim result after the last operation. -/
+  final : Jaune.Body.InterimResult
+
+/-- Run the operations in order from an interim result, recording each one's result. -/
 def runRecorded (block : BlockContext) : Jaune.Body.InterimResult → List BodyOperation →
-    Except TransitionError (List Body.OperationResult × Jaune.Body.InterimResult)
-  | p, [] => .ok ([], p)
+    Except TransitionError Body.RecordedResult
+  | p, [] => .ok ⟨[], p⟩
   | p, op :: ops => do
     let (record, next) ← stepRecorded block p op
-    let (records, final) ← runRecorded block next ops
-    pure (record :: records, final)
+    let rest ← runRecorded block next ops
+    pure ⟨record :: rest.records, rest.final⟩
 end Jaune.Body
 end
 

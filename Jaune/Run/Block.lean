@@ -92,9 +92,9 @@ def Block.BodyRecord.context (run : Block.BodyRecord) : BlockContext :=
 def Block.runBodyRecorded (fork : Fork) (parent : BlockChain) (block : Block) : Except TransitionError Block.BodyRecord := do
   let context := initBlockContext fork parent block.header
   let decoded ← block.transactions.mapM (decodeTransaction context.rules)
-  let (ops, final) ← Body.runRecorded context (Jaune.Body.InterimResult.init parent.state)
+  let recorded ← Body.runRecorded context (Jaune.Body.InterimResult.init parent.state)
     (Body.operations context decoded block.ommers block.withdrawals)
-  pure ⟨fork, parent, block, decoded, ops, final⟩
+  pure ⟨fork, parent, block, decoded, recorded.records, recorded.final⟩
 
 /-- Validate the header and ommers, execute the Checked body, then check its commitments. -/
 def BlockChain.runBlockWith {ε : Type} (embed : TransitionError → ε)

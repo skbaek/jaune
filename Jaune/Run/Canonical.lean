@@ -487,7 +487,7 @@ theorem Body.step_canonical {block : BlockContext} {p : Jaune.Body.InterimResult
 /-- A recorded run of operations keeps the interim result's state canonical. -/
 theorem Body.runRecorded_canonical (block : BlockContext) :
     ∀ (ops : List BodyOperation) {p : Jaune.Body.InterimResult}, p.state.Canonical →
-      ∀ {rs : List Body.OperationResult} {q : Jaune.Body.InterimResult}, Body.runRecorded block p ops = .ok (rs, q) →
+      ∀ {rs : List Body.OperationResult} {q : Jaune.Body.InterimResult}, Body.runRecorded block p ops = .ok ⟨rs, q⟩ →
         q.state.Canonical
   | [], _, hp, _, _, hr => by cases hr; exact hp
   | op :: ops, p, hp, rs, q, hr => by

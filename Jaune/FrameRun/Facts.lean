@@ -458,8 +458,8 @@ schedule omits the two operations that read the accumulated access list. -/
 theorem Body.runRecorded_summary (block : BlockContext) (ops : List BodyOperation) (p p' : Jaune.Body.InterimResult)
     (schedule : ∀ op ∈ ops, op ≠ .buildAccessList ∧ op ≠ .checkAccessListLimit)
     (summary : p.summary = p'.summary) :
-    (runRecorded block p ops).map (fun (records, final) => (records, final.summary)) =
-      (runRecorded block p' ops).map (fun (records, final) => (records, final.summary)) := by
+    (runRecorded block p ops).map (fun recorded => (recorded.records, recorded.final.summary)) =
+      (runRecorded block p' ops).map (fun recorded => (recorded.records, recorded.final.summary)) := by
   induction ops generalizing p p' with
   | nil => simp only [runRecorded, Except.map, summary]
   | cons op ops ih =>
@@ -488,7 +488,7 @@ theorem Body.runRecorded_summary (block : BlockContext) (ops : List BodyOperatio
 
 /-- The streaming fold preserves the recording run's final interim result and its first failure. -/
 theorem Body.runRecorded_final (block : BlockContext) (p : Jaune.Body.InterimResult) (ops : List BodyOperation) :
-    (runRecorded block p ops).map Prod.snd = ops.foldlM (step block) p := by
+    (runRecorded block p ops).map Body.RecordedResult.final = ops.foldlM (step block) p := by
   induction ops generalizing p with
   | nil => rfl
   | cons op ops ih =>
@@ -503,9 +503,9 @@ theorem Body.runRecorded_final (block : BlockContext) (p : Jaune.Body.InterimRes
 /-- Run the second part of a schedule from the interim result that the first part produced. -/
 theorem Body.runRecorded_append (block : BlockContext) (p : Jaune.Body.InterimResult) (xs ys : List BodyOperation) :
     runRecorded block p (xs ++ ys) = (do
-      let (left, mid) ← runRecorded block p xs
-      let (right, final) ← runRecorded block mid ys
-      pure (left ++ right, final)) := by
+      let left ← runRecorded block p xs
+      let right ← runRecorded block left.final ys
+      pure ⟨left.records ++ right.records, right.final⟩) := by
   induction xs generalizing p with
   | nil =>
     simp only [List.nil_append, runRecorded, bind, Except.bind]
@@ -521,59 +521,45 @@ theorem Body.runRecorded_append (block : BlockContext) (p : Jaune.Body.InterimRe
       · simp only [bind, Except.bind, pure, Except.pure]
         cases runRecorded block mid ys <;> rfl
 
-/-- A recorded phase and the interim result the following phase starts from. -/
-structure Body.Phase where
-  records : List Body.OperationResult
-  final : Jaune.Body.InterimResult
+/-- The code roots the recorded operations entered, in order. -/
+def Body.RecordedResult.roots (recorded : Body.RecordedResult) : List Root :=
+  recorded.records.filterMap Body.OperationResult.enteredRoot
 
-def Body.Phase.Ran (phase : Body.Phase) (block : BlockContext) (start : Jaune.Body.InterimResult)
-    (ops : List BodyOperation) : Prop := Body.runRecorded block start ops = .ok (phase.records, phase.final)
+def Body.RecordedResult.frames (recorded : Body.RecordedResult) : List Frame.Run.Kept :=
+  recorded.roots.flatMap Root.frames
 
-def Body.Phase.roots (phase : Body.Phase) : List Root := phase.records.filterMap Body.OperationResult.enteredRoot
-
-def Body.Phase.frames (phase : Body.Phase) : List Frame.Run.Kept := phase.roots.flatMap Root.frames
-
-theorem Body.runRecorded_split {block start opsLeft opsRight records final}
-    (accepted : runRecorded block start (opsLeft ++ opsRight) = .ok (records, final)) :
-    ∃ left right : Body.Phase, left.Ran block start opsLeft ∧ right.Ran block left.final opsRight ∧
-      records = left.records ++ right.records ∧ final = right.final := by
+/-- A recorded run of two lists of operations is a recorded run of the first, then one of the
+second from where the first ended. -/
+theorem Body.runRecorded_split {block start opsLeft opsRight} {recorded : Body.RecordedResult}
+    (accepted : runRecorded block start (opsLeft ++ opsRight) = .ok recorded) :
+    ∃ left right : Body.RecordedResult, runRecorded block start opsLeft = .ok left ∧
+      runRecorded block left.final opsRight = .ok right ∧
+      recorded.records = left.records ++ right.records ∧ recorded.final = right.final := by
   rw [runRecorded_append] at accepted
-  obtain ⟨⟨left, mid⟩, hleft, accepted⟩ := Except.bind_eq_ok accepted
-  obtain ⟨⟨right, finalRight⟩, hright, accepted⟩ := Except.bind_eq_ok accepted
+  obtain ⟨left, hleft, accepted⟩ := Except.bind_eq_ok accepted
+  obtain ⟨right, hright, accepted⟩ := Except.bind_eq_ok accepted
   cases accepted
-  exact ⟨⟨left, mid⟩, ⟨right, final⟩, hleft, hright, rfl, rfl⟩
+  exact ⟨left, right, hleft, hright, rfl, rfl⟩
 
-theorem Body.Phase.exists_of_fold {block start ops final}
+/-- Where the streaming fold accepts, the recorded run accepts and ends at the same interim result. -/
+theorem Body.runRecorded_of_fold {block start ops final}
     (accepted : ops.foldlM (Body.step block) start = .ok final) :
-    ∃ phase : Body.Phase, phase.Ran block start ops ∧ phase.final = final := by
+    ∃ recorded, Body.runRecorded block start ops = .ok recorded ∧ recorded.final = final := by
   rw [← Body.runRecorded_final] at accepted
   cases execution : Body.runRecorded block start ops with
   | error => rw [execution] at accepted; cases accepted
-  | ok pair =>
+  | ok recorded =>
     rw [execution] at accepted
-    exact ⟨⟨pair.1, pair.2⟩, execution, Except.ok.inj accepted⟩
+    exact ⟨recorded, rfl, Except.ok.inj accepted⟩
 
-def PreRoots (block : BlockContext) (state : State) (phase : Body.Phase) : Prop :=
-  phase.Ran block (.init state) (Body.preExecutionOperations block)
-
-def RequestRoots (block : BlockContext) (index : Nat) (start : Jaune.Body.InterimResult) (phase : Body.Phase) : Prop :=
-  phase.Ran block start (Body.requestOperations block index)
-
-theorem exists_preRoots {block state final}
-    (accepted : (Body.preExecutionOperations block).foldlM (Body.step block) (.init state) = .ok final) :
-    ∃ phase, PreRoots block state phase ∧ phase.final = final := Body.Phase.exists_of_fold accepted
-
-theorem exists_requestRoots {block index start final}
-    (accepted : (Body.requestOperations block index).foldlM (Body.step block) start = .ok final) :
-    ∃ phase, RequestRoots block index start phase ∧ phase.final = final := Body.Phase.exists_of_fold accepted
-
+/-- A block body's recorded operations, read as its five phases. -/
 structure Block.BodyRecord.Phases where
   decoded : List Jaune.Transaction
-  pre : Body.Phase
-  transactions : Body.Phase
-  withdrawals : Body.Phase
-  requests : Body.Phase
-  finish : Body.Phase
+  pre : Body.RecordedResult
+  transactions : Body.RecordedResult
+  withdrawals : Body.RecordedResult
+  requests : Body.RecordedResult
+  finish : Body.RecordedResult
 
 def Block.BodyRecord.Phases.records (run : Block.BodyRecord.Phases) : List Body.OperationResult :=
   run.pre.records ++ run.transactions.records ++ run.withdrawals.records ++ run.requests.records ++ run.finish.records

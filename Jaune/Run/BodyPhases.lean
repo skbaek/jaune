@@ -15,15 +15,15 @@ open Jaune
 
 /-- One phase replayed: the operations `ops` run from `start`. -/
 private def phaseFrom (block : BlockContext) (start : Jaune.Body.InterimResult) (ops : List BodyOperation) :
-    Body.Phase :=
+    Body.RecordedResult :=
   match Body.runRecorded block start ops with
-  | .ok (records, final) => ⟨records, final⟩
+  | .ok recorded => recorded
   | .error _ => ⟨[], start⟩
 
 private theorem phaseFrom_of_ran {block : BlockContext} {start : Jaune.Body.InterimResult}
-    {ops : List BodyOperation} {phase : Body.Phase} (h : phase.Ran block start ops) :
-    phaseFrom block start ops = phase := by
-  unfold Body.Phase.Ran at h
+    {ops : List BodyOperation} {recorded : Body.RecordedResult}
+    (h : Body.runRecorded block start ops = .ok recorded) :
+    phaseFrom block start ops = recorded := by
   unfold phaseFrom
   rw [h]
 
@@ -45,7 +45,7 @@ theorem Block.BodyRecord.phases_records {fork : Fork} {parent : BlockChain} {blo
     r.phases.records = r.operationResults := by
   unfold Block.runBodyRecorded at ran
   obtain ⟨decoded, _, ran⟩ := Except.bind_eq_ok ran
-  obtain ⟨⟨operations, final⟩, recorded, ran⟩ := Except.bind_eq_ok ran
+  obtain ⟨whole, recorded, ran⟩ := Except.bind_eq_ok ran
   cases ran
   rw [Body.operations, Body.postExecutionOperations, List.append_assoc] at recorded
   obtain ⟨pre, afterPre, hp, afterPreRun, recordsEq, _⟩ := Body.runRecorded_split recorded

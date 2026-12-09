@@ -618,7 +618,7 @@ private theorem Body.stepRecorded_root_calldata {block : BlockContext} {p : Jaun
 
 private theorem body_run_root_calldata {block : BlockContext} (gasLimit : block.gasLimit < 2 ^ 63) :
     ∀ (ops : List BodyOperation) {p : Jaune.Body.InterimResult} {records : List Body.OperationResult} {final : Jaune.Body.InterimResult},
-      (∀ op ∈ ops, ShortData op) → Body.runRecorded block p ops = .ok (records, final) →
+      (∀ op ∈ ops, ShortData op) → Body.runRecorded block p ops = .ok ⟨records, final⟩ →
       ∀ record ∈ records, ∀ root, record.enteredRoot = some root →
         root.running.context.calldata.length < 2 ^ 63
   | [], _, _, _, _, h => by cases h; simp

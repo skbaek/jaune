@@ -57,10 +57,11 @@ def Block.BodyRecord.calls (run : Block.BodyRecord) : List Frame.Run.Call := run
 
 def Block.BodyRecord.keptCalls (run : Block.BodyRecord) : List Frame.Run.Call := run.roots.flatMap Root.keptCalls
 
-def Body.Phase.calls (phase : Body.Phase) : List Frame.Run.Call := phase.roots.flatMap Root.calls
+def Body.RecordedResult.calls (recorded : Body.RecordedResult) : List Frame.Run.Call :=
+  recorded.roots.flatMap Root.calls
 
-def Body.Phase.keptCalls (phase : Body.Phase) : List Frame.Run.Call :=
-  phase.roots.flatMap Root.keptCalls
+def Body.RecordedResult.keptCalls (recorded : Body.RecordedResult) : List Frame.Run.Call :=
+  recorded.roots.flatMap Root.keptCalls
 
 def Block.BodyRecord.Phases.calls (run : Block.BodyRecord.Phases) : List Frame.Run.Call := run.roots.flatMap Root.calls
 
