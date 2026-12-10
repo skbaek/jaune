@@ -569,13 +569,13 @@ private theorem SystemCall.run_execution_calldata {block : BlockContext} {state 
   exact hdata
 
 /-- A system call operation's calldata, when it has one, is shorter than `2 ^ 63` bytes. -/
-private def ShortData : BodyOperation → Prop
+def BodyOperation.ShortData : BodyOperation → Prop
   | .systemCall _ data _ => ∀ d, data = .ok d → d.length < 2 ^ 63
   | _ => True
 
 private theorem Body.stepRecorded_execution_calldata {block : BlockContext} {p : Jaune.Body.InterimResult} {op : BodyOperation}
     {record : Body.OperationResult} {next : Jaune.Body.InterimResult} {execution : TopLevel.Execution} (gasLimit : block.gasLimit < 2 ^ 63)
-    (hop : ShortData op) (h : Body.stepRecorded block p op = .ok (record, next))
+    (hop : BodyOperation.ShortData op) (h : Body.stepRecorded block p op = .ok (record, next))
     (entry : record.execution? = some execution) : execution.running.context.calldata.length < 2 ^ 63 := by
   cases op with
   | systemCall address data index =>
@@ -616,9 +616,12 @@ private theorem Body.stepRecorded_execution_calldata {block : BlockContext} {p :
     obtain ⟨_, _, h⟩ := Except.bind_eq_ok h
     cases h; cases entry
 
-private theorem body_run_execution_calldata {block : BlockContext} (gasLimit : block.gasLimit < 2 ^ 63) :
+/-- Every root execution recorded by a run of body operations, each of whose system-call data is
+shorter than `2 ^ 63` bytes, has calldata shorter than `2 ^ 63` bytes, given the block's gas-limit
+cap. -/
+theorem body_run_execution_calldata {block : BlockContext} (gasLimit : block.gasLimit < 2 ^ 63) :
     ∀ (ops : List BodyOperation) {p : Jaune.Body.InterimResult} {records : List Body.OperationResult} {final : Jaune.Body.InterimResult},
-      (∀ op ∈ ops, ShortData op) → Body.runRecorded block p ops = .ok ⟨records, final⟩ →
+      (∀ op ∈ ops, BodyOperation.ShortData op) → Body.runRecorded block p ops = .ok ⟨records, final⟩ →
       ∀ record ∈ records, ∀ execution, record.execution? = some execution →
         execution.running.context.calldata.length < 2 ^ 63
   | [], _, _, _, _, h => by cases h; simp
@@ -633,13 +636,13 @@ private theorem body_run_execution_calldata {block : BlockContext} (gasLimit : b
     · exact body_run_execution_calldata gasLimit ops (fun o ho => hops o (List.mem_cons_of_mem _ ho)) hrest r hr execution entry
 
 private theorem shortData_of_not_systemCall {op : BodyOperation}
-    (h : ∀ a d i, op ≠ .systemCall a d i) : ShortData op := by
+    (h : ∀ a d i, op ≠ .systemCall a d i) : BodyOperation.ShortData op := by
   cases op with
   | systemCall a d i => exact absurd rfl (h a d i)
   | _ => trivial
 
 private theorem operations_shortData (block : BlockContext) (txs : List Jaune.Transaction) (ommers : List Header)
-    (wds : List Withdrawal) : ∀ op ∈ Body.operations block txs ommers wds, ShortData op := by
+    (wds : List Withdrawal) : ∀ op ∈ Body.operations block txs ommers wds, BodyOperation.ShortData op := by
   intro op hop
   simp only [Body.operations, Body.postExecutionOperations, List.mem_append] at hop
   rcases hop with (hop | hop) | hop
