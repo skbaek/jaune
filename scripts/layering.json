@@ -141,6 +141,7 @@
   "Jaune.FrameRun.EnteredExecutions": "proof",
   "Jaune.FrameRun.Sized": "proof",
   "Jaune.FrameRun.Warmth": "proof",
+  "Jaune.FrameRun.Refund": "proof",
   "Jaune.FrameRun.KindCoherence": "proof",
   "Examples.RunCalls": "check",
   "Jaune.SymbolicPush": "proof",
