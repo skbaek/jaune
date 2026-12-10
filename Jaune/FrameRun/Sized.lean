@@ -677,6 +677,28 @@ private theorem operations_shortData (block : BlockContext) (txs : List Jaune.Tr
     · split at hop <;> simp at hop
     · split at hop <;> simp at hop
 
+/-- The top-level frames entered by a run of a block's pre-execution system calls have calldata
+shorter than `2 ^ 63` bytes, for a block with a valid gas limit. -/
+theorem Body.runRecorded_preExecution_calldata_length_lt_two_pow_63 {block : BlockContext}
+    (gasLimit : block.gasLimit < 2 ^ 63) {p : Jaune.Body.InterimResult} {records : List Body.OperationResult}
+    {final : Jaune.Body.InterimResult}
+    (run : Body.runRecorded block p (Body.preExecutionOperations block) = .ok ⟨records, final⟩) :
+    ∀ record ∈ records, ∀ execution, record.execution? = some execution →
+      execution.running.context.calldata.length < 2 ^ 63 :=
+  body_run_execution_calldata gasLimit (Body.preExecutionOperations block)
+    (fun _ h => operations_shortData block [] [] [] _ (List.mem_append_left _ (List.mem_append_left _ h))) run
+
+/-- The top-level frames entered by a run of a block's transactions, in order, have calldata shorter
+than `2 ^ 63` bytes, for a block with a valid gas limit. -/
+theorem Body.runRecorded_transactionOperations_calldata_length_lt_two_pow_63 {block : BlockContext}
+    (gasLimit : block.gasLimit < 2 ^ 63) (earlier : List Jaune.Transaction)
+    {p : Jaune.Body.InterimResult} {records : List Body.OperationResult} {final : Jaune.Body.InterimResult}
+    (run : Body.runRecorded block p (Jaune.Body.transactionOperations earlier) = .ok ⟨records, final⟩) :
+    ∀ record ∈ records, ∀ execution, record.execution? = some execution →
+      execution.running.context.calldata.length < 2 ^ 63 :=
+  body_run_execution_calldata gasLimit (Jaune.Body.transactionOperations earlier)
+    (fun _ h => operations_shortData block earlier [] [] _ (List.mem_append_left _ (List.mem_append_right _ h))) run
+
 /-- Every top-level frame the run of a block with a valid gas limit enters has calldata shorter
 than `2 ^ 63` bytes. -/
 theorem Block.BodyRecord.executions_calldata_length_lt_two_pow_63 {fork : Fork} {parent : BlockChain}

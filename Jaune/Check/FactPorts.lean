@@ -110,6 +110,8 @@ frame): each module's constants reach only the three standard axioms. -/
 #expect_axioms Jaune.TopLevel.run_execution_calldata [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Transaction.run_execution_calldata_length_lt [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Block.BodyRecord.executions_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Body.runRecorded_preExecution_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Body.runRecorded_transactionOperations_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.History.executions_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.History.frames_calldata_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.History.frames_spine_childResult_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]

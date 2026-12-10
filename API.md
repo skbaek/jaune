@@ -251,7 +251,12 @@ memory and return buffer, calldata shorter than `2 ^ 256` bytes (what
 every frame start of the run and to the run of every call.
 `KeptHistory.executions_entered`, `KeptHistory.frames_entered` and
 `KeptHistory.calls_ran_entered` discharge it for every frame of a kept history
-with no premise beyond the history itself. `KeptStep.of_transition` gives a
+with no premise beyond the history itself. `Body.runRecorded_preExecution_entered` and
+`Body.runRecorded_transactionOperations_entered` give it for every top-level frame that a recorded run
+of a block's pre-execution system calls, or of its transactions, enters, when the block's gas limit is
+below `2 ^ 63`; their calldata bounds are `Body.runRecorded_preExecution_calldata_length_lt_two_pow_63`
+and `Body.runRecorded_transactionOperations_calldata_length_lt_two_pow_63` (`Jaune.FrameRun.Sized`).
+`KeptStep.of_transition` gives a
 kept step from every successful configured transition
 (`stateTransitionUsing`), so kept histories are inhabited by the importer's
 own runs.
