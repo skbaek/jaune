@@ -187,13 +187,22 @@ end
 section
 open Jaune
 namespace Jaune
-/-- The admitted transaction's settlement inputs and the entry to Checked message preparation. -/
+/-- A transaction after its up-front charge and before EVM execution: the top-level message to run
+(a call, or a contract creation), and the values `Transaction.settleRun` needs once it returns. -/
 structure Transaction.Prepared where
+  /-- The block output with the transaction in the transaction trie; settlement adds the receipt. -/
   blockOutput : BlockOutput
+  /-- The account charged the up-front fee, which gets back the unused gas at settlement. -/
   sender : Address
+  /-- The price paid per unit of gas; it prices the refund and the coinbase's tip. -/
   effectiveGasPrice : Nat
+  /-- The blob gas the transaction adds to the block's total. -/
   txBlobGasUsed : Nat
+  /-- The EIP-7623 floor: the least gas the transaction is charged. -/
   calldataFloorGasCost : Nat
+  /-- The message `TopLevel.run` executes; the starting state, taken after the fee debit and nonce
+  increment, with the warm address and storage-key sets; and the EIP-7702 authorizations, applied
+  before the frame runs. -/
   input : TopLevel.Input
 end Jaune
 end
