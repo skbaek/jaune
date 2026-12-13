@@ -508,14 +508,14 @@ theorem Prefix.warm {r s} (p : Prefix r s) {a : Address} (ha : a ∈ r.state.acc
 
 end Frame.Run
 
-/-! ### Over top-level roots
+/-! ### Over top-level executions
 
-Every frame of an entered root starts with every address accessed when its root started. -/
+Every frame of an entered execution starts with every address accessed when its execution started. -/
 
-/-- Every frame a top-level root enters starts with every address accessed when the root
+/-- Every frame a top-level execution enters starts with every address accessed when the execution
 starts. -/
-theorem Root.frames_warm (root : Root) {a : Address} (ha : a ∈ root.running.state.accessedAddresses)
-    {n : Frame.Run.Node} (hn : n ∈ root.run.frames) : a ∈ n.start.state.accessedAddresses :=
-  Frame.Run.frames_warm root.run ha hn
+theorem TopLevel.Execution.frames_warm (execution : TopLevel.Execution) {a : Address} (ha : a ∈ execution.running.state.accessedAddresses)
+    {n : Frame.Run.Node} (hn : n ∈ execution.run.frames) : a ∈ n.start.state.accessedAddresses :=
+  Frame.Run.frames_warm execution.run ha hn
 
 end Jaune

@@ -163,7 +163,7 @@ def observeCall : Option CallObservation := do
   let .ok raw := Frame.run childStart | none
   let .ok result := settle child raw | none
   let .ok callerRaw := Frame.run start | none
-  let .ok (.success _ _ _ world substate _) := (Frame.runTop f).map Frame.TopResult.result | none
+  let .ok (.success _ _ _ world substate _) := Frame.runTop f | none
   let (state, logs) ← rendered callInput
   pure {
     isCall := child.message.kind == .call
@@ -190,7 +190,7 @@ def observeCreate : Option CreateObservation := do
   let .ok raw := Frame.run childStart | none
   let .ok result := settle child raw | none
   let .ok callerRaw := Frame.run start | none
-  let .ok (.success _ _ meter world substate _) := (Frame.runTop f).map Frame.TopResult.result | none
+  let .ok (.success _ _ meter world substate _) := Frame.runTop f | none
   let (state, _) ← rendered createInput
   pure {
     isCreate := child.message.kind == .create

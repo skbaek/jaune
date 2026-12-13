@@ -1,9 +1,9 @@
 import Jaune.Transaction.Parts
 
 /-!
-# A block body's prefix, its operations and the block checks (goal `jaune-shape-and-names-v1`, G2b N4-0)
+# A block body's interim result, its operations and the block checks (goal `jaune-shape-and-names-v1`, G2b N4-0)
 
-`Body.Prefix` (what a block body has produced so far), `BodyOp` and the transaction operations of
+`Body.InterimResult` (what a block body has produced so far), `BodyOp` and the transaction operations of
 a body, `creditAll`, and the block's commitments and header checks. Extracted unchanged from the
 `Devm`-era `Jaune.Run` modules.
 -/
@@ -12,7 +12,7 @@ section
 open Jaune
 namespace Jaune
 /-- What a block body has produced so far: the state and `BlockOutput`'s carrier. -/
-structure Body.Prefix : Type where
+structure Body.InterimResult : Type where
   state : State
   /-- Execution gas used by the block (`BlockOutput.blockGasUsed`). -/
   executionGasUsed : Nat
@@ -38,8 +38,8 @@ end
 section
 open Jaune
 namespace Jaune
-/-- The block output a prefix carries. -/
-def Body.Prefix.toBlockOutput (p : Body.Prefix) : BlockOutput :=
+/-- The block output an interim result carries. -/
+def Body.InterimResult.toBlockOutput (p : Body.InterimResult) : BlockOutput :=
   { blockGasUsed := p.executionGasUsed
     blockStateGasUsed := p.stateGasUsed
     cumulativeGasUsed := p.cumulativeGasUsed
@@ -58,8 +58,8 @@ end
 section
 open Jaune
 namespace Jaune
-/-- The prefix of a state and a block output. -/
-def Body.Prefix.ofBlockOutput (state : State) (bout : BlockOutput) : Body.Prefix :=
+/-- The interim result made of a state and a block output. -/
+def Body.InterimResult.ofBlockOutput (state : State) (bout : BlockOutput) : Body.InterimResult :=
   { state := state
     executionGasUsed := bout.blockGasUsed
     stateGasUsed := bout.blockStateGasUsed
@@ -79,8 +79,8 @@ end
 section
 open Jaune
 namespace Jaune
-/-- The empty prefix over a state. -/
-def Body.Prefix.init (state : State) : Body.Prefix := Body.Prefix.ofBlockOutput state BlockOutput.init
+/-- The initial interim result over a state. -/
+def Body.InterimResult.init (state : State) : Body.InterimResult := Body.InterimResult.ofBlockOutput state BlockOutput.init
 end Jaune
 end
 
@@ -88,31 +88,31 @@ section
 open Jaune
 namespace Jaune
 /-- The body's result as the importer returned it: the state and the block output. -/
-def Body.Prefix.output (p : Body.Prefix) : State × BlockOutput := (p.state, p.toBlockOutput)
+def Body.InterimResult.output (p : Body.InterimResult) : State × BlockOutput := (p.state, p.toBlockOutput)
 end Jaune
 end
 
 section
 open Jaune
 namespace Jaune
-@[simp] theorem Body.Prefix.toBlockOutput_ofBlockOutput (state : State) (bout : BlockOutput) :
-    (Body.Prefix.ofBlockOutput state bout).toBlockOutput = bout := rfl
+@[simp] theorem Body.InterimResult.toBlockOutput_ofBlockOutput (state : State) (bout : BlockOutput) :
+    (Body.InterimResult.ofBlockOutput state bout).toBlockOutput = bout := rfl
 end Jaune
 end
 
 section
 open Jaune
 namespace Jaune
-@[simp] theorem Body.Prefix.state_ofBlockOutput (state : State) (bout : BlockOutput) :
-    (Body.Prefix.ofBlockOutput state bout).state = state := rfl
+@[simp] theorem Body.InterimResult.state_ofBlockOutput (state : State) (bout : BlockOutput) :
+    (Body.InterimResult.ofBlockOutput state bout).state = state := rfl
 end Jaune
 end
 
 section
 open Jaune
 namespace Jaune
-@[simp] theorem Body.Prefix.ofBlockOutput_toBlockOutput (p : Body.Prefix) :
-    Body.Prefix.ofBlockOutput p.state p.toBlockOutput = p := rfl
+@[simp] theorem Body.InterimResult.ofBlockOutput_toBlockOutput (p : Body.InterimResult) :
+    Body.InterimResult.ofBlockOutput p.state p.toBlockOutput = p := rfl
 end Jaune
 end
 
@@ -182,8 +182,8 @@ end
 section
 open Jaune
 namespace Jaune
-/-- The commitments of a body's final prefix, under `rules`. -/
-def Block.Commitments.ofPrefix (rules : ForkRules) (q : Body.Prefix) : Block.Commitments :=
+/-- The commitments of a body's final interim result, under `rules`. -/
+def Block.Commitments.ofInterimResult (rules : ForkRules) (q : Body.InterimResult) : Block.Commitments :=
   { gasUsed := max q.executionGasUsed q.stateGasUsed
     transactionsRoot := getTransactionsRoot q.toBlockOutput
     stateRoot := q.state.root

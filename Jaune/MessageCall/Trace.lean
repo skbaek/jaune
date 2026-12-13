@@ -196,18 +196,16 @@ theorem runFrame_erasure {r : Frame.Running} (result : CertifiedFrame r) :
     result.value = Jaune.Frame.run r := result.erases
 
 structure CertifiedTop (f : Frame) where
-  run : Except Fault Frame.TopResult
+  run : Except Fault Jaune.Frame.Result
   nextFrame : Nat
   run_erases : run = f.runTop
 
-/-- The settled result delivered to a caller that does not need the entered root. -/
+/-- The settled result. -/
 def CertifiedTop.value {f : Frame} (result : CertifiedTop f) : Except Fault Jaune.Frame.Result :=
-  result.run.map Frame.TopResult.result
+  result.run
 
 theorem CertifiedTop.erases {f : Frame} (result : CertifiedTop f) :
-    result.value = f.runTop.map Frame.TopResult.result := by
-  unfold CertifiedTop.value
-  rw [result.run_erases]
+    result.value = f.runTop := result.run_erases
 
 /-- The top-level frame boundary. A root precompile or failed transfer has no instruction
 events, but still has entry and settlement events. One invocation represents one identified
@@ -219,19 +217,19 @@ def runTop {m : Type → Type} [Monad m] (sink : Sink m) (f : Frame)
   | .done settled =>
     sink (.entered context f (.done settled))
     sink (.settled context f settled)
-    pure ⟨settled.map (fun value => ⟨none, value⟩), 1, by
+    pure ⟨settled, 1, by
       simp only [Frame.runTop, hentry]⟩
   | .run r =>
     sink (.entered context f (.run r))
     let result ← Trace.runFrame sink f.message r context 1
     let settled := result.value >>= settle f
     sink (.settled context f settled)
-    pure ⟨settled.map (fun value => ⟨some r, value⟩), result.nextFrame, by
+    pure ⟨settled, result.nextFrame, by
       simp only [Frame.runTop, hentry, settled, result.erases]⟩
 
 /-- Exact connection to the checked top-level frame's settled result. -/
 theorem runTop_erasure {f : Frame} (result : CertifiedTop f) :
-    result.value = (Frame.runTop f).map Frame.TopResult.result := result.erases
+    result.value = Frame.runTop f := result.erases
 
 structure CertifiedPrepared (preparation : TopLevel.Preparation) where
   run : Except Fault TopLevel.Result

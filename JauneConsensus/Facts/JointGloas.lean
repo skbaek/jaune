@@ -92,7 +92,7 @@ theorem engineVerdictGloas_ok_iff {cfg : ChainConfig} {exec : BlockChain}
         f.consensusFork? = some .gloas ∧
         checkBlockRlpSize f.ruleSet.block (payloadToBlockGloas req).toRlpItem.toBytes.length = .ok () ∧
         BlockChain.runBlockAt cfg f exec (payloadToBlockGloas req) = .ok (.ok post) ∧
-        ∃ st bout, (Block.runBody f exec (payloadToBlockGloas req)).map Body.Prefix.output =
+        ∃ st bout, (Block.runBody f exec (payloadToBlockGloas req)).map Body.InterimResult.output =
             .ok (st, bout) ∧
           bout.requests = Gloas.getExecutionRequestsList req.execution_requests ∧
           req.execution_payload.blockAccessListBytes = bout.blockAccessList.encode := by
@@ -111,7 +111,7 @@ requests, as the list `get_execution_requests_list`, and the payload's block acc
 theorem engineVerdictGloas_requests {cfg : ChainConfig} {exec : BlockChain}
     {req : Gloas.NewPayloadRequest P} {post : BlockChain}
     (h : engineVerdictGloas cfg exec req = .ok post) :
-    ∃ st bout, (Block.runBody .amsterdam exec (payloadToBlockGloas req)).map Body.Prefix.output =
+    ∃ st bout, (Block.runBody .amsterdam exec (payloadToBlockGloas req)).map Body.InterimResult.output =
         .ok (st, bout) ∧
       bout.requests = Gloas.getExecutionRequestsList req.execution_requests ∧
       req.execution_payload.blockAccessListBytes = bout.blockAccessList.encode := by
@@ -198,7 +198,7 @@ theorem verifyEnvelopeGloas_requests {cfg : ChainConfig} {ccfg : Config} {bls : 
     {req : Gloas.NewPayloadRequest P} {post : BlockChain}
     (h : verifyEnvelopeGloas cfg ccfg bls state exec e = .ok (req, post)) :
     req.execution_requests = e.message.execution_requests ∧
-      ∃ st bout, (Block.runBody .amsterdam exec (payloadToBlockGloas req)).map Body.Prefix.output =
+      ∃ st bout, (Block.runBody .amsterdam exec (payloadToBlockGloas req)).map Body.InterimResult.output =
           .ok (st, bout) ∧
         bout.requests = Gloas.getExecutionRequestsList e.message.execution_requests := by
   obtain ⟨_, _, hreq, he⟩ := verifyEnvelopeGloas_ok_iff.mp h

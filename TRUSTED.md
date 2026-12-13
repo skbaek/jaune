@@ -116,8 +116,8 @@ is pinned in `scripts/ExecutionAxioms.lean`):
   `BlockChain.runBlock` succeeds, `IsHistory` and `History` exist iff
   `BlockChain.runBlocks` succeeds, and the start state, configuration, and
   block list uniquely determine the records and post-state.
-- *Contained frames (`Jaune.Block.Run.roots_run_entered`,
-  `Jaune.Block.Run.frames_run_entered`, `Jaune.History.roots_run_entered`,
+- *Contained frames (`Jaune.Block.Run.executions_run_entered`,
+  `Jaune.Block.Run.frames_run_entered`, `Jaune.History.executions_run_entered`,
   `Jaune.History.frames_run_entered`):* every top-level root and inner frame
   inside a `Block.Run` or `History` runs `Frame.run` from an `Entered` state.
 

@@ -58,6 +58,11 @@ inductive Frame.Entry : Type
   /-- The frame finished at entry, or faulted. -/
   | done (result : Except Fault Frame.Result)
 
+/-- The running frame of an entry, when it runs code. -/
+def Frame.Entry.running? : Frame.Entry → Option Frame.Running
+  | .run r => some r
+  | .done _ => none
+
 /-- The running frame `enterWith` builds from a start state and the world after the value
 transfer: the world and the created accounts come from the checkpoint, the rest from the start
 state; the RIPEMD-160 flag is down. -/

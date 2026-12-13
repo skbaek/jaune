@@ -1,4 +1,4 @@
-import Jaune.FrameRun.EnteredRoots
+import Jaune.FrameRun.EnteredExecutions
 
 /-!
 # Frame sizes bounded by gas
@@ -8,7 +8,7 @@ hands back has an output shorter than `2 ^ 63` bytes. Both follow from gas accou
 fork without state gas.
 
 * A top-level frame's calldata costs intrinsic gas within the transaction's gas limit, which fits
-  in the block's gas limit, below `2 ^ 63` (`Transaction.run_root_calldata_length_lt`); a system
+  in the block's gas limit, below `2 ^ 63` (`Transaction.run_execution_calldata_length_lt`); a system
   call's calldata is a word or empty.
 * An inner frame's calldata is a window of its caller's memory
   (`step_spawn_calldata_length_le_memory_size`), whose expansion the caller paid for. The caller's
@@ -498,11 +498,11 @@ end Frame.Run
 
 /-! ### Top-level frames -/
 
-/-- The root a fresh top-level input enters runs on the input's calldata. -/
-theorem TopLevel.run_root_calldata {input : TopLevel.Input} {result : TopLevel.Result} {root : Root}
+/-- The execution a fresh top-level input enters runs on the input's calldata. -/
+theorem TopLevel.run_execution_calldata {input : TopLevel.Input} {result : TopLevel.Result} {execution : TopLevel.Execution}
     (hi : input.Fresh) (accepted : TopLevel.run input = .ok result)
-    (entry : result.enteredRoot = some root) :
-    root.running.context.calldata = input.message.context.calldata := by
+    (entry : result.execution? = some execution) :
+    execution.running.context.calldata = input.message.context.calldata := by
   unfold TopLevel.run at accepted
   obtain ⟨prepared, hp, accepted⟩ := Except.bind_eq_ok accepted
   cases prepared with
@@ -515,22 +515,12 @@ theorem TopLevel.run_root_calldata {input : TopLevel.Input} {result : TopLevel.R
     | ok top =>
       rw [htop] at accepted
       cases accepted
-      have hroot := Frame.runTop_root htop
-      cases hr : top.root with
-      | none => simp [TopLevel.Result.enteredRoot, hr] at entry
-      | some running =>
-        simp only [TopLevel.Result.enteredRoot, hr, Option.map_some, Option.some.injEq] at entry
-        subst entry
-        rw [hr] at hroot
-        cases he : enterWith ⟨message, checkpoint⟩ (Frame.mk message checkpoint).checkpoint with
-        | done => rw [he] at hroot; cases hroot
-        | run r =>
-          rw [he] at hroot
-          cases hroot
-          obtain ⟨_, hctx, _⟩ := Frame.enterWith_run he
-          show running.context.calldata = _
-          rw [hctx]
-          exact hdata
+      have entered : Frame.topLevelExecution? ⟨message, checkpoint⟩ = some execution := entry
+      obtain ⟨running, he, rfl⟩ := Frame.topLevelExecution?_eq_some entered
+      obtain ⟨_, hctx, _⟩ := Frame.enterWith_run he
+      show running.context.calldata = _
+      rw [hctx]
+      exact hdata
 
 private theorem Transaction.prepare_calldata_length_le {block : BlockContext} {state : State}
     {admitted : Transaction.Admitted} {tx : Jaune.Transaction} {prepared : Transaction.Prepared}
@@ -542,15 +532,15 @@ private theorem Transaction.prepare_calldata_length_le {block : BlockContext} {s
   dsimp only
   split <;> simp_all
 
-/-- The root of a transaction a block with a valid gas limit runs has calldata no longer than
+/-- The execution of a transaction a block with a valid gas limit runs has calldata no longer than
 the transaction's gas limit, below `2 ^ 63`. -/
-theorem Transaction.run_root_calldata_length_lt {block : BlockContext} {state : State}
+theorem Transaction.run_execution_calldata_length_lt {block : BlockContext} {state : State}
     {bout : BlockOutput} {tx : Jaune.Transaction} {index : Nat} {run : Transaction.Result}
-    {output : BlockOutput} {root : Root} (gasLimit : block.gasLimit < 2 ^ 63)
+    {output : BlockOutput} {execution : TopLevel.Execution} (gasLimit : block.gasLimit < 2 ^ 63)
     (accepted : Transaction.run block state bout tx index = .ok (run, output))
-    (entry : run.message.enteredRoot = some root) :
-    root.running.context.calldata.length ≤ tx.gasLimit ∧ root.running.context.calldata.length < 2 ^ 63 := by
-  have roots := Transaction.run_messageRoots accepted
+    (entry : run.messageResult.execution? = some execution) :
+    execution.running.context.calldata.length ≤ tx.gasLimit ∧ execution.running.context.calldata.length < 2 ^ 63 := by
+  have executions := Transaction.run_messageExecutions accepted
   unfold Transaction.run at accepted
   obtain ⟨admitted, ha, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨prepared, hp, accepted⟩ := Except.bind_eq_ok accepted
@@ -564,41 +554,41 @@ theorem Transaction.run_root_calldata_length_lt {block : BlockContext} {state : 
   have hfresh := Transaction.prepare_fresh hp (by omega) (by omega)
   have hlen := Transaction.prepare_calldata_length_le hp
   rw [← hentry] at hfresh hlen
-  rw [TopLevel.run_root_calldata hfresh roots.1 entry]
+  rw [TopLevel.run_execution_calldata hfresh executions.1 entry]
   constructor <;> omega
 
-private theorem SystemCall.run_root_calldata {block : BlockContext} {state : State} {target : Address}
-    {code : ByteArray} {data : Bytes} {run : SystemCall.Result} {root : Root} (hdata : data.length < 2 ^ 63)
+private theorem SystemCall.run_execution_calldata {block : BlockContext} {state : State} {target : Address}
+    {code : ByteArray} {data : Bytes} {run : SystemCall.Result} {execution : TopLevel.Execution} (hdata : data.length < 2 ^ 63)
     (accepted : SystemCall.run block state target code data = .ok run)
-    (entry : run.message.enteredRoot = some root) : root.running.context.calldata.length < 2 ^ 63 := by
+    (entry : run.messageResult.execution? = some execution) : execution.running.context.calldata.length < 2 ^ 63 := by
   unfold SystemCall.run at accepted
   obtain ⟨message, hm, accepted⟩ := Except.bind_eq_ok accepted
   obtain ⟨_, _, accepted⟩ := Except.bind_eq_ok accepted
   cases accepted
-  rw [TopLevel.run_root_calldata (TopLevel.systemInput_fresh (by omega)) hm entry]
+  rw [TopLevel.run_execution_calldata (TopLevel.systemInput_fresh (by omega)) hm entry]
   exact hdata
 
 /-- A system call operation's calldata, when it has one, is shorter than `2 ^ 63` bytes. -/
-private def ShortData : BodyOperation → Prop
+def BodyOperation.ShortData : BodyOperation → Prop
   | .systemCall _ data _ => ∀ d, data = .ok d → d.length < 2 ^ 63
   | _ => True
 
-private theorem Body.stepRecorded_root_calldata {block : BlockContext} {p : Jaune.Body.Prefix} {op : BodyOperation}
-    {record : Body.OperationResult} {next : Jaune.Body.Prefix} {root : Root} (gasLimit : block.gasLimit < 2 ^ 63)
-    (hop : ShortData op) (h : Body.stepRecorded block p op = .ok (record, next))
-    (entry : record.enteredRoot = some root) : root.running.context.calldata.length < 2 ^ 63 := by
+private theorem Body.stepRecorded_execution_calldata {block : BlockContext} {p : Jaune.Body.InterimResult} {op : BodyOperation}
+    {record : Body.OperationResult} {next : Jaune.Body.InterimResult} {execution : TopLevel.Execution} (gasLimit : block.gasLimit < 2 ^ 63)
+    (hop : BodyOperation.ShortData op) (h : Body.stepRecorded block p op = .ok (record, next))
+    (entry : record.execution? = some execution) : execution.running.context.calldata.length < 2 ^ 63 := by
   cases op with
   | systemCall address data index =>
     simp only [Body.stepRecorded, Body.stepWith] at h
     obtain ⟨d, hd, h⟩ := Except.bind_eq_ok h
     obtain ⟨message, hm, h⟩ := Except.bind_eq_ok h
     cases h
-    exact SystemCall.run_root_calldata (hop d hd) (Except.mapError_eq_ok_iff.mp hm) entry
+    exact SystemCall.run_execution_calldata (hop d hd) (Except.mapError_eq_ok_iff.mp hm) entry
   | transaction tx index =>
     simp only [Body.stepRecorded, Body.stepWith] at h
     obtain ⟨⟨run, bout⟩, hr, h⟩ := Except.bind_eq_ok h
     cases h
-    exact (Transaction.run_root_calldata_length_lt gasLimit hr entry).2
+    exact (Transaction.run_execution_calldata_length_lt gasLimit hr entry).2
   | requestCall type address index =>
     simp only [Body.stepRecorded, Body.stepWith] at h
     obtain ⟨message, hm, h⟩ := Except.bind_eq_ok h
@@ -610,7 +600,7 @@ private theorem Body.stepRecorded_root_calldata {block : BlockContext} {p : Jaun
     · obtain ⟨checked, hr, hm⟩ := Except.bind_eq_ok hm
       have hrun : checked = message := by split at hm <;> cases hm; rfl
       subst hrun
-      exact SystemCall.run_root_calldata (by simp) (Except.mapError_eq_ok_iff.mp hr) entry
+      exact SystemCall.run_execution_calldata (by simp) (Except.mapError_eq_ok_iff.mp hr) entry
   | withdrawals ws index =>
     simp only [Body.stepRecorded, Body.stepWith] at h; cases h; cases entry
   | depositRequests =>
@@ -626,30 +616,33 @@ private theorem Body.stepRecorded_root_calldata {block : BlockContext} {p : Jaun
     obtain ⟨_, _, h⟩ := Except.bind_eq_ok h
     cases h; cases entry
 
-private theorem body_run_root_calldata {block : BlockContext} (gasLimit : block.gasLimit < 2 ^ 63) :
-    ∀ (ops : List BodyOperation) {p : Jaune.Body.Prefix} {records : List Body.OperationResult} {final : Jaune.Body.Prefix},
-      (∀ op ∈ ops, ShortData op) → Body.runRecorded block p ops = .ok (records, final) →
-      ∀ record ∈ records, ∀ root, record.enteredRoot = some root →
-        root.running.context.calldata.length < 2 ^ 63
+/-- Every root execution recorded by a run of body operations, each of whose system-call data is
+shorter than `2 ^ 63` bytes, has calldata shorter than `2 ^ 63` bytes, given the block's gas-limit
+cap. -/
+theorem body_run_execution_calldata {block : BlockContext} (gasLimit : block.gasLimit < 2 ^ 63) :
+    ∀ (ops : List BodyOperation) {p : Jaune.Body.InterimResult} {records : List Body.OperationResult} {final : Jaune.Body.InterimResult},
+      (∀ op ∈ ops, BodyOperation.ShortData op) → Body.runRecorded block p ops = .ok ⟨records, final⟩ →
+      ∀ record ∈ records, ∀ execution, record.execution? = some execution →
+        execution.running.context.calldata.length < 2 ^ 63
   | [], _, _, _, _, h => by cases h; simp
   | op :: ops, p, records, final, hops, h => by
     simp only [Body.runRecorded] at h
     obtain ⟨⟨record, next⟩, hstep, h⟩ := Except.bind_eq_ok h
     obtain ⟨⟨rest, final'⟩, hrest, h⟩ := Except.bind_eq_ok h
     cases h
-    intro r hr root entry
+    intro r hr execution entry
     rcases List.mem_cons.mp hr with rfl | hr
-    · exact Body.stepRecorded_root_calldata gasLimit (hops op (List.mem_cons_self ..)) hstep entry
-    · exact body_run_root_calldata gasLimit ops (fun o ho => hops o (List.mem_cons_of_mem _ ho)) hrest r hr root entry
+    · exact Body.stepRecorded_execution_calldata gasLimit (hops op (List.mem_cons_self ..)) hstep entry
+    · exact body_run_execution_calldata gasLimit ops (fun o ho => hops o (List.mem_cons_of_mem _ ho)) hrest r hr execution entry
 
 private theorem shortData_of_not_systemCall {op : BodyOperation}
-    (h : ∀ a d i, op ≠ .systemCall a d i) : ShortData op := by
+    (h : ∀ a d i, op ≠ .systemCall a d i) : BodyOperation.ShortData op := by
   cases op with
   | systemCall a d i => exact absurd rfl (h a d i)
   | _ => trivial
 
 private theorem operations_shortData (block : BlockContext) (txs : List Jaune.Transaction) (ommers : List Header)
-    (wds : List Withdrawal) : ∀ op ∈ Body.operations block txs ommers wds, ShortData op := by
+    (wds : List Withdrawal) : ∀ op ∈ Body.operations block txs ommers wds, BodyOperation.ShortData op := by
   intro op hop
   simp only [Body.operations, Body.postExecutionOperations, List.mem_append] at hop
   rcases hop with (hop | hop) | hop
@@ -687,19 +680,41 @@ private theorem operations_shortData (block : BlockContext) (txs : List Jaune.Tr
     · split at hop <;> simp at hop
     · split at hop <;> simp at hop
 
+/-- The top-level frames entered by a run of a block's pre-execution system calls have calldata
+shorter than `2 ^ 63` bytes, for a block with a valid gas limit. -/
+theorem Body.runRecorded_preExecution_calldata_length_lt_two_pow_63 {block : BlockContext}
+    (gasLimit : block.gasLimit < 2 ^ 63) {p : Jaune.Body.InterimResult} {records : List Body.OperationResult}
+    {final : Jaune.Body.InterimResult}
+    (run : Body.runRecorded block p (Body.preExecutionOperations block) = .ok ⟨records, final⟩) :
+    ∀ record ∈ records, ∀ execution, record.execution? = some execution →
+      execution.running.context.calldata.length < 2 ^ 63 :=
+  body_run_execution_calldata gasLimit (Body.preExecutionOperations block)
+    (fun _ h => operations_shortData block [] [] [] _ (List.mem_append_left _ (List.mem_append_left _ h))) run
+
+/-- The top-level frames entered by a run of a block's transactions, in order, have calldata shorter
+than `2 ^ 63` bytes, for a block with a valid gas limit. -/
+theorem Body.runRecorded_transactionOperations_calldata_length_lt_two_pow_63 {block : BlockContext}
+    (gasLimit : block.gasLimit < 2 ^ 63) (earlier : List Jaune.Transaction)
+    {p : Jaune.Body.InterimResult} {records : List Body.OperationResult} {final : Jaune.Body.InterimResult}
+    (run : Body.runRecorded block p (Jaune.Body.transactionOperations earlier) = .ok ⟨records, final⟩) :
+    ∀ record ∈ records, ∀ execution, record.execution? = some execution →
+      execution.running.context.calldata.length < 2 ^ 63 :=
+  body_run_execution_calldata gasLimit (Jaune.Body.transactionOperations earlier)
+    (fun _ h => operations_shortData block earlier [] [] _ (List.mem_append_left _ (List.mem_append_right _ h))) run
+
 /-- Every top-level frame the run of a block with a valid gas limit enters has calldata shorter
 than `2 ^ 63` bytes. -/
-theorem Block.BodyRecord.roots_calldata_length_lt_two_pow_63 {fork : Fork} {parent : BlockChain}
+theorem Block.BodyRecord.executions_calldata_length_lt_two_pow_63 {fork : Fork} {parent : BlockChain}
     {block : Block} {run : Block.BodyRecord} (executed : Block.runBodyRecorded fork parent block = .ok run)
     (gasLimit : block.header.gasLimit < 2 ^ 63) :
-    ∀ root ∈ run.roots, root.running.context.calldata.length < 2 ^ 63 := by
+    ∀ execution ∈ run.executions, execution.running.context.calldata.length < 2 ^ 63 := by
   unfold Block.runBodyRecorded at executed
   obtain ⟨decoded, _, executed⟩ := Except.bind_eq_ok executed
   obtain ⟨⟨ops, final⟩, hr, executed⟩ := Except.bind_eq_ok executed
   cases executed
-  intro root hroot
+  intro execution hroot
   obtain ⟨record, hrec, entry⟩ := List.mem_filterMap.mp hroot
-  exact body_run_root_calldata (block := initBlockContext fork parent block.header) gasLimit _
-    (operations_shortData _ _ _ _) hr record hrec root entry
+  exact body_run_execution_calldata (block := initBlockContext fork parent block.header) gasLimit _
+    (operations_shortData _ _ _ _) hr record hrec execution entry
 
 end Jaune

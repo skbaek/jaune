@@ -26,45 +26,17 @@ def Frame.run (r : Frame.Running) : Except Fault Frame.Exit :=
   | some x => x
   | none => .error (.internal (.invariant .none))
 
-/-- A settled top-level frame and the running machine it entered with, if it ran code. -/
-structure Frame.TopResult where
-  root : Option Frame.Running
-  result : Frame.Result
-
-/-- Run a top-level frame from its checkpoint and retain the entered root. A frame that
-finishes on entry, such as a precompile, has a settled result and no running root. -/
-def Frame.runTop (f : Frame) : Except Fault Frame.TopResult :=
+/-- Run a top-level frame from its checkpoint, to its settled result. A frame that finishes on
+entry, such as a precompile, is settled there. -/
+def Frame.runTop (f : Frame) : Except Fault Frame.Result :=
   match enterWith f f.checkpoint with
-  | .done result => result.map (fun value => ⟨none, value⟩)
-  | .run r => (Frame.run r >>= settle f).map (fun value => ⟨some r, value⟩)
+  | .done result => result
+  | .run r => Frame.run r >>= settle f
 
-/-- The root of a run is exactly the running state produced by entry. -/
-theorem Frame.runTop_root {f : Frame} {run : Frame.TopResult}
-    (h : f.runTop = .ok run) : run.root =
-    match enterWith f f.checkpoint with
-    | .done _ => none
-    | .run root => some root := by
-  unfold Frame.runTop at h
-  cases entry : enterWith f f.checkpoint with
-  | done result =>
-    rw [entry] at h
-    cases result <;> cases h <;> rfl
-  | run root =>
-    rw [entry] at h
-    change Except.map (fun value => (⟨some root, value⟩ : Frame.TopResult))
-      (Frame.run root >>= settle f) = .ok run at h
-    cases evaluated : (Frame.run root >>= settle f) <;> rw [evaluated] at h <;> cases h <;> rfl
-
-theorem Frame.runTop_eq (f : Frame) : f.runTop.map Frame.TopResult.result =
+theorem Frame.runTop_eq (f : Frame) : f.runTop =
     match enterWith f f.checkpoint with
     | .done result => result
-    | .run r => Frame.run r >>= settle f := by
-  unfold Frame.runTop
-  cases enterWith f f.checkpoint with
-  | done result => cases result <;> rfl
-  | run r =>
-    change Except.map Frame.TopResult.result (Except.map _ (Frame.run r >>= settle f)) = (Frame.run r >>= settle f)
-    cases (Frame.run r >>= settle f) <;> rfl
+    | .run r => Frame.run r >>= settle f := rfl
 
 namespace TopLevel
 
@@ -79,18 +51,17 @@ inductive Preparation where
   | refused (reason : Refusal)
   | frame (frame : Frame) (authorizationRefund : Nat)
 
-/-- A refusal has no frame. An executed frame always has a settled result, and
-has a running root exactly when it entered the interpreter. -/
+/-- A refusal has no frame. An executed frame has its settled result. -/
 inductive Result where
   | refused (reason : Refusal)
-  | frame (frame : Frame) (authorizationRefund : Nat) (run : Frame.TopResult)
+  | frame (frame : Frame) (authorizationRefund : Nat) (result : Frame.Result)
 
 /-- The settled frame's refund, plus the authorization refund on forks without state gas.
 A successful frame with a negative refund counter faults. -/
 def Result.refundCounter : Result → Except Fault Nat
   | .refused _ => .ok 0
-  | .frame f authorizationRefund run =>
-    let refund : Except Fault Nat := match run.result with
+  | .frame f authorizationRefund result =>
+    let refund : Except Fault Nat := match result with
       | .success _ _ _ _ substate _ =>
         (Int.toNat? substate.refund).toExcept
           (Fault.internal (.invariant (.text "refund counter is negative")))

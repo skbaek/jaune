@@ -5,8 +5,8 @@ import Jaune.FrameRun.CallsHistory
 
 `Block.BodyRecord.phases` reads the recorded body as pre-execution calls,
 transactions, withdrawals, requests, and final operations. Each phase starts at
-the preceding phase's final prefix. For a recorded block body every replay
-succeeds, and the phase view preserves the order of its roots and calls.
+the preceding phase's final interim result. For a recorded block body every replay
+succeeds, and the phase view preserves the order of its executions and calls.
 -/
 
 namespace Jaune
@@ -14,21 +14,21 @@ namespace Jaune
 open Jaune
 
 /-- One phase replayed: the operations `ops` run from `start`. -/
-private def phaseFrom (block : BlockContext) (start : Jaune.Body.Prefix) (ops : List BodyOperation) :
-    Body.Phase :=
+private def phaseFrom (block : BlockContext) (start : Jaune.Body.InterimResult) (ops : List BodyOperation) :
+    Body.RecordedResult :=
   match Body.runRecorded block start ops with
-  | .ok (records, final) => ⟨records, final⟩
+  | .ok recorded => recorded
   | .error _ => ⟨[], start⟩
 
-private theorem phaseFrom_of_ran {block : BlockContext} {start : Jaune.Body.Prefix}
-    {ops : List BodyOperation} {phase : Body.Phase} (h : phase.Ran block start ops) :
-    phaseFrom block start ops = phase := by
-  unfold Body.Phase.Ran at h
+private theorem phaseFrom_of_ran {block : BlockContext} {start : Jaune.Body.InterimResult}
+    {ops : List BodyOperation} {recorded : Body.RecordedResult}
+    (h : Body.runRecorded block start ops = .ok recorded) :
+    phaseFrom block start ops = recorded := by
   unfold phaseFrom
   rw [h]
 
 /-- The five phases of a block body's result, each read from the previous phase's final
-prefix, starting from the parent's state. -/
+interim result, starting from the parent's state. -/
 def Block.BodyRecord.phases (r : Block.BodyRecord) : Block.BodyRecord.Phases :=
   let pre := phaseFrom r.context (.init r.parent.state) (Body.preExecutionOperations r.context)
   let transactions := phaseFrom r.context pre.final (Jaune.Body.transactionOperations r.transactions)
@@ -45,7 +45,7 @@ theorem Block.BodyRecord.phases_records {fork : Fork} {parent : BlockChain} {blo
     r.phases.records = r.operationResults := by
   unfold Block.runBodyRecorded at ran
   obtain ⟨decoded, _, ran⟩ := Except.bind_eq_ok ran
-  obtain ⟨⟨operations, final⟩, recorded, ran⟩ := Except.bind_eq_ok ran
+  obtain ⟨whole, recorded, ran⟩ := Except.bind_eq_ok ran
   cases ran
   rw [Body.operations, Body.postExecutionOperations, List.append_assoc] at recorded
   obtain ⟨pre, afterPre, hp, afterPreRun, recordsEq, _⟩ := Body.runRecorded_split recorded
@@ -56,11 +56,11 @@ theorem Block.BodyRecord.phases_records {fork : Fork} {parent : BlockChain} {blo
   rw [phaseFrom_of_ran hp, phaseFrom_of_ran ht, phaseFrom_of_ran hw, phaseFrom_of_ran hq, phaseFrom_of_ran hf]
   simp only [Block.BodyRecord.Phases.records, recordsEq, txRecords, wdRecords, requestRecords, List.append_assoc]
 
-/-- The phase view preserves the entered roots of the recorded body. -/
+/-- The phase view preserves the entered executions of the recorded body. -/
 theorem Block.BodyRecord.phases_roots {fork : Fork} {parent : BlockChain} {block : Block}
     {r : Block.BodyRecord} (ran : Block.runBodyRecorded fork parent block = .ok r) :
-    r.phases.roots = r.roots := by
-  simp only [Block.BodyRecord.Phases.roots, Block.BodyRecord.roots, Block.BodyRecord.phases_records ran]
+    r.phases.executions = r.executions := by
+  simp only [Block.BodyRecord.Phases.executions, Block.BodyRecord.executions, Block.BodyRecord.phases_records ran]
 
 /-- The phase view preserves calls and kept calls of the recorded body. -/
 theorem Block.BodyRecord.phases_calls {fork : Fork} {parent : BlockChain} {block : Block}

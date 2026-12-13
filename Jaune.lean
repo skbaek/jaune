@@ -92,9 +92,10 @@ import Jaune.FrameRun.Memory
 import Jaune.FrameRun.Calls
 import Jaune.FrameRun.CallsHistory
 import Jaune.FrameRun.Entered
-import Jaune.FrameRun.EnteredRoots
+import Jaune.FrameRun.EnteredExecutions
 import Jaune.FrameRun.Sized
 import Jaune.FrameRun.Warmth
+import Jaune.FrameRun.Refund
 import Jaune.FrameRun.KindCoherence
 import Jaune.SymbolicPush
 import Jaune.SymbolicArithmetic
@@ -111,8 +112,8 @@ import Jaune.MessageCall.Records
 import Jaune.MessageCall.WorldCanonical
 import Jaune.MessageCall.Measures
 import Jaune.GasFacts
-import Jaune.Run.Prefix
-import Jaune.Run.PrefixFacts
+import Jaune.Run.InterimResult
+import Jaune.Run.InterimResultFacts
 
 namespace Jaune
 

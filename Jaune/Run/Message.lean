@@ -298,8 +298,7 @@ def Result.settlement (run : Result) (input : Input) : Settlement :=
   | .refused (.stateGas reason grant accountReads storageReads) =>
     { state := entryWorld.state, error := some (.halt reason), stateGasLeft := grant
       accountReads := accountReads, storageReads := storageReads, storageWrites := entryWorld.storageWrites }
-  | .frame f _ run =>
-    let result := run.result
+  | .frame f _ result =>
     let (world, substate) := match result with
       | .success _ _ _ world substate _ => (world, some substate)
       | _ => (f.checkpoint.world, none)
@@ -325,13 +324,13 @@ def Result.settlement (run : Result) (input : Input) : Settlement :=
 
 end TopLevel
 
-/-- The actual message and input of a protocol system call. -/
+/-- A protocol system call: its top-level input, and the result of running that input's message. -/
 structure SystemCall.Result where
   input : TopLevel.Input
-  message : TopLevel.Result
+  messageResult : TopLevel.Result
 
 def SystemCall.Result.settlement (run : SystemCall.Result) : TopLevel.Settlement :=
-  run.message.settlement run.input
+  run.messageResult.settlement run.input
 
 /-- Run a protocol system call on its current world and validate the refund counter. -/
 def SystemCall.run (block : BlockContext) (state : State)
