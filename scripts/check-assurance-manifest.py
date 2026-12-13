@@ -8,6 +8,7 @@ coverage module has no row. It reads source only; the Lean build decides whether
 each row's set is the declaration's actual axiom closure. Also requires the
 whole-library audit to import every Jaune source module transitively.
 """
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -184,25 +185,75 @@ def record_execution_adequacy(root=ROOT):
         "destination_check": f"{ADEQUACY_AXIOMS} `#expect_axioms`, built by JauneChecks and JauneUnionAxioms",
     } for name, axioms in new_rows.items())
     check(root, manifest)
-    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf-8", delete=False) as output:
+    data = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()
+    write_manifest(path, data, before.encode())
+    return len(new_rows)
+
+
+# This migration accepts only the original A6 manifest or its exact two-name image.
+A6_BEFORE_SHA256 = "0fb0519d02f6f48cccbc5d1ed51fba4f27ae2ce274922f062b17adeed440d42a"
+A6_RENAMES = {
+    "Jaune.Block.Run.roots_run_entered": "Jaune.Block.Run.executions_run_entered",
+    "Jaune.History.roots_run_entered": "Jaune.History.executions_run_entered",
+}
+
+
+def rename_entered_executions(root=ROOT):
+    path = root / MANIFEST.relative_to(ROOT)
+    if path.is_symlink():
+        raise ValueError("refusing a symlinked assurance manifest")
+    before = path.read_bytes()
+    # Recover the exact preimage even on a repeat invocation. Reject partial
+    # migrations, extra entries, provenance changes and noncanonical bytes.
+    original = before
+    updated = before
+    for old, new in A6_RENAMES.items():
+        source = f'"declaration": "{old}"'.encode()
+        target = f'"declaration": "{new}"'.encode()
+        original = original.replace(target, source)
+        updated = updated.replace(source, target)
+    if hashlib.sha256(original).hexdigest() != A6_BEFORE_SHA256 or before not in (original, updated):
+        raise ValueError("expected the original or fully renamed A6 manifest")
+
+    adequacy = rows(root / ADEQUACY_AXIOMS)
+    for new in A6_RENAMES.values():
+        if adequacy.get(new) != STANDARD_AXIOMS:
+            raise ValueError(f"missing or nonstandard execution adequacy row: {new}")
+    manifest = json.loads(updated)
+    check(root, manifest)
+    check_union_coverage(root)
+    check_union_coverage(root, "JauneConsensus", "ConsensusUnionAxioms.lean")
+    if before == updated:
+        return 0
+    write_manifest(path, updated, before)
+    return len(A6_RENAMES)
+
+
+def write_manifest(path, data, before):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as output:
         pending = Path(output.name)
         try:
-            output.write(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+            output.write(data)
             output.flush()
             os.fchmod(output.fileno(), path.stat().st_mode & 0o777)
+            if path.read_bytes() != before:
+                raise ValueError("manifest changed during validation")
             pending.replace(path)
         finally:
             pending.unlink(missing_ok=True)
-    return len(new_rows)
 
 
 if __name__ == "__main__":
     options = sys.argv[1:]
-    if options not in ([], ["--record-execution-adequacy"]):
-        print("usage: scripts/check-assurance-manifest.py [--record-execution-adequacy]", file=sys.stderr)
+    if options not in ([], ["--record-execution-adequacy"], ["--rename-entered-executions"]):
+        print("usage: scripts/check-assurance-manifest.py "
+              "[--record-execution-adequacy | --rename-entered-executions]", file=sys.stderr)
         sys.exit(2)
     try:
-        if options:
+        if options == ["--rename-entered-executions"]:
+            changed = rename_entered_executions()
+            print(f"Renamed {changed} execution adequacy destinations")
+        elif options:
             added = record_execution_adequacy()
             print(f"Recorded {added} new execution adequacy axiom rows")
         n, covered, modules = check()

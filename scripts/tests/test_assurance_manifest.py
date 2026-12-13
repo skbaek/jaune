@@ -33,6 +33,81 @@ class AssuranceManifestTests(unittest.TestCase):
         self.assertIn(old, text)
         path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
+    def prepare_rename(self):
+        # Supply just the import graph for the fixture modules.
+        for name, text in {
+            "Jaune.lean": "import Jaune.SymbolicPush\nimport Jaune.SymbolicArithmetic\n",
+            "Jaune/Run/History.lean": "",
+            "Jaune/FrameRun/Adequacy.lean": "",
+            "Jaune/FrameRun/Basic.lean": "",
+            "Jaune/MessageCall/Measures.lean": "",
+            "Jaune/Instructions/WordFacts.lean": "",
+            "scripts/JauneUnionAxioms.lean": "import Jaune\nimport Jaune.Check.ExecutionAdequacy\n",
+            "JauneConsensus.lean": "import JauneConsensus.Example\n",
+            "JauneConsensus/Example.lean": "",
+            "scripts/ConsensusUnionAxioms.lean": "import JauneConsensus\n",
+        }.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        path = self.root / "scripts/assurance-manifest.json"
+        old = path.read_bytes().replace(b".executions_run_entered", b".roots_run_entered")
+        path.write_bytes(old)
+        return path
+
+    def assert_refused(self, path, reason):
+        before = path.read_bytes()
+        inode = path.stat().st_ino
+        with self.assertRaisesRegex(ValueError, reason):
+            MODULE.rename_entered_executions(self.root)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(path.stat().st_ino, inode)
+
+    def test_rename_exact_and_idempotent(self):
+        path = self.prepare_rename()
+        before = path.read_bytes()
+        expected = before
+        for prefix in (b"Jaune.Block.Run.", b"Jaune.History."):
+            expected = expected.replace(prefix + b"roots_run_entered", prefix + b"executions_run_entered")
+        self.assertEqual(MODULE.rename_entered_executions(self.root), 2)
+        self.assertEqual(path.read_bytes(), expected)
+        inode = path.stat().st_ino
+        self.assertEqual(MODULE.rename_entered_executions(self.root), 0)
+        self.assertEqual(path.stat().st_ino, inode)
+        self.assertEqual(path.read_bytes(), expected)
+
+    def test_rename_rejects_mixed_and_unrelated_changes(self):
+        path = self.prepare_rename()
+        before = path.read_bytes()
+        for old, new in ((b".roots_run_entered", b".executions_run_entered"),
+                         (b"jaune-adequacy-and-names-v1 A6", b"changed decision"),
+                         (b"Classical.choice", b"propext"),
+                         (b"\n", b"\r\n")):
+            with self.subTest(old=old):
+                changed = before.replace(old, new, 1)
+                self.assertNotEqual(changed, before)
+                path.write_bytes(changed)
+                self.assert_refused(path, "original or fully renamed")
+
+    def test_rename_rejects_audit_drift(self):
+        path = self.prepare_rename()
+        self.edit(MODULE.ADEQUACY_AXIOMS, "Jaune.History.executions_run_entered [Classical.choice, ",
+                  "Jaune.History.executions_run_entered [")
+        self.assert_refused(path, "nonstandard execution adequacy row: Jaune.History")
+        self.edit(MODULE.ADEQUACY_AXIOMS, "Jaune.History.executions_run_entered [",
+                  "Jaune.History.executions_run_entered [Classical.choice, ")
+        self.edit("scripts/ExecutionAxioms.lean", "#expect_axioms Jaune.SymbolicArithmetic.prepend ", "-- ")
+        self.assert_refused(path, "without row")
+
+    def test_rename_checks_both_unions_before_writing(self):
+        path = self.prepare_rename()
+        for prefix in ("Jaune", "JauneConsensus"):
+            with self.subTest(prefix=prefix):
+                orphan = self.root / prefix / "Orphan.lean"
+                orphan.touch()
+                self.assert_refused(path, "outside whole-library axiom audit: " + prefix + r"\.Orphan")
+                orphan.unlink()
+
     def test_tracked_tree_passes(self):
         rows, rules, modules = MODULE.check(self.root)
         self.assertGreater(rows, 0)

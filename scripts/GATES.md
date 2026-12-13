@@ -1163,6 +1163,16 @@ records their standard axiom sets in the manifest. The controls in
 `scripts/tests/test_assurance_manifest.py` exercise omissions and duplicate
 rows across the audit files.
 
+The registered A6 migration is
+`python3 -B scripts/check-assurance-manifest.py --rename-entered-executions`.
+It changes only the two `roots_run_entered` destinations under
+`Jaune.Block.Run` and `Jaune.History` to `executions_run_entered`, retaining
+every expected set and provenance field. It accepts only the exact original
+manifest and its fully renamed form. It checks the proposed rows, public
+rule coverage and both union import graphs before replacing the file.
+Repeating it on the renamed manifest checks the same conditions without
+writing. The ordinary build still checks the actual axiom closures.
+
 The closure is computed by `Jaune.AxiomAudit.walkMany` in
 `scripts/AxiomAudit.lean`, a from-scratch walk over each reachable constant's
 type and value and each inductive's constructors, with one visited set per walk
