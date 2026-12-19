@@ -47,19 +47,19 @@ jobs:
     timeout-minutes: 300
 
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - uses: leanprover/lean-action@v1
 
       - name: Cache legacy fixture corpus
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.EELS_ROOT }}
           key: legacy-fixtures-${{ hashFiles('scripts/sources.json') }}
       - name: Cache EEST fixture corpus
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.EEST_ROOT }}
           key: eest-fixtures-${{ hashFiles('scripts/sources.json') }}
@@ -93,7 +93,7 @@ jobs:
 
       - name: Upload tier reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: conformance-reports
           path: |

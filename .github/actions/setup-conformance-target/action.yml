@@ -8,7 +8,7 @@ runs:
   using: composite
   steps:
     - name: Cache conformance EELS target
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ${{ env.JAUNE_T8N_TARGET }}
         key: eels-t8n-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cli-adapter }}-${{ hashFiles('scripts/sources.json', 'scripts/reference-patches/*.patch') }}
