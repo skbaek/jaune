@@ -739,9 +739,11 @@ that is what it is for, and checking it is the one thing this theorem cannot do
 for a reader. `TRUSTED.md` states what the theorem does and does not claim. -/
 theorem Bytes.sha256_eq_fips (m : Bytes) : Bytes.sha256 m = SHA256.FIPS.hash m := by
   show SHA256.run m = SHA256.FIPS.hash m
-  rw [SHA256.run, SHA256.FIPS.hash, SHA256.FIPS.hashWords,
-    SHA256.toChunks_eq _ (SHA256.length_toBytes _) m.length m rfl,
-    SHA256.foldl_consumeChunk_eq, SHA256.initChunk_eq, SHA256.FIPS.pad,
-    Nat.mul_comm 8 m.length]
+  have hchunks : SHA256.Bytes.toChunks (UInt64.toBytes (m.length * 8).toUInt64)
+      (m.length / 64).succ m m.length = (SHA256.FIPS.blocks (SHA256.FIPS.pad m)).map Array.mk := by
+    rw [SHA256.toChunks_eq _ (SHA256.length_toBytes _) m.length m rfl, SHA256.FIPS.pad,
+      Nat.mul_comm 8 m.length]
+  simp only [SHA256.run, SHA256.FIPS.hash, SHA256.FIPS.hashWords, hchunks,
+    SHA256.foldl_consumeChunk_eq, SHA256.initChunk_eq]
 
 end Jaune

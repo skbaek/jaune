@@ -237,7 +237,7 @@ theorem rpowTreeLoop_evaluate (s c x initial : Nat) (zt xt : RoundTree) (n : Nat
     (rpowTreeLoop c zt xt n).evaluate s x initial =
       rpowLoop s c (zt.evaluate s x initial) (xt.evaluate s x initial) n := by
   induction n using Nat.strong_induction_on generalizing zt xt with
-  | h n ih =>
+  | ind n ih =>
       rw [rpowTreeLoop, rpowLoop]
       split
       · rfl
@@ -536,7 +536,7 @@ theorem binary_even_double_weight (n k : Nat) (h : ¬n % 2 = 1) :
 theorem rpowTreeLoop_baseCount (c : Nat) (z x : RoundTree) (n : Nat) :
     (rpowTreeLoop c z x n).baseCount = z.baseCount + 2 * n * x.baseCount := by
   induction n using Nat.strong_induction_on generalizing z x with
-  | h n ih =>
+  | ind n ih =>
       rw [rpowTreeLoop]
       split
       · simp_all
@@ -553,7 +553,7 @@ theorem rpowTreeLoop_baseCount (c : Nat) (z x : RoundTree) (n : Nat) :
 theorem rpowTreeLoop_scaleCount (c : Nat) (z x : RoundTree) (n : Nat) :
     (rpowTreeLoop c z x n).scaleCount = z.scaleCount + 2 * n * x.scaleCount := by
   induction n using Nat.strong_induction_on generalizing z x with
-  | h n ih =>
+  | ind n ih =>
       rw [rpowTreeLoop]
       split
       · simp_all
@@ -571,7 +571,7 @@ theorem rpowTreeLoop_initialCount (c : Nat) (z x : RoundTree) (n : Nat) :
     (rpowTreeLoop c z x n).initialCount =
       z.initialCount + 2 * n * x.initialCount := by
   induction n using Nat.strong_induction_on generalizing z x with
-  | h n ih =>
+  | ind n ih =>
       rw [rpowTreeLoop]
       split
       · simp_all
@@ -603,7 +603,7 @@ theorem rpowTreeLoop_valid {s c : Nat} (hc : c < s) {z x : RoundTree}
     (hz : z.Valid s) (hx : x.Valid s) (n : Nat) :
     (rpowTreeLoop c z x n).Valid s := by
   induction n using Nat.strong_induction_on generalizing z x with
-  | h n ih =>
+  | ind n ih =>
       rw [rpowTreeLoop]
       split
       · exact hz
@@ -720,7 +720,7 @@ def rpowMultiplicationCount (x n : Nat) : Nat :=
 theorem rpowLoopMultiplicationCount_eq_depth_add_weight (n : Nat) :
     rpowLoopMultiplicationCount n = binaryDepth n + binaryWeight n := by
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
       rw [rpowLoopMultiplicationCount, binaryDepth, binaryWeight]
       split
       · rfl
@@ -751,7 +751,7 @@ decreasing_by omega
 theorem rpowLoop_eq_mulRoundedChain (s c z x n : Nat) :
     rpowLoop s c z x n = mulRoundedChain s c z (rpowLoopFactors s c x n) := by
   induction n using Nat.strong_induction_on generalizing z x with
-  | h n ih =>
+  | ind n ih =>
       rw [rpowLoop, rpowLoopFactors]
       split
       · rfl
@@ -765,7 +765,7 @@ theorem rpowLoop_eq_mulRoundedChain (s c z x n : Nat) :
 theorem rpowLoopFactors_length (s c x n : Nat) :
     (rpowLoopFactors s c x n).length = binaryWeight n := by
   induction n using Nat.strong_induction_on generalizing x with
-  | h n ih =>
+  | ind n ih =>
       rw [rpowLoopFactors, binaryWeight]
       split
       · rfl
@@ -1214,7 +1214,7 @@ theorem U256.toNat_rpowLoop {s c z x : U256} (hs : s ≠ 0) (n : Nat)
     (U256.rpowLoop s c z x n).toNat =
       Jaune.rpowLoop s.toNat c.toNat z.toNat x.toNat n := by
   induction n using Nat.strong_induction_on generalizing z x with
-  | h n ih =>
+  | ind n ih =>
       by_cases hn : n = 0
       · rw [U256.rpowLoop, Jaune.rpowLoop, dite_eq_left hn, dite_eq_left hn]
       · rw [U256.RpowLoopGuards, dite_eq_right hn] at hguards

@@ -2,12 +2,15 @@ import Lake
 open Lake DSL
 
 package «jaune» where
+  -- Mathlib is built for the module system and Jaune's files carry no `module` header.
+  -- Without this, Lake warns on each such import and repeats the warning along every import path.
+  allowNonModules := true
   leanOptions := #[
     ⟨`pp.unicode.fun, true⟩ -- pretty-prints `fun a ↦ b`
   ]
 
 require mathlib from git
-  "https://github.com/leanprover-community/mathlib4.git" @ "v4.35.0"
+  "https://github.com/leanprover-community/mathlib4.git" @ "v4.37.1"
 
 @[default_target]
 lean_lib «Jaune» where

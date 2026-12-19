@@ -77,7 +77,7 @@ and the kind coherence of the built top-level inputs.
 #expect_axioms Jaune.Block.BodyRecord.executions_entered [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Body.runRecorded_preExecution_entered [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Body.runRecorded_transactionOperations_entered [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.checkGasLimit_lt [Quot.sound, propext]
+#expect_axioms Jaune.checkGasLimit_lt [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.validateHeader_gasLimit_lt [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Block.runBodyRecorded_eq [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Block.Run.gasLimit_lt [Classical.choice, Quot.sound, propext]

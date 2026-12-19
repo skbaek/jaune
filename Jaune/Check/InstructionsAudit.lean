@@ -10,7 +10,7 @@ import Jaune.Instructions.ReadFacts
 
 #expect_axioms Jaune.MemoryRow.step_ok [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.MemoryRow.step_error [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.MemoryEffect.apply_size [Quot.sound, propext]
+#expect_axioms Jaune.MemoryEffect.apply_size [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.MemoryRow.step_size [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.PlainOp.memoryRow?_run_eq [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.PlainOp.memoryRow?_run_fork_eq [Classical.choice, Quot.sound, propext]

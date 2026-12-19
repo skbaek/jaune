@@ -830,7 +830,7 @@ unsafe def runFromOlean (source moduleName ileanPath output : String) (resolvedO
     | some (cat : Parser.ParserCategory) => cat.kinds
     | none => {}
   if (Parser.parserExtension.ext.getModuleEntries env idx).any (fun
-        | .global (.parser cat _ _) => cat != `tactic
+        | .global (.parser cat ..) => cat != `tactic
         | .global (.category _ _ _) => true
         | .global _ => false
         | .scoped _ _ => true) ||

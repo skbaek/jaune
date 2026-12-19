@@ -36,7 +36,7 @@ theorem strongRec (P : ∀ {r out}, Frame.Run r (.exit out) → Prop)
       (∀ {s raw} (child : Frame.Run s (.exit raw)), s.context.depthLeft < r.context.depthLeft → P child) →
       P t) {r out} (t : Frame.Run r (.exit out)) : P t := by
   induction depth : r.context.depthLeft using Nat.strong_induction_on generalizing r out with
-  | h depth ih =>
+  | ind depth ih =>
     apply step
     intro s raw child lower
     exact ih _ (depth ▸ lower) child rfl

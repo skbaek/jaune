@@ -3039,7 +3039,7 @@ private lemma scanStarts_false_cover :
       (scanStarts xs 0).getD k false = false → ScanCover xs k := by
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro xs hxs k hk hf
     cases xs with
     | nil => simp at hxs hk
@@ -3176,7 +3176,7 @@ private lemma scanStarts_true_iff :
       ((scanStarts xs rem).getD k false = true ↔ ScanPrefix xs rem k) := by
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro xs hxs rem k hk
     cases xs with
     | nil => simp at hxs hk
