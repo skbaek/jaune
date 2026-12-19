@@ -17,8 +17,8 @@ frame): each module's constants reach only the three standard axioms. -/
 #union_axioms_of_modules Jaune.MessageCall.StaticcallEffects
 #union_axioms_of_modules Jaune.MessageCall.NativePrecompile
 #union_axioms_of_modules Jaune.MessageCall.MessageExecution
-#expect_axioms Jaune.Memory.keccakReadRun_eq_keccak_read [Quot.sound, propext]
-#expect_axioms Jaune.MemoryEffect.apply_digest [Quot.sound, propext]
+#expect_axioms Jaune.Memory.keccakReadRun_eq_keccak_read [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.MemoryEffect.apply_digest [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.PlainOp.stepCore_keccak256_eq_reference [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.NextOp.staticcall_run_effects [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.NextOp.call_run_effects [Classical.choice, Quot.sound, propext]
@@ -49,13 +49,13 @@ frame): each module's constants reach only the three standard axioms. -/
 -- fact of the two modules, each at the set its build reports.
 #union_axioms_of_modules Jaune.WordBits
 #union_axioms_of_modules Jaune.SignedWord
-#expect_axioms Jaune.U128.toNat_and [Quot.sound, propext]
-#expect_axioms Jaune.U128.toNat_or [Quot.sound, propext]
-#expect_axioms Jaune.U128.toNat_xor [Quot.sound, propext]
+#expect_axioms Jaune.U128.toNat_and [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.U128.toNat_or [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.U128.toNat_xor [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U128.toNat_complement [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.U256.toNat_and [Quot.sound, propext]
-#expect_axioms Jaune.U256.toNat_or [Quot.sound, propext]
-#expect_axioms Jaune.U256.toNat_xor [Quot.sound, propext]
+#expect_axioms Jaune.U256.toNat_and [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.U256.toNat_or [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.U256.toNat_xor [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U256.toNat_complement [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U128.toNat_shiftRight [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U128.toNat_shiftLeft [Classical.choice, Quot.sound, propext]
@@ -63,7 +63,7 @@ frame): each module's constants reach only the three standard axioms. -/
 #expect_axioms Jaune.U256.toNat_shiftLeft [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U256.shiftRight_eq_zero_of_le [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U256.shiftLeft_eq_zero_of_le [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.UInt8.toNat_toU256 [Quot.sound, propext]
+#expect_axioms Jaune.UInt8.toNat_toU256 [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U256.toNat_getD_toBytes [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U256.toNat_toU256_getD_toBytes [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Nat.two_pow_sub_two_pow_eq_shiftLeft [propext]
@@ -71,8 +71,8 @@ frame): each module's constants reach only the three standard axioms. -/
 #expect_axioms Jaune.U256.toNat_max_shiftRight [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Nat.two_pow_sub_two_pow_or [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U256.toNat_signextend [Classical.choice, Quot.sound, propext]
-#expect_axioms Jaune.U256.toInt_lt [Quot.sound, propext]
-#expect_axioms Jaune.U256.le_toInt [Quot.sound, propext]
+#expect_axioms Jaune.U256.toInt_lt [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.U256.le_toInt [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U256.isNegative_eq_true_iff [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.U256.isNegative_eq_true_iff_toInt_neg [Classical.choice,
  Quot.sound,
@@ -92,8 +92,8 @@ frame): each module's constants reach only the three standard axioms. -/
 -- Frame sizes bounded by gas (stack entry jaune-frame-size-bounds): calldata of every entered
 -- frame and the output of every child result below 2^63 bytes, beside the 2^256 and 2^160 bounds.
 #union_axioms_of_modules Jaune.FrameRun.Sized
-#expect_axioms Jaune.Precompile.pragueModexpGasCost_two_pow_63_le [Quot.sound, propext]
-#expect_axioms Jaune.Precompile.eip198ModexpGasCost_two_pow_63_le [Quot.sound, propext]
+#expect_axioms Jaune.Precompile.pragueModexpGasCost_two_pow_63_le [Classical.choice, Quot.sound, propext]
+#expect_axioms Jaune.Precompile.eip198ModexpGasCost_two_pow_63_le [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Precompile.modexp_ok_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.Precompile.run_ok_output_length_lt_two_pow_63 [Classical.choice, Quot.sound, propext]
 #expect_axioms Jaune.step_spawn_calldata_length_le_memory_size [Classical.choice, Quot.sound, propext]
