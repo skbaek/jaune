@@ -4,7 +4,7 @@
 Reads ``presets/{minimal,mainnet}/<fork>.yaml`` for the forks phase0 through
 gloas, and ``configs/{minimal,mainnet}.yaml``, from an
 ``ethereum/consensus-specs`` checkout at the tag commit recorded in
-``scripts/consensus-vectors.json`` (``v1.7.0-beta.4``), and writes:
+``scripts/consensus-vectors.json`` (``v1.7.0``), and writes:
 
 * ``JauneConsensus/Preset.lean``: ``structure Preset`` (one field per preset
   variable, spec spelling) and ``Preset.minimal`` / ``Preset.mainnet``;
@@ -446,7 +446,7 @@ def generate(specs: str, prov: dict) -> dict[str, str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--specs", default=os.path.expanduser("~/consensus-specs-v1.7.0-beta.4"))
+    ap.add_argument("--specs", default=os.path.expanduser("~/consensus-specs-v1.7.0"))
     ap.add_argument("--provenance", default=os.path.join(HERE, "consensus-vectors.json"))
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()

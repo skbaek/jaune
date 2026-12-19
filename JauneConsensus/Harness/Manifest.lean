@@ -11,7 +11,7 @@ against their pinned SHA-256s):
 * `scripts/consensus-vectors.json`: release tag, tag commit, and per-tarball name, size and digest
   (the `general` tarball under the general-only entry `general`, an earlier release, because the
   pinned release's general tarball has no `ssz_generic` or `kzg` cases);
-* `scripts/consensus/inventory-v1.7.0-beta.4.json`: per preset, fork, runner, handler and suite the case
+* `scripts/consensus/inventory-v1.7.0.json`: per preset, fork, runner, handler and suite the case
   count, and for every in-scope suite (`suites`) the SHA-256 of its sorted case names, the
   SHA-256 of its sorted `<case>/<file>` paths, its `bls_setting` histogram and its cases carrying a
   per-case `config.yaml`.
@@ -89,12 +89,12 @@ def casePresetOf (tarball : String) : String :=
   if tarball == "comptests" then "minimal" else tarball
 
 /-- The committed inventory file, under `<manifest-dir>/consensus/`. -/
-def inventoryFile : String := "inventory-v1.7.0-beta.4.json"
+def inventoryFile : String := "inventory-v1.7.0.json"
 
 /-- The default extraction of a preset's tarball under `$HOME`: the general tarball comes from the
 general-only provenance entry (`v1.6.1`), the others from the pinned release. -/
 def defaultVectorsDirectory (preset : String) : String :=
-  if preset == "general" then "consensus-spec-tests-v1.6.1" else "consensus-spec-tests-v1.7.0-beta.4"
+  if preset == "general" then "consensus-spec-tests-v1.6.1" else "consensus-spec-tests-v1.7.0"
 
 /-- The goal's scope (`scripts/consensus-vector-inventory.py`, `in_scope`): every `general` case;
 every `minimal` and `mainnet` case of Electra, Fulu or Gloas; and `phase0/shuffling` on both

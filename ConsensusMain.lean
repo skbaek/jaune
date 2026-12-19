@@ -17,9 +17,9 @@ lake exe jaune-consensus recorded-pairs-gloas [--dir DIR]          Gloas devnet 
 ```
 
 `--vectors` is the extracted release, holding `<preset>/tests/<preset>/...` (default
-`$HOME/consensus-spec-tests-v1.7.0-beta.4/extracted`, and for `--preset general`
+`$HOME/consensus-spec-tests-v1.7.0/extracted`, and for `--preset general`
 `$HOME/consensus-spec-tests-v1.6.1/extracted`, the general-only provenance entry).
-`--manifest-dir` holds `consensus-vectors.json` and `consensus/inventory-v1.7.0-beta.4.json`
+`--manifest-dir` holds `consensus-vectors.json` and `consensus/inventory-v1.7.0.json`
 (default `scripts`, so run from the repository root).
 
 Exit status: 0 only when the selection passes every check and every executed case is `PASS`;
