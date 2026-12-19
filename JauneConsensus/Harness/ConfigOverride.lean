@@ -148,6 +148,7 @@ def _root_.JauneConsensus.Config.setKey (c : Config) (k : String) (v : YamlValue
   | "BALANCE_PER_ADDITIONAL_CUSTODY_GROUP" => (fun x => { c with BALANCE_PER_ADDITIONAL_CUSTODY_GROUP := x }) <$> natOf v
   | "MIN_EPOCHS_FOR_DATA_COLUMN_SIDECARS_REQUESTS" => (fun x => { c with MIN_EPOCHS_FOR_DATA_COLUMN_SIDECARS_REQUESTS := x }) <$> natOf v
   | "MAX_REQUEST_PAYLOADS" => (fun x => { c with MAX_REQUEST_PAYLOADS := x }) <$> natOf v
+  | "MIN_TRANSACTION_GAS" => (fun x => { c with MIN_TRANSACTION_GAS := x }) <$> natOf v
   | "BLOB_SCHEDULE" => (fun x => { c with BLOB_SCHEDULE := x }) <$> scheduleOf v
   | "GAS_LIMIT_SCHEDULE" => (fun x => { c with GAS_LIMIT_SCHEDULE := x }) <$> gasScheduleOf v
   | "CONFIRMATION_BYZANTINE_THRESHOLD" => (fun x => { c with CONFIRMATION_BYZANTINE_THRESHOLD := x }) <$> natOf v
