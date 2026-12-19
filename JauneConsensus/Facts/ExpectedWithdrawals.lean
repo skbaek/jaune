@@ -532,10 +532,9 @@ theorem getExpected_recipient (state : BeaconState P f)
     rw [←hWsEq]
     exact hWs2Ok
   · simp [he] at h2
-    obtain ⟨s2, hForIn2, hMap⟩ := map_ok_elim h2
-    have hFinal : s2.2.2 = ws ∧ 0 = processed := by
-      have hPair : (s2.2.2, 0) = (ws, processed) := hMap
-      exact Prod.mk.inj hPair
+    obtain ⟨⟨index2, validator2, hForIn2⟩, hProcessed⟩ := h2
+    generalize hs2 : (index2, validator2, ws) = s2 at hForIn2
+    have hFinal : s2.2.2 = ws ∧ 0 = processed := ⟨by rw [← hs2], hProcessed.symm⟩
     have hWs1Ok : AllRecipientOk state (#[] : Array Withdrawal) := by
       intro w hw
       simp at hw
@@ -1091,10 +1090,9 @@ theorem firstLoop_emissions (state : BeaconState P f)
         U64.ofNat?_toNat (show U64.ofNat? _ _ = .ok minAct from hminAct)
       omega
   · simp [he] at h2
-    obtain ⟨s2, hForIn2, hMap⟩ := map_ok_elim h2
-    have hFinal : s2.2.2 = ws ∧ 0 = processed := by
-      have hPair : (s2.2.2, 0) = (ws, processed) := hMap
-      exact Prod.mk.inj hPair
+    obtain ⟨⟨index2, validator2, hForIn2⟩, hProcessed⟩ := h2
+    generalize hs2 : (index2, validator2, ws) = s2 at hForIn2
+    have hFinal : s2.2.2 = ws ∧ 0 = processed := ⟨by rw [← hs2], hProcessed.symm⟩
     have hproc0 : processed = 0 := hFinal.right.symm
     refine ⟨#[], ws, #[], ?_, ?_, ?_, ?_⟩
     · simp
