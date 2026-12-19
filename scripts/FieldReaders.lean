@@ -467,7 +467,7 @@ def main (argv : List String) : IO UInt32 := do
   -- bucket constants of the modules to walk
   let mut buckets : Std.HashMap Nat (Array (Name × ConstantInfo)) := {}
   if !todo.isEmpty then
-    for (n, ci) in env.constants.map₁.toList do
+    for (n, ci) in env.constants do
       let some idx := env.getModuleIdxFor? n | continue
       if todo.contains idx.toNat then
         buckets := buckets.alter idx.toNat fun
