@@ -25,7 +25,7 @@ def verify_source(root, acceptance, generation, patch):
            generation["source_stable"] and not identity["tracked_status"], "generation source receipt differs")
     F.need(identity["commit"] == acceptance["source_commit"] and identity["tree"] == acceptance["source_tree"],
            "accepted source receipt identity differs")
-    base = "e27f097ec7b3e6e8ee9c2c1873c183e8f7da7a6e"
+    base = "391d8a05d5cb182542ac7e7330c858b6ee03f990"
     F.need(git(root, "rev-parse", "HEAD").decode().strip() == identity["commit"] and
            git(root, "rev-parse", "HEAD^{tree}").decode().strip() == identity["tree"] and
            not git(root, "status", "--porcelain=v1", "--untracked-files=no").strip(), "generation checkout no longer matches")

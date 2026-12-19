@@ -665,7 +665,7 @@ class LaneManifestFieldTests(unittest.TestCase):
 
     def test_the_release_identity_matches_both_lanes_and_target(self):
         amsterdam = self.sources["amsterdam"]
-        self.assertEqual(amsterdam["release_tag"], "tests@v21.0.2")
+        self.assertEqual(amsterdam["release_tag"], "tests@v21.0.3")
         for field in ("release_tag", "release_commit", "archive_sha256", "archive_size_bytes"):
             self.assertEqual(amsterdam[field], self.sources["current_mainnet"][field])
         # The transition-tool anchor may run ahead of the fixture release, but
