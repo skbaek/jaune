@@ -158,7 +158,12 @@
       "created_at": "2026-11-20T08:48:50.662486Z",
       "test_count": 357032
     },
-    "_comment": "The v21.0.3 mainnet fixture release (2026-11-20), prepared for goal lean-4-37-upgrade-v1 (user direction 2026-12-19: latest fixtures). All three lanes pin this release; the conformance target is this release's own commit (conformance_target.fixture_release_commit); suites and manifests remain separate. Identity from the official release API (asset digest), the downloaded archive's own SHA-256 and size, and its .meta/index.json. The release adds the top-level family blockchain_tests_engine_reorg, inventoried and not run, like every non-blockchain_tests family. The v21.0.2-bound fixture_correction bal-header-format-v1 is not active at this pin: its registration binds the v21.0.2 archive and index, and re-deriving it needs a new accepted generation experiment at 391d8a05 (the upstream test source is still blob e92eac80)."
+    "_comment": "The v21.0.3 mainnet fixture release (2026-11-20), prepared for goal lean-4-37-upgrade-v1 (user direction 2026-12-19: latest fixtures). All three lanes pin this release; the conformance target is this release's own commit (conformance_target.fixture_release_commit); suites and manifests remain separate. Identity from the official release API (asset digest), the downloaded archive's own SHA-256 and size, and its .meta/index.json. The release adds the top-level family blockchain_tests_engine_reorg, inventoried and not run, like every non-blockchain_tests family. The fixture_correction bal-header-format-v1 was derived again at 391d8a05, because the upstream test source is still blob e92eac80.",
+    "fixture_correction": {
+      "id": "bal-header-format-v1",
+      "registration": "scripts/amsterdam/corrections/bal-header-format-v1/registration.json",
+      "registration_sha256": "013595d3fa535cd3b03b9d633c638a405e12a2a22b400196bf972ade640064ca"
+    }
   },
   "legacy_restoration": {
     "repo_url": "https://github.com/ethereum/legacytests.git",
