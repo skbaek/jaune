@@ -13,13 +13,13 @@ a verified compiler. It is Jaune's end-to-end case study.
 **Jaune** is an executable formal specification of the EVM in Lean 4. It
 passes **100% of the blockchain-test fixtures** of the
 [execution-specs](https://github.com/ethereum/execution-specs) release
-`tests@v21.0.2` whose fork lies in **[Byzantium, BPO2]**: **73,686/73,686
-cases in 8,262/8,262 files**, including every transition fixture whose two
+`tests@v21.0.3` whose fork lies in **[Byzantium, BPO2]**: **73,716/73,716
+cases in 8,282/8,282 files**, including every transition fixture whose two
 endpoints are both in that range, with no expected-failure allowance. Two
 strict all-PASS lanes produce it: the historical lane (Byzantium through
-Cancun plus three transitions, 39,212 cases / 3,550 files) and the
-current-mainnet lane (Prague through BPO2 plus three transitions, 34,474 cases
-/ 4,712 files). The release's other fixture formats (`state_tests`, engine,
+Cancun plus three transitions, 39,218 cases / 3,553 files) and the
+current-mainnet lane (Prague through BPO2 plus three transitions, 34,498 cases
+/ 4,729 files). The release's other fixture formats (`state_tests`, engine,
 sync and transaction tests) serve other consumers; the runner refuses them,
 so they are not part of this claim. Its semantics are demonstrated sufficient for real
 verification: in Blanc's former contract corpus (archived at tag
@@ -102,8 +102,8 @@ repository; install the pinned current-mainnet release first, and run fixtures
 from its `blockchain_tests` directory:
 
 ```sh
-python3 scripts/bootstrap_mainnet.py     # ~/eest-mainnet-v21.0.2
-FIX=~/eest-mainnet-v21.0.2/fixtures/blockchain_tests
+python3 scripts/bootstrap_mainnet.py     # ~/eest-mainnet-v21.0.3
+FIX=~/eest-mainnet-v21.0.3/fixtures/blockchain_tests
 lake exe jaune $FIX/for_prague/ported_static/vmArithmeticTest/mul/mul.json
 ```
 
@@ -259,18 +259,18 @@ Not claimed:
   claim, and gives the provenance of every other primitive.
 - **Runnable forks:** Byzantium through Cancun, followed by Prague, Osaka,
   BPO1, BPO2 and the Amsterdam snapshot, with configured fork transitions.
-  Jaune passes 100% of the `tests@v21.0.2` blockchain-test fixtures in
-  [Byzantium, BPO2] — 73,686/73,686 cases, 8,262/8,262 files — as the union
+  Jaune passes 100% of the `tests@v21.0.3` blockchain-test fixtures in
+  [Byzantium, BPO2] — 73,716/73,716 cases, 8,282/8,282 files — as the union
   of the two strict lanes below. Outside that range lie only pre-Byzantium
   forks, Amsterdam (its own lane) and transitions naming Amsterdam or later.
-  The historical EEST lane passes all 39,212 cases (3,550 files) selected by
-  its v21.0.2 manifest. Synthetic EIP-1283 Constantinople has legacy-fixture
+  The historical EEST lane passes all 39,218 cases (3,553 files) selected by
+  its v21.0.3 manifest. Synthetic EIP-1283 Constantinople has legacy-fixture
   evidence but no independent EELS oracle or target golden. Muir Glacier,
   Arrow Glacier and Gray Glacier have no static EEST or legacy suite; their
   difficulty and transition-tool evidence is described in the gate catalogue.
   Jaune's primary Prague evidence is the strict all-PASS
   current-mainnet lane over the separately installed `execution-specs`
-  `tests@v21.0.2` release: 2,341/2,341 Prague fixtures and 4,712/4,712 across
+  `tests@v21.0.3` release: 2,342/2,342 Prague fixtures and 4,729/4,729 across
   the whole manifest, with no expected-failure allowance. Its generated
   manifests activate Prague as a whole suite
   (`scripts/check-mainnet.sh --suite prague`, or the deterministic
@@ -280,7 +280,7 @@ Not claimed:
   (`P256VERIFY`), EIP-7825 (transaction gas cap), EIP-7594 (six blobs per
   transaction), EIP-7918 (blob reserve price), and EIP-7934 (original block-RLP
   size). `scripts/check-mainnet.sh --suite osaka` is a strict all-PASS gate;
-  the pinned manifest is 2,333/2,333 files (17,441 cases).
+  the pinned manifest is 2,349/2,349 files (17,463 cases).
 - **BPO1 and BPO2 are supported as rule data** (EIP-7892): each is Osaka with a
   different blob target, ceiling, and base-fee update fraction, and nothing
   else. A chain selects them from its own activation schedule, so a fixture
@@ -290,7 +290,7 @@ Not claimed:
   the 16 files (115 cases) whose transition labels name two supported forks.
   `--suite bpo1` and `--suite bpo2` run the release's static fixtures for each,
   11 files (190 cases) apiece, and both are part of `--suite full`.
-- **`Amsterdam` runs against `tests@v21.0.2`.**
+- **`Amsterdam` runs against `tests@v21.0.3`.**
   `Fork.amsterdam.rules?` resolves to `amsterdamRules`, its complete rule
   record: the repriced gas numbers and EIP-8037's state-gas dimension (the
   metering goal), EIP-7954's code limits, EIP-7843 `SLOTNUM`, EIP-8024
@@ -308,11 +308,14 @@ Not claimed:
   amsterdam`), inventoried in `scripts/amsterdam/manifests.json`. All four of
   its suites run: the static `Amsterdam` suite and its smoke tier, and the
   `BPO2ToAmsterdamAtTime15k` transition suite together with the union of both.
-  The static suite contains 3,180 files (26,349 cases), and transitions add
-  59 files (193 cases). With the explicitly approved two-fixture correction
-  `bal-header-format-v1`, all 26,542 cases (3,239 files) pass the strict full
-  gate. The official archive remains unchanged: its uncorrected full run
-  reports 3,237 PASS and two BAL-header exception-name failures. Earlier
+  The static suite contains 3,195 files (26,417 cases), and transitions add
+  59 files (193 cases). At `tests@v21.0.2` the explicitly approved two-fixture
+  correction `bal-header-format-v1` made all 26,542 cases (3,239 files) pass
+  the strict full gate; it binds that release and is not registered at
+  `tests@v21.0.3`, where the strict full gate is RED until it is re-derived:
+  the official archive's full run reports 3,252 PASS and the same two
+  BAL-header exception-name failures, whose raw expectations upstream has not
+  changed. Earlier
   four-failure results remain historical; Jaune's header-width identity repair
   resolved the two slot-number findings. The overlay changes only two raw
   expected exception names plus generation metadata; it preserves block wire
@@ -340,8 +343,8 @@ Not claimed:
   [`scripts/vectors/SOURCES.md`](scripts/vectors/SOURCES.md):
   - *legacy* — `ethereum/tests` @ `3129f16` (plus its `LegacyTests` @ `2339b9a`);
   - *EEST* — release `v5.4.0` (SHA-256 `92cf1b47…`).
-  - *current mainnet* — `execution-specs` `tests@v21.0.2` @ `e27f097`, asset
-    SHA-256 `e2fa7ea2…`; installed separately at `~/eest-mainnet-v21.0.2`.
+  - *current mainnet* — `execution-specs` `tests@v21.0.3` @ `391d8a0`, asset
+    SHA-256 `46bd48fb…`; installed separately at `~/eest-mainnet-v21.0.3`.
 - **Gate catalogue** — [`scripts/GATES.md`](scripts/GATES.md) is the
   authoritative reference for every verification gate: exact commands, pass
   criteria, runtimes, and which gate to reach for when. The legacy, current-
@@ -522,8 +525,8 @@ stating exactly, because the badge above reports only the first of them.
   tier.
 
 **The release-fixture lanes are not CI gates.** The headline result on this
-page — 100% of the `tests@v21.0.2` blockchain-test fixtures in [Byzantium,
-BPO2], 73,686/73,686 cases and 8,262/8,262 files — is produced by two runs of
+page — 100% of the `tests@v21.0.3` blockchain-test fixtures in [Byzantium,
+BPO2], 73,716/73,716 cases and 8,282/8,282 files — is produced by two runs of
 [`scripts/check-mainnet.sh`](scripts/check-mainnet.sh)
 (`--lane historical --suite hist-full` and `--suite full`), which run locally
 against a release this repository does not vendor. A green badge attests to

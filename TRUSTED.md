@@ -381,8 +381,8 @@ this build can execute. A declared rule record or a fixture result does not
 turn this synthetic boundary into a mainnet or EELS-conformance claim.
 
 **The fixture corpora.** Jaune passes 100% of the blockchain-test fixtures
-of the `execution-specs` release `tests@v21.0.2` whose fork lies in
-[Byzantium, BPO2]: 73,686/73,686 cases and 8,262/8,262 files, the union of
+of the `execution-specs` release `tests@v21.0.3` whose fork lies in
+[Byzantium, BPO2]: 73,716/73,716 cases and 8,282/8,282 files, the union of
 the strict historical lane (`hist-full`) and the strict current-mainnet lane
 (`full`), with no expected-failure allowance. The corpora are pinned by
 commit and SHA-256 in
@@ -399,7 +399,7 @@ to write**. They establish nothing about unreached paths.
 Prague and remains the input to its registered vector generators. It is not
 an identity claim for Jaune's whole current semantics. Osaka and BPO support
 was originally built from EIP text and validated against `tests@v20.0.1`;
-all three release fixture lanes (historical, current-mainnet and Amsterdam) now use `tests@v21.0.2` (`e27f097ec7b3e6e8ee9c2c1873c183e8f7da7a6e`),
+all three release fixture lanes (historical, current-mainnet and Amsterdam) now use `tests@v21.0.3` (`391d8a05d5cb182542ac7e7330c858b6ee03f990`),
 and the transition-tool anchor is that same commit, on `forks/bogota`, which carries the two upstream `t8n`
 output fixes (ethereum/execution-specs#3849 and #3361). Creation collides only
 with nonzero nonce or nonempty code on every runnable fork. Storage-only
@@ -427,8 +427,10 @@ unchanged. The independently pinned historical PR18 restoration is unmerged
 and contains no Prague cases. The original official Amsterdam corpus still
 has two BAL-header exception-name failures after the slot-number identity
 repair. The separately approved `bal-header-format-v1` overlay changes those
-two raw expected names, preserves execution inputs and outcomes, and makes the
-strict 3,239-file Amsterdam full gate pass. Original failing results and the
+two raw expected names, preserves execution inputs and outcomes, and made the
+strict 3,239-file Amsterdam full gate of `tests@v21.0.2` pass; it binds that
+release, so at `tests@v21.0.3` the strict 3,254-file gate is RED on exactly
+those two files until the overlay is re-derived. Original failing results and the
 official archive remain unchanged; this local correction is not an official
 upstream release. Agreement on generated vectors or fixtures does not
 establish equivalence to every part of any Python revision, nor final
