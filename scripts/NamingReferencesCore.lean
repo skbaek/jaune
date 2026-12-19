@@ -430,9 +430,24 @@ partial def literalRanges (stx : Syntax) : Array Json := Id.run do
         toJson stx.getKind.toString, toJson value])]
   return stx.getArgs.foldl (fun acc child => acc ++ literalRanges child) #[]
 
+/-- The key of one reference in an exported index: the compressed JSON of `{"c": {"m", "n"}}` for a
+constant or `{"f": {"i", "m"}}` for a local. -/
+def referenceKey : Lsp.RefIdent → String
+  | .const m n => (Json.mkObj [("c", Json.mkObj [("m", m), ("n", n)])]).compress
+  | .fvar m i => (Json.mkObj [("f", Json.mkObj [("i", i), ("m", m)])]).compress
+
+/-- The index of one module in the layout the naming tools read: Lean's `.ilean` version 5, whose
+references are an object keyed by `referenceKey`. Lean 4.37 writes version 6, the same facts as a
+flat array, so the layout is fixed here rather than taken from the toolchain. -/
 def indexJson (index : Server.Ilean) (commands : Array Syntax)
     (extra : List (String × Json) := []) : Json :=
-  (toJson index).setObjVal! "naming_syntax" <| Json.mkObj <| [
+  let references := Id.run do
+    let mut rows : List (String × Json) := []
+    for (ident, info) in index.references do
+      rows := (referenceKey ident, toJson info) :: rows
+    return Json.mkObj rows
+  (((toJson index).setObjVal! "version" (5 : Nat)).setObjVal! "references" references).setObjVal!
+    "naming_syntax" <| Json.mkObj <| [
     ("version", toJson (if extra.isEmpty then 1 else 2 : Nat)),
     ("literal_ranges", toJson (commands.foldl (fun acc stx => acc ++ literalRanges stx) #[]))] ++ extra
 
