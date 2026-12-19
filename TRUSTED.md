@@ -42,8 +42,8 @@ Trusting a Jaune theorem means trusting:
 
 | | |
 |---|---|
-| the Lean 4 kernel | the toolchain named in `lean-toolchain` (`leanprover/lean4:v4.35.0` when this was written) |
-| Mathlib | the tag required in `lakefile.lean` and the revision `lake-manifest.json` resolves (`v4.35.0`, `56a005855ea17e0b0958f73ec801ae140b0a1679` when this was written) |
+| the Lean 4 kernel | the toolchain named in `lean-toolchain` (`leanprover/lean4:v4.37.1` when this was written) |
+| Mathlib | the tag required in `lakefile.lean` and the revision `lake-manifest.json` resolves (`v4.37.1`, `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf` when this was written) |
 
 The files are the record; the commands below read them.
 
