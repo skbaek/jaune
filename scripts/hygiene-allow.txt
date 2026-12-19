@@ -15,21 +15,19 @@
 # Keep a justification comment above every entry. When the underlying code is
 # removed, delete its entry (the gate warns about stale entries).
 
-# `@[csimp] execFueled_eq_cached` — the one compiled-code substitution in Jaune.
+# `@[csimp] Frame.runFueled_eq_cached` — the one compiled-code substitution.
 #
-# WHAT IT CARRIES. The proposition is `execFueled = execFueledCached`, a fully
-# proved theorem, not an assertion. Its proof is `execFueledCachedCore_fst`,
-# which chains up from `CalldataCache.get_fst` through `prepareCall.stepCached_fst`,
-# `MessageOp.stepCached_fst`, `NextOp.stepCached_fst` and `stepCached_fst`. The
-# cache structure itself carries a proof field
-# `valid : calldata = key.data.sliceD key.inputIndex key.inputSize 0`, erased by
-# code generation, so a cache hit is definitionally accountable to the ordinary
-# slice and no cached run can observe a value the uncached run would not.
+# WHAT IT CARRIES. `Frame.runFueledCachedCore_fst` proves equality with
+# `Frame.runFueled` for every fuel, running frame, jump table and calldata
+# cache. In `stepCached_fst`, `NextOp.stepCached_fst` accounts for sharing an
+# exact calldata slice and `JumpOp.stepCached_eq` uses `JumpTable.get_eq` to
+# justify lookup in the frame's lazy table of instruction starts. The tracer
+# consumes the same proved step directly, without a compiler substitution.
 #
 # WHY IT IS ALLOWED RATHER THAN REMOVED. It is the landed fix for the
 # depth-1024 one-megabyte calldata retention defect (goal
 # `jaune-linux-16gb-memory-v1`): `prepareCall.step` evaluated a fresh
-# million-byte `Bytes` slice per frame and `execFueled` kept every ancestor's
+# million-byte `Bytes` slice per frame and the driver kept every ancestor's
 # copy live, ~32 MB of list cells per live call. Sharing the evaluated slice is
 # what makes the former offender run in 0.32 s at 57 MB.
 #
