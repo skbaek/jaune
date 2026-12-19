@@ -20,7 +20,7 @@ Usage (run with ``python3 -I``)::
 
 ``ROOT`` holds ``<tarball>/tests/<preset>/...`` (the default extraction layout:
 one directory per tarball, for example
-``~/consensus-spec-tests-v1.7.0-beta.4/extracted/comptests/tests/minimal/...``).
+``~/consensus-spec-tests-v1.7.0/extracted/comptests/tests/minimal/...``).
 ``--preset`` names tarballs (``general``, ``minimal``, ``mainnet``,
 ``comptests``); the default is every tarball of the pinned release. The
 ``general`` tarball belongs to the general-only provenance entry, an earlier
