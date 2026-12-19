@@ -47,6 +47,7 @@ import JauneConsensus.Crypto.Sha256Pair
 import JauneConsensus.Harness.Snappy
 import JauneConsensus.Harness.Yaml
 import JauneConsensus.Harness.ConfigOverride
+import JauneConsensus.Harness.CaseConfig
 import JauneConsensus.Harness.Manifest
 import JauneConsensus.Harness.Discovery
 import JauneConsensus.Harness.SszGeneric

@@ -169,9 +169,12 @@ def CaseFail.render : CaseFail → String
   | .unknownType n => s!"no SSZ type for case name {n}"
   | .io m => s!"io: {m}"
 
-/-- The two checks of one SSZ type. -/
+/-- The checks of one SSZ type: a valid encoding with its YAML value and root, a valid encoding
+with its root only (`ssz_static`'s `ssz_limit` suite ships no `value.yaml`), and an invalid
+encoding. -/
 structure TypeChecks where
   valid : Bytes → YamlValue → Jaune.U256 → Except CaseFail Unit
+  validRoot : Bytes → Jaune.U256 → Except CaseFail Unit
   invalid : Bytes → Except CaseFail Unit
 
 /-- The checks for a type with SSZ, YAML and equality instances (not specialized per type: the
@@ -188,6 +191,12 @@ field by field for containers), which is what the comparison runs. -/
       | .error e => throw (.yaml e)
     if !(v == y) then throw .valueMismatch
     if serialize y ≠ ser then throw .reserialize
+    if hashTreeRoot v ≠ root then throw .rootMismatch
+  validRoot ser root := do
+    let v ← match (deserialize ser : Fallible α) with
+      | .ok v => pure v
+      | .error r => throw (.decode r)
+    if serialize v ≠ ser then throw .reserialize
     if hashTreeRoot v ≠ root then throw .rootMismatch
   invalid ser :=
     match (deserialize ser : Fallible α) with

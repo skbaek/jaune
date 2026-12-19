@@ -1,7 +1,6 @@
 import JauneConsensus.Epoch
 import JauneConsensus.GloasEpoch
-import JauneConsensus.Harness.ConfigOverride
-import JauneConsensus.Harness.Discovery
+import JauneConsensus.Harness.CaseConfig
 import JauneConsensus.Harness.Snappy
 
 /-!
@@ -126,9 +125,8 @@ def checkTransition (P : Preset) (f : ConsensusFork) (ctx : Context) (c : Case) 
 /-! ## Gloas (`JauneConsensus/GloasEpoch.lean`)
 
 Gloas states are `Gloas.BeaconState P` (`ContainersGloas.lean`), a separate structure, so the
-Gloas arms decode, step and compare that type. A Gloas case may carry a `config.yaml` (the
-`ptc_window` case does, `spec_state_test_with_matching_config`); it is applied over the preset's
-base `Config` by the generated setters (`Config.applyOverrides`). -/
+Gloas arms decode, step and compare that type. Like every case, a Gloas case runs under its
+`caseConfig` (`Harness/CaseConfig.lean`). -/
 
 /-- A Gloas state transition at every preset, under a processing context. -/
 abbrev GloasStep := ∀ {P : Preset}, Context → Gloas.BeaconState P → Fallible (Gloas.BeaconState P)
@@ -221,19 +219,12 @@ def checkGloasTransition (P : Preset) (ctx : Context) (c : Case) (step : GloasSt
     | .error _ => return none
     | .ok _ => return some s!"{preFile} → accepted, but the case has no {postFile} (must reject)"
 
-/-- The configuration of a Gloas case: the preset's base, with its `config.yaml` applied. -/
-def gloasCaseConfig (c : Case) : IO (Except String Config) := do
-  let some base := Config.ofPreset? c.preset | return .error s!"no configuration for {c.preset}"
-  if !c.has "config.yaml" then return .ok base
-  let doc := Yaml.parse (← IO.FS.readBinFile (c.directory / "config.yaml"))
-  pure (((doc.mapError ConfigError.yaml).bind (base.applyOverrides ·)).mapError toString)
-
 /-- `epoch_processing/<handler>` at Gloas. -/
 def gloasEpochProcessingCase (P : Preset) (c : Case) (alsoFullEpoch : Bool) :
     IO (Option String) := do
-  let cfg ← match ← gloasCaseConfig c with
+  let cfg ← match ← caseConfig c with
     | .ok cfg => pure cfg
-    | .error e => return some e
+    | .error e => return some s!"config: {e}"
   let ctx : Context := { config := cfg, blsActive := (← blsSettingOf c) != "2" }
   let some step := gloasEpochStep c.key.handler
     | return some s!"UNIMPLEMENTED: process_{c.key.handler}"
@@ -251,8 +242,9 @@ def epochProcessingCase (c : Case) (alsoFullEpoch : Bool := false) : IO (Option 
   let some f := ConsensusFork.ofName? c.key.fork | return some s!"no fork {c.key.fork}"
   if f == .gloas then return ← gloasEpochProcessingCase P c alsoFullEpoch
   if !(f.atLeast .electra) then return some s!"fork {c.key.fork} is outside this handler"
-  let some cfg := Config.ofPreset? c.preset | return some s!"no configuration for {c.preset}"
-  if c.has "config.yaml" then return some "unexpected config.yaml"
+  let cfg ← match ← caseConfig c with
+    | .ok cfg => pure cfg
+    | .error e => return some s!"config: {e}"
   -- `bls_setting` 2 turns BLS verification off; 0, 1 or absent leave it on
   let ctx : Context := { config := cfg, blsActive := (← blsSettingOf c) != "2" }
   let some step := epochStep c.key.handler
@@ -288,13 +280,18 @@ def checkDeltas (P : Preset) (c : Case) (file : String) (got : Fallible Deltas) 
     if penalties != expected.penalties.toArray then return some s!"{file}: penalties differ"
     pure none
 
+/-- The files of a `rewards` case (`tests/formats/rewards/README.md`), besides its `config.yaml`. -/
+def rewardsFiles : List String :=
+  ["head_deltas.ssz_snappy", "inactivity_penalty_deltas.ssz_snappy", "pre.ssz_snappy",
+    "source_deltas.ssz_snappy", "target_deltas.ssz_snappy"]
+
 /-- `rewards/<handler>` at Gloas: the Gloas deltas functions (`GloasEpochAccessors.lean`) on a
 Gloas `pre`. -/
 def gloasRewardsCase (P : Preset) (c : Case) : IO (Option String) := do
-  let some cfg := Config.ofPreset? c.preset | return some s!"no configuration for {c.preset}"
-  let want := ["head_deltas.ssz_snappy", "inactivity_penalty_deltas.ssz_snappy", "pre.ssz_snappy",
-    "source_deltas.ssz_snappy", "target_deltas.ssz_snappy"]
-  if c.files != want then return some s!"unexpected files {c.files}"
+  let cfg ← match ← caseConfig c with
+    | .ok cfg => pure cfg
+    | .error e => return some s!"config: {e}"
+  if c.filesBesideConfig != rewardsFiles then return some s!"unexpected files {c.files}"
   let pre ← match ← readGloasState P c "pre.ssz_snappy" with
     | .ok s => pure s
     | .error e => return some e
@@ -315,10 +312,10 @@ def rewardsCase (c : Case) : IO (Option String) := do
   let some f := ConsensusFork.ofName? c.key.fork | return some s!"no fork {c.key.fork}"
   if f == .gloas then return ← gloasRewardsCase P c
   if !(f.atLeast .electra) then return some s!"fork {c.key.fork} is outside this handler"
-  let some cfg := Config.ofPreset? c.preset | return some s!"no configuration for {c.preset}"
-  let want := ["head_deltas.ssz_snappy", "inactivity_penalty_deltas.ssz_snappy", "pre.ssz_snappy",
-    "source_deltas.ssz_snappy", "target_deltas.ssz_snappy"]
-  if c.files != want then return some s!"unexpected files {c.files}"
+  let cfg ← match ← caseConfig c with
+    | .ok cfg => pure cfg
+    | .error e => return some s!"config: {e}"
+  if c.filesBesideConfig != rewardsFiles then return some s!"unexpected files {c.files}"
   let pre ← match ← readState P f c "pre.ssz_snappy" with
     | .ok s => pure s
     | .error e => return some e
@@ -328,17 +325,7 @@ def rewardsCase (c : Case) : IO (Option String) := do
      ("head_deltas.ssz_snappy", getFlagIndexDeltas pre TIMELY_HEAD_FLAG_INDEX),
      ("inactivity_penalty_deltas.ssz_snappy", getInactivityPenaltyDeltas cfg pre)]
   for (file, got) in computed do
-    let bytes ← match Snappy.decompress (← IO.FS.readBinFile (c.directory / file)) with
-      | .ok b => pure b.toList
-      | .error e => return some s!"{file}: {e}"
-    let expected ← match (deserialize bytes : Fallible (DeltasFile P)) with
-      | .ok d => pure d
-      | .error r => return some s!"{file}: does not decode: {repr r}"
-    match got with
-    | .error r => return some s!"{file}: rejected ({repr r})"
-    | .ok (rewards, penalties) =>
-      if rewards != expected.rewards.toArray then return some s!"{file}: rewards differ"
-      if penalties != expected.penalties.toArray then return some s!"{file}: penalties differ"
+    if let some why ← checkDeltas P c file got then return some why
   pure none
 
 end JauneConsensus.Harness

@@ -3,7 +3,7 @@ import JauneConsensus.GloasLightClientFullNode
 import JauneConsensus.Harness.LightClientDataCollection
 import JauneConsensus.Harness.GloasLightClientDataCollection
 import JauneConsensus.SSZ.Proof
-import JauneConsensus.Harness.Discovery
+import JauneConsensus.Harness.CaseConfig
 import JauneConsensus.Harness.Snappy
 import JauneConsensus.Harness.Yaml
 
@@ -66,7 +66,10 @@ def verifyGindexBranch (leaf : Jaune.U256) (branch : List Jaune.U256) (gindex : 
 /-- `single_merkle_proof/<Type>` for an object of type `α` with proof tree `tree`. -/
 @[nospecialize] def singleMerkleProof {α : Type} [Ssz α] (tree : α → ProofTree) (c : Case) :
     IO (Except String Unit) := do
-  if c.files != ["object.ssz_snappy", "proof.yaml"] then return .error s!"unexpected files {c.files}"
+  -- the case's `config.yaml`, if any, was applied by the caller (`caseConfig`); a proof over an
+  -- SSZ object depends only on the preset
+  if c.filesBesideConfig != ["object.ssz_snappy", "proof.yaml"] then
+    return .error s!"unexpected files {c.files}"
   let obj ← readSsz c "object.ssz_snappy"
   let doc ← readYamlFile c "proof.yaml"
   pure do

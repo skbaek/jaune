@@ -68,7 +68,9 @@ def runnerFileKinds : String → List String
   | "kzg" => ["data.yaml"]
   | "shuffling" => ["mapping.yaml"]
   | "ssz_generic" => ["meta.yaml", "serialized.ssz_snappy", "value.yaml"]
-  | "ssz_static" => ["roots.yaml", "serialized.ssz_snappy", "value.yaml"]
+  | "ssz_static" => ["roots.yaml", "serialized.ssz_snappy", "value.yaml",
+     -- the `ssz_limit` suite from `v1.7.0` (`tests/formats/ssz_static/core.md`, "Limit suite")
+     "meta.yaml"]
   | "epoch_processing" =>
     ["meta.yaml", "pre.ssz_snappy", "post.ssz_snappy", "pre_epoch.ssz_snappy",
      "post_epoch.ssz_snappy",
@@ -87,7 +89,9 @@ def runnerFileKinds : String → List String
      "execution_payload_bid.ssz_snappy", "payload_attestation.ssz_snappy", "config.yaml"]
   | "rewards" =>
     ["pre.ssz_snappy", "source_deltas.ssz_snappy", "target_deltas.ssz_snappy",
-     "head_deltas.ssz_snappy", "inactivity_penalty_deltas.ssz_snappy"]
+     "head_deltas.ssz_snappy", "inactivity_penalty_deltas.ssz_snappy",
+     -- every case from `v1.7.0` (`Harness/CaseConfig.lean`)
+     "config.yaml"]
   | "sanity" => ["meta.yaml", "pre.ssz_snappy", "post.ssz_snappy", "slots.yaml",
      "blocks_N.ssz_snappy",
      -- the Gloas payload-attestation cases (`GLOAS_FORK_EPOCH: 0`)
@@ -107,12 +111,16 @@ def runnerFileKinds : String → List String
      "execution_payload_envelope_0xH.ssz_snappy", "payload_attestation_message_0xH.ssz_snappy",
      "config.yaml"]
   | "sync" => ["meta.yaml", "steps.yaml", "anchor_state.ssz_snappy", "anchor_block.ssz_snappy",
-     "block_0xH.ssz_snappy"]
+     "block_0xH.ssz_snappy",
+     -- every case from `v1.7.0` (`Harness/CaseConfig.lean`)
+     "config.yaml"]
   | "fast_confirmation" | "fork_choice_compliance" =>
     ["meta.yaml", "steps.yaml", "anchor_state.ssz_snappy", "anchor_block.ssz_snappy",
      "block_0xH.ssz_snappy", "attestation_0xH.ssz_snappy", "attester_slashing_0xH.ssz_snappy",
      -- Gloas envelopes and PTC messages
-     "execution_payload_envelope_0xH.ssz_snappy", "payload_attestation_message_0xH.ssz_snappy"]
+     "execution_payload_envelope_0xH.ssz_snappy", "payload_attestation_message_0xH.ssz_snappy",
+     -- every case from `v1.7.0` (`Harness/CaseConfig.lean`)
+     "config.yaml"]
   | "light_client" =>
     ["meta.yaml", "config.yaml", "steps.yaml", "proof.yaml", "object.ssz_snappy",
      "bootstrap.ssz_snappy", "initial_state.ssz_snappy", "updates_N.ssz_snappy",
@@ -120,7 +128,9 @@ def runnerFileKinds : String → List String
      "finality_update_N_0xH.ssz_snappy", "optimistic_update_N_0xH.ssz_snappy",
      "update_0xH_sf.ssz_snappy", "update_0xH_sx.ssz_snappy", "update_0xH_xf.ssz_snappy",
      "update_0xH_xx.ssz_snappy"]
-  | "merkle_proof" => ["object.ssz_snappy", "proof.yaml"]
+  | "merkle_proof" => ["object.ssz_snappy", "proof.yaml",
+     -- from `v1.7.0` (`Harness/CaseConfig.lean`)
+     "config.yaml"]
   | "networking" =>
     ["meta.yaml",
      -- `gossip_*` (`tests/formats/networking/gossip_validation.md`; the message prefixes are

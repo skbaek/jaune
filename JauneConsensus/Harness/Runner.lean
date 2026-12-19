@@ -2,7 +2,7 @@ import JauneConsensus.Harness.EpochCases
 import JauneConsensus.Harness.Discovery
 import JauneConsensus.Harness.Snappy
 import JauneConsensus.Shuffle
-import JauneConsensus.Harness.ConfigOverride
+import JauneConsensus.Harness.CaseConfig
 import JauneConsensus.Harness.SszGenericTypes
 import JauneConsensus.Harness.SszStatic
 import JauneConsensus.Harness.Operations
@@ -101,9 +101,24 @@ def sszGenericCase (c : Case) : IO Verdict := do
 
 /-- `ssz_static/<Container>` (`tests/formats/ssz_static/core.md`): `serialized` decodes,
 re-encodes to itself, equals `value.yaml`, and has the `roots.yaml` root, for the container at
-the case's preset and fork (`Harness/SszStatic.lean`). -/
+the case's preset and fork (`Harness/SszStatic.lean`). In the `ssz_limit` suite ("Limit suite")
+every case carries a `meta.yaml` of exactly `valid: bool`: a valid case (`at_limit`) has
+`roots.yaml` and no `value.yaml`, and must decode, re-encode to itself and have that root; an
+invalid case (`over_limit`) has `serialized` only and must not decode. -/
 def sszStaticCase (c : Case) : IO Verdict := do
-  if c.files != ["roots.yaml", "serialized.ssz_snappy", "value.yaml"] then
+  let limit := c.key.suite == "ssz_limit"
+  let valid? ← if !limit then pure (some true) else
+    if !c.has "meta.yaml" then return .fail "ssz_limit case without meta.yaml"
+    else do
+      let m ← readYaml c "meta.yaml"
+      match (do let m ← m; m.expectKeys ["valid"]; (← m.field "valid").asBool) with
+      | .ok v => pure (some v)
+      | .error e => return .fail s!"meta.yaml: {e}"
+  let valid := valid?.getD true
+  let want := if !limit then ["roots.yaml", "serialized.ssz_snappy", "value.yaml"]
+    else if valid then ["meta.yaml", "roots.yaml", "serialized.ssz_snappy"]
+    else ["meta.yaml", "serialized.ssz_snappy"]
+  if c.files != want then
     return .fail s!"unexpected files {c.files}"
   let some P := Preset.ofName? c.preset | return .fail s!"no preset {c.preset}"
   let some f := ConsensusFork.ofName? c.key.fork | return .fail s!"no fork {c.key.fork}"
@@ -112,15 +127,19 @@ def sszStaticCase (c : Case) : IO Verdict := do
   let ser ← match Snappy.decompress (← IO.FS.readBinFile (c.directory / "serialized.ssz_snappy")) with
     | .ok b => pure b.toList
     | .error e => return .fail (CaseFail.snappy e).render
-  let value ← readYaml c "value.yaml"
+  if !valid then
+    return match checks.invalid ser with
+      | .ok () => .pass
+      | .error e => .fail e.render
+  let value ← if limit then pure (.ok (.scalar "" false)) else readYaml c "value.yaml"
   let roots ← readYaml c "roots.yaml"
   let r : Except CaseFail Unit := do
-    let value ← value.mapError CaseFail.yaml
     let roots ← roots.mapError CaseFail.yaml
     roots.expectKeys ["root"] |>.mapError CaseFail.yaml
     let rootBytes ← ((roots.field "root").bind YamlValue.asHex).mapError CaseFail.yaml
     if rootBytes.length != 32 then throw (CaseFail.yaml (.shape "root is not 32 bytes"))
-    checks.valid ser value (Bytes.toU256 rootBytes)
+    if limit then checks.validRoot ser (Bytes.toU256 rootBytes)
+    else checks.valid ser (← value.mapError CaseFail.yaml) (Bytes.toU256 rootBytes)
   match r with
   | .ok () => pure .pass
   | .error e => pure (.fail e.render)
@@ -167,15 +186,6 @@ def blsFastAggregateVerify (c : Case) : IO Verdict := do
   match r with
   | .ok v => pure v
   | .error e => pure (.fail (toString e))
-
-/-- The configuration a case runs under: the base `Config` of its preset, with the case's
-`config.yaml` applied when it has one (`Config.applyOverrides`). -/
-def caseConfig (c : Case) : IO (Except ConfigError Config) := do
-  let some base := Config.ofPreset? c.preset
-    | return .error (.presetBase c.preset "minimal or mainnet")
-  if !c.has "config.yaml" then return .ok base
-  let doc ← readYaml c "config.yaml"
-  pure ((doc.mapError ConfigError.yaml).bind (base.applyOverrides ·))
 
 private def overridden (y : String) : Option Config :=
   (((parseString y).mapError ConfigError.yaml).bind (Config.minimal.applyOverrides ·)).toOption

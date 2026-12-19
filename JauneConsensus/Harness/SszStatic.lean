@@ -161,6 +161,27 @@ def gloasStaticChecks (P : Preset) (name : String) (unchanged : Option TypeCheck
   | "LightClientUpdate" => some (.of (Gloas.LightClientUpdate P))
   | "LightClientFinalityUpdate" => some (.of (Gloas.LightClientFinalityUpdate P))
   | "LightClientOptimisticUpdate" => some (.of (Gloas.LightClientOptimisticUpdate P))
+  -- the `ProgressiveList`/`ProgressiveBitList` types with a `LIMIT`, handlers of their own from
+  -- `v1.7.0` (`tests/formats/ssz_static/core.md`, "Limit suite"); each is the type the Gloas
+  -- containers above use for the field
+  | "AggregationBits" | "CellsBitList" => some (.of ProgressiveBitlistRightSpine)
+  | "Attestations" => some (.of (ProgressiveListRightSpine (Gloas.Attestation P)))
+  | "AttesterSlashings" => some (.of (ProgressiveListRightSpine Gloas.AttesterSlashing))
+  | "AttestingIndices" => some (.of (ProgressiveListRightSpine ValidatorIndex))
+  | "BLSToExecutionChanges" => some (.of (ProgressiveListRightSpine SignedBLSToExecutionChange))
+  | "BlobKZGCommitments" => some (.of (ProgressiveListRightSpine KZGCommitment))
+  | "BuilderDepositRequests" => some (.of (ProgressiveListRightSpine Gloas.BuilderDepositRequest))
+  | "BuilderExitRequests" => some (.of (ProgressiveListRightSpine Gloas.BuilderExitRequest))
+  | "ConsolidationRequests" => some (.of (ProgressiveListRightSpine ConsolidationRequest))
+  | "DataColumn" => some (.of (ProgressiveListRightSpine (Cell P)))
+  | "Deposits" => some (.of (ProgressiveListRightSpine Deposit))
+  | "KZGProofs" => some (.of (ProgressiveListRightSpine KZGProof))
+  | "PayloadAttestations" => some (.of (ProgressiveListRightSpine (Gloas.PayloadAttestation P)))
+  | "ProposerSlashings" => some (.of (ProgressiveListRightSpine ProposerSlashing))
+  | "Transactions" => some (.of (ProgressiveListRightSpine Gloas.Transaction))
+  | "VoluntaryExits" => some (.of (ProgressiveListRightSpine SignedVoluntaryExit))
+  | "WithdrawalRequests" => some (.of (ProgressiveListRightSpine WithdrawalRequest))
+  | "Withdrawals" => some (.of (ProgressiveListRightSpine Withdrawal))
   | "ExecutionPayloadHeader" | "PartialDataColumnHeader" | "BlobSidecar" | "BlobIdentifier"
   | "HistoricalBatch" | "PendingAttestation" => none
   | _ => unchanged
