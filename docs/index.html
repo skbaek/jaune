@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jaune — a Yellow Paper you can run</title>
-<meta name="description" content="Jaune is an executable formal specification of the Ethereum Virtual Machine in Lean 4 — a spiritual successor to the Yellow Paper that passes 100% of the execution-specs tests@v21.0.3 blockchain-test fixtures from Byzantium through BPO2 (73,686/73,686 cases, 8,262/8,262 files), runs the unscheduled Amsterdam snapshot against the same release, and supports machine-checked proof, demonstrated by the sibling Blanc verification stack — theorems about deployed bytecode and a native language with a verified compiler — among them, in Blanc's former contract corpus (archived at tag corpus-v1-20261105, outside Blanc's current library), a port of Lido's deployed CircuitBreaker, its Registry integrity proved from an official-parameters deployment to every state reachable along a valid configured chain, and the eth2 deposit contract, its Merkle root carried through twelve SHA-256 precompile crossings to every admitted future.">
+<meta name="description" content="Jaune is an executable formal specification of the Ethereum Virtual Machine in Lean 4 — a spiritual successor to the Yellow Paper that passes 100% of the execution-specs tests@v21.0.3 blockchain-test fixtures from Byzantium through BPO2 (73,716/73,716 cases, 8,282/8,282 files), runs the unscheduled Amsterdam snapshot against the same release, and supports machine-checked proof, demonstrated by the sibling Blanc verification stack — theorems about deployed bytecode and a native language with a verified compiler — among them, in Blanc's former contract corpus (archived at tag corpus-v1-20261105, outside Blanc's current library), a port of Lido's deployed CircuitBreaker, its Registry integrity proved from an official-parameters deployment to every state reachable along a valid configured chain, and the eth2 deposit contract, its Merkle root carried through twelve SHA-256 precompile crossings to every admitted future.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Jaune — a Yellow Paper you can run">
 <meta property="og:description" content="An executable formal specification of the EVM in Lean 4: one artifact that is a specification, an interpreter that passes 100% of the tests@v21.0.3 blockchain-test fixtures from Byzantium through BPO2, and a proof subject.">
@@ -389,12 +389,12 @@ footer a:hover{color:var(--ink)}
       <div>
         <div class="term" id="heroterm"><span class="p">$</span> lake build          <span class="cm"># spec = interpreter</span>
 <span class="p">$</span> scripts/check-mainnet.sh --lane historical --suite hist-full --no-build --jobs auto
-<span class="ok">OK — hist-full: 3550/3550 manifest files PASS in 311.83s (--jobs 6, timings reference-only)</span>
+<span class="ok">OK — hist-full: 3553/3553 manifest files PASS in 464.11s (--jobs 3, timings reference-only)</span>
 <span class="p">$</span> scripts/check-mainnet.sh --suite full --no-build --jobs auto
-<span class="ok">OK — full: 4712/4712 manifest files PASS in 398.67s (--jobs 6, timings reference-only)</span></div>
-        <p class="cap"><b>Fig. 1</b> — the two strict gates over <span class="mono">tests@v21.0.2</span>, verbatim
-          (commit <span class="mono">2b442ad</span>, run 2026-11-08 on a 16-core WSL2 host; parallel runs, so the times are indicative only). Together they pass
-          100% of the release’s blockchain-test fixtures from Byzantium to BPO2 — 73,686 cases in 8,262 files,
+<span class="ok">OK — full: 4729/4729 manifest files PASS in 489.73s (--jobs 3, timings reference-only)</span></div>
+        <p class="cap"><b>Fig. 1</b> — the two strict gates over <span class="mono">tests@v21.0.3</span>, verbatim
+          (commit <span class="mono">0834258</span>, run 2026-12-20 on a 10-core Apple M5 host; parallel runs, so the times are indicative only). Together they pass
+          100% of the release’s blockchain-test fixtures from Byzantium to BPO2 — 73,716 cases in 8,282 files,
           including every transition between two forks in that range — with zero expected failures. Per-lane counts are in Table 1.<sup class="fn"><a href="#fn3">3</a></sup></p>
         <div class="pills">
           <span class="pill"><span class="d"></span>0 sorry — CI-enforced</span>
