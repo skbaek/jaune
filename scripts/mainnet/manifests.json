@@ -32,8 +32,8 @@
   },
   "excluded": {
     "Amsterdam": {
-      "case_count": 26349,
-      "file_count": 3180,
+      "case_count": 26417,
+      "file_count": 3195,
       "files": [
         {
           "case_count": 2,
@@ -3160,34 +3160,82 @@
           "path": "for_amsterdam/amsterdam/eip7928_block_level_access_lists/block_access_lists_invalid/bal_invalid_extraneous_coinbase.json"
         },
         {
-          "case_count": 24,
+          "case_count": 72,
           "case_names": [
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-out_of_bounds-extra_account_access]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-out_of_bounds-extra_balance]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-out_of_bounds-extra_code]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-out_of_bounds-extra_nonce]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-out_of_bounds-extra_storage_read]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-out_of_bounds-extra_storage_write_touched]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-out_of_bounds-extra_storage_write_uninvolved_account]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-out_of_bounds-extra_storage_write_untouched]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-same_tx-extra_account_access]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-same_tx-extra_balance]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-same_tx-extra_code]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-same_tx-extra_nonce]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-same_tx-extra_storage_read]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-same_tx-extra_storage_write_touched]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-same_tx-extra_storage_write_uninvolved_account]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-same_tx-extra_storage_write_untouched]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-system_tx-extra_account_access]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-system_tx-extra_balance]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-system_tx-extra_code]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-system_tx-extra_nonce]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-system_tx-extra_storage_read]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-system_tx-extra_storage_write_touched]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-system_tx-extra_storage_write_uninvolved_account]",
-            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-system_tx-extra_storage_write_untouched]"
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-out_of_bounds-extra_account_access]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-out_of_bounds-extra_balance]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-out_of_bounds-extra_code]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-out_of_bounds-extra_nonce]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-out_of_bounds-extra_storage_read]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-out_of_bounds-extra_storage_write_touched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-out_of_bounds-extra_storage_write_uninvolved_account]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-out_of_bounds-extra_storage_write_untouched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-same_tx-extra_account_access]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-same_tx-extra_balance]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-same_tx-extra_code]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-same_tx-extra_nonce]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-same_tx-extra_storage_read]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-same_tx-extra_storage_write_touched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-same_tx-extra_storage_write_uninvolved_account]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-same_tx-extra_storage_write_untouched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-system_tx-extra_account_access]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-system_tx-extra_balance]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-system_tx-extra_code]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-system_tx-extra_nonce]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-system_tx-extra_storage_read]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-system_tx-extra_storage_write_touched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-system_tx-extra_storage_write_uninvolved_account]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_none-system_tx-extra_storage_write_untouched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-out_of_bounds-extra_account_access]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-out_of_bounds-extra_balance]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-out_of_bounds-extra_code]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-out_of_bounds-extra_nonce]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-out_of_bounds-extra_storage_read]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-out_of_bounds-extra_storage_write_touched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-out_of_bounds-extra_storage_write_uninvolved_account]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-out_of_bounds-extra_storage_write_untouched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-same_tx-extra_account_access]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-same_tx-extra_balance]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-same_tx-extra_code]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-same_tx-extra_nonce]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-same_tx-extra_storage_read]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-same_tx-extra_storage_write_touched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-same_tx-extra_storage_write_uninvolved_account]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-same_tx-extra_storage_write_untouched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-system_tx-extra_account_access]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-system_tx-extra_balance]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-system_tx-extra_code]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-system_tx-extra_nonce]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-system_tx-extra_storage_read]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-system_tx-extra_storage_write_touched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-system_tx-extra_storage_write_uninvolved_account]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_past_cap-system_tx-extra_storage_write_untouched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-out_of_bounds-extra_account_access]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-out_of_bounds-extra_balance]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-out_of_bounds-extra_code]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-out_of_bounds-extra_nonce]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-out_of_bounds-extra_storage_read]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-out_of_bounds-extra_storage_write_touched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-out_of_bounds-extra_storage_write_uninvolved_account]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-out_of_bounds-extra_storage_write_untouched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-same_tx-extra_account_access]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-same_tx-extra_balance]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-same_tx-extra_code]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-same_tx-extra_nonce]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-same_tx-extra_storage_read]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-same_tx-extra_storage_write_touched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-same_tx-extra_storage_write_uninvolved_account]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-same_tx-extra_storage_write_untouched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-system_tx-extra_account_access]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-system_tx-extra_balance]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-system_tx-extra_code]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-system_tx-extra_nonce]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-system_tx-extra_storage_read]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-system_tx-extra_storage_write_touched]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-system_tx-extra_storage_write_uninvolved_account]",
+            "tests/amsterdam/eip7928_block_level_access_lists/test_block_access_lists_invalid.py::test_bal_invalid_extraneous_entries[fork_Amsterdam-blockchain_test-padding_to_cap-system_tx-extra_storage_write_untouched]"
           ],
-          "case_names_sha256": "251ea95bb570cd3f39e9eb48ee5c3f4a872a0f4f74cccdf14108fa3e0b8da5b4",
+          "case_names_sha256": "1c97ff7e4c2726e0496cec78f462c4b9effcf9b4bbf3aa56eedfc03c50ea8ec7",
           "network": "Amsterdam",
           "path": "for_amsterdam/amsterdam/eip7928_block_level_access_lists/block_access_lists_invalid/bal_invalid_extraneous_entries.json"
         },
@@ -23539,6 +23587,15 @@
         {
           "case_count": 1,
           "case_names": [
+            "tests/mpt/test_account_trie_structure.py::test_bulk_account_creations_under_full_root_branch[fork_Amsterdam-blockchain_test]"
+          ],
+          "case_names_sha256": "8c4c11a52a0fc48ef9279fc9964a21de93b1cddba79dbb4a770a3530fdbf762a",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/account_trie_structure/bulk_account_creations_under_full_root_branch.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
             "tests/mpt/test_account_trie_structure.py::test_code_hash_flip_with_account_shape_change[fork_Amsterdam-blockchain_test]"
           ],
           "case_names_sha256": "14ea8466f8b2c2087c7a0dc1529850165c6860e876cbc6eb2d3de163e62a9647",
@@ -23557,23 +23614,23 @@
         {
           "case_count": 6,
           "case_names": [
-            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Amsterdam-blockchain_test_from_state_test-branch_under_branch]",
-            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Amsterdam-blockchain_test_from_state_test-branch_under_ext]",
-            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Amsterdam-blockchain_test_from_state_test-ext_under_branch]",
-            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Amsterdam-blockchain_test_from_state_test-ext_under_ext]",
-            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Amsterdam-blockchain_test_from_state_test-leaf_under_branch]",
-            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Amsterdam-blockchain_test_from_state_test-leaf_under_ext]"
+            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Amsterdam-blockchain_test-branch_under_branch]",
+            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Amsterdam-blockchain_test-branch_under_ext]",
+            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Amsterdam-blockchain_test-ext_under_branch]",
+            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Amsterdam-blockchain_test-ext_under_ext]",
+            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Amsterdam-blockchain_test-leaf_under_branch]",
+            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Amsterdam-blockchain_test-leaf_under_ext]"
           ],
-          "case_names_sha256": "875338dc3fec9e34f0b6eb8c28cde49269c1c334cdf4fbf077a26967c26cca32",
+          "case_names_sha256": "3f77293ef01ca943f0f56d12c24c5f94f852f8f9234bf946a4ef008ee33c708e",
           "network": "Amsterdam",
           "path": "for_amsterdam/mpt/account_trie_structure/delete_collapses_under_controlled_parent.json"
         },
         {
           "case_count": 1,
           "case_names": [
-            "tests/mpt/test_account_trie_structure.py::test_delete_from_three_child_branch[fork_Amsterdam-blockchain_test_from_state_test]"
+            "tests/mpt/test_account_trie_structure.py::test_delete_from_three_child_branch[fork_Amsterdam-blockchain_test]"
           ],
-          "case_names_sha256": "98fac828a58d28d7c921e5d8308de9692030ae80ea742df4c287a7049e03acac",
+          "case_names_sha256": "821c843fae406ede0107b3e1c2b9e72ae97a84fbb85fe53c3ce617cc625bee3d",
           "network": "Amsterdam",
           "path": "for_amsterdam/mpt/account_trie_structure/delete_from_three_child_branch.json"
         },
@@ -23589,29 +23646,56 @@
         {
           "case_count": 1,
           "case_names": [
-            "tests/mpt/test_account_trie_structure.py::test_genesis_extension_and_branch[fork_Amsterdam-blockchain_test_from_state_test]"
+            "tests/mpt/test_account_trie_structure.py::test_genesis_extension_and_branch[fork_Amsterdam-blockchain_test]"
           ],
-          "case_names_sha256": "53e78be63a2ed7dee6d3202d0031a2267deca3c4d1812ec5f70f9bc285087264",
+          "case_names_sha256": "46fab787ebf2c7704bc44bece602591d77bdd8a54c82bdf582bc65b7e909eef3",
           "network": "Amsterdam",
           "path": "for_amsterdam/mpt/account_trie_structure/genesis_extension_and_branch.json"
         },
         {
           "case_count": 1,
           "case_names": [
-            "tests/mpt/test_account_trie_structure.py::test_genesis_full_branch_arity_sixteen[fork_Amsterdam-blockchain_test_from_state_test]"
+            "tests/mpt/test_account_trie_structure.py::test_genesis_full_branch_arity_sixteen[fork_Amsterdam-blockchain_test]"
           ],
-          "case_names_sha256": "83eae90050bc28336941c1901c8636cbbb32b9ac3ed487c415a1fc6ad6c033e2",
+          "case_names_sha256": "a2f99b49882c8d8c856363a888e5624febd356cc1b0a38752d343625b9a67305",
           "network": "Amsterdam",
           "path": "for_amsterdam/mpt/account_trie_structure/genesis_full_branch_arity_sixteen.json"
         },
         {
           "case_count": 1,
           "case_names": [
-            "tests/mpt/test_account_trie_structure.py::test_insert_full_branch_during_execution[fork_Amsterdam-blockchain_test_from_state_test]"
+            "tests/mpt/test_account_trie_structure.py::test_insert_before_deep_branch_below_extension[fork_Amsterdam-blockchain_test]"
           ],
-          "case_names_sha256": "7ad0c4cbd41845bfc90f4977f28e02187523f51f8d6038967f5825e5684ce25b",
+          "case_names_sha256": "68d7acbb24fb922bad0825b90d403dadafc86f6833829ed7edc3c299df8682ab",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/account_trie_structure/insert_before_deep_branch_below_extension.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_account_trie_structure.py::test_insert_full_branch_during_execution[fork_Amsterdam-blockchain_test]"
+          ],
+          "case_names_sha256": "bd47eccd25f8fa8b6dce4f4b9beaf727d1bbd788c7c9e0ba78b761cc07c6724a",
           "network": "Amsterdam",
           "path": "for_amsterdam/mpt/account_trie_structure/insert_full_branch_during_execution.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_account_trie_structure.py::test_insert_splits_extension_above_deep_branch[fork_Amsterdam-blockchain_test]"
+          ],
+          "case_names_sha256": "0e44dfeed8b8c63bbd9948546ede7ba734acd55e07671e43e25af927cb2a08b7",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/account_trie_structure/insert_splits_extension_above_deep_branch.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_account_trie_structure.py::test_insert_splits_extension_above_deep_branch_across_blocks[fork_Amsterdam-blockchain_test]"
+          ],
+          "case_names_sha256": "5cd66e86dc561baa74830cfcb0f3a1984e41685ce9bc0d06cff7b65eff8a362d",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/account_trie_structure/insert_splits_extension_above_deep_branch_across_blocks.json"
         },
         {
           "case_count": 1,
@@ -23645,9 +23729,9 @@
         {
           "case_count": 1,
           "case_names": [
-            "tests/mpt/test_account_trie_structure.py::test_touched_empty_account_never_persists[fork_Amsterdam-blockchain_test_from_state_test]"
+            "tests/mpt/test_account_trie_structure.py::test_touched_empty_account_never_persists[fork_Amsterdam-blockchain_test]"
           ],
-          "case_names_sha256": "ca88622cec01ff8f0dc62de70da6f6e90534ef569b0f530bfd204427d7d4f54e",
+          "case_names_sha256": "7702ee6048074ba09de204d0b05d4d5b9045d51c852e714aa6e6c40b0dea8a20",
           "network": "Amsterdam",
           "path": "for_amsterdam/mpt/account_trie_structure/touched_empty_account_never_persists.json"
         },
@@ -23665,6 +23749,33 @@
           "case_names_sha256": "64e3919beff4a88b7ea432dc3db384a38af52fb0095eda662b1a5f1db6fe9231",
           "network": "Amsterdam",
           "path": "for_amsterdam/mpt/index_trie_structure/index_trie_shapes.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_branch_rebuilt_with_other_child_across_blocks[fork_Amsterdam-blockchain_test]"
+          ],
+          "case_names_sha256": "b54d33e7cb3694953a759206c6926e596a3e6380e8262bcc6ee40a73e1ec8ea5",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/storage_trie_structure/branch_rebuilt_with_other_child_across_blocks.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_bulk_changes_in_one_depth_two_subtree[fork_Amsterdam-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "ecfe7b7d31b5f4f8049e56cb26a16daf5f9a7eb57730f16180c3d62262790212",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/storage_trie_structure/bulk_changes_in_one_depth_two_subtree.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_bulk_changes_under_full_root_branch[fork_Amsterdam-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "03aeca9b4d6334c804fac5b527bc8c0ab27ca0e2fe7df6e28ee64b28b260f357",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/storage_trie_structure/bulk_changes_under_full_root_branch.json"
         },
         {
           "case_count": 3,
@@ -23690,11 +23801,12 @@
           "path": "for_amsterdam/mpt/storage_trie_structure/delete_around_inline_leaves.json"
         },
         {
-          "case_count": 14,
+          "case_count": 15,
           "case_names": [
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Amsterdam-blockchain_test-branch_under_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Amsterdam-blockchain_test-collapse_onto_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Amsterdam-blockchain_test-collapse_to_leaf]",
+            "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Amsterdam-blockchain_test-ext_above_deep_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Amsterdam-blockchain_test-ext_under_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Amsterdam-blockchain_test-full_branch_minus_one]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Amsterdam-blockchain_test-leaf_under_branch]",
@@ -23707,16 +23819,17 @@
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Amsterdam-blockchain_test-root_to_leaf]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Amsterdam-blockchain_test-three_to_two]"
           ],
-          "case_names_sha256": "4e203d42294fa0aa34829a6b473720cb0adec7ca9e811fd887a480ebad8ff501",
+          "case_names_sha256": "e3811c139b44c5714bf929ac91e9ed71a468a3cc3c09557c4e1a96674b484ce3",
           "network": "Amsterdam",
           "path": "for_amsterdam/mpt/storage_trie_structure/delete_from_block_built_trie.json"
         },
         {
-          "case_count": 14,
+          "case_count": 15,
           "case_names": [
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Amsterdam-blockchain_test_from_state_test-branch_under_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Amsterdam-blockchain_test_from_state_test-collapse_onto_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Amsterdam-blockchain_test_from_state_test-collapse_to_leaf]",
+            "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Amsterdam-blockchain_test_from_state_test-ext_above_deep_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Amsterdam-blockchain_test_from_state_test-ext_under_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Amsterdam-blockchain_test_from_state_test-full_branch_minus_one]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Amsterdam-blockchain_test_from_state_test-leaf_under_branch]",
@@ -23729,7 +23842,7 @@
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Amsterdam-blockchain_test_from_state_test-root_to_leaf]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Amsterdam-blockchain_test_from_state_test-three_to_two]"
           ],
-          "case_names_sha256": "48d948a1f33001d74e0d96d0107c1e223d9c721327c5f76af1784244208d9cf9",
+          "case_names_sha256": "e506a4a62a1c534d11e3cb441786f868c7abcef49f1271dd15fef64ff86faede",
           "network": "Amsterdam",
           "path": "for_amsterdam/mpt/storage_trie_structure/delete_from_genesis_trie.json"
         },
@@ -23796,6 +23909,53 @@
           "path": "for_amsterdam/mpt/storage_trie_structure/embedded_leaf_boundary.json"
         },
         {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_emptied_trie_refilled_across_blocks[fork_Amsterdam-blockchain_test]"
+          ],
+          "case_names_sha256": "925908aa6d52f867785c537710a61d2b5182c671dfc5f7d022a1d17cac35617d",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/storage_trie_structure/emptied_trie_refilled_across_blocks.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_extension_split_twice_same_transaction[fork_Amsterdam-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "8d22800c9d3f7dd1ea0b6f63d593abda9c641cd828490749647ec1ce19ed5332",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/storage_trie_structure/extension_split_twice_same_transaction.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_insert_after_unchanged_subtree_two_nibbles_deep[fork_Amsterdam-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "695a2299cc9bcfac5dcdc994c280c45bcfbb6a2902d625fefed4d3d1863747ef",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/storage_trie_structure/insert_after_unchanged_subtree_two_nibbles_deep.json"
+        },
+        {
+          "case_count": 3,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_insert_before_deep_branch_across_blocks[fork_Amsterdam-blockchain_test-below_extension]",
+            "tests/mpt/test_storage_trie_structure.py::test_insert_before_deep_branch_across_blocks[fork_Amsterdam-blockchain_test-splits_extension]",
+            "tests/mpt/test_storage_trie_structure.py::test_insert_before_deep_branch_across_blocks[fork_Amsterdam-blockchain_test-two_nibbles_deep]"
+          ],
+          "case_names_sha256": "613872d422a766d6d8bc402e6851ab631430240f5cb0c8285964c65c49bebe44",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/storage_trie_structure/insert_before_deep_branch_across_blocks.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_insert_before_deep_branch_below_extension[fork_Amsterdam-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "f6f756e38992b2cc0c8b056910ea887375d00bcee58879f467afc7fec5704290",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/storage_trie_structure/insert_before_deep_branch_below_extension.json"
+        },
+        {
           "case_count": 2,
           "case_names": [
             "tests/mpt/test_storage_trie_structure.py::test_insert_diverges_at_extension_first_nibble[fork_Amsterdam-blockchain_test_from_state_test-ext1_vanishes]",
@@ -23843,6 +24003,16 @@
           "path": "for_amsterdam/mpt/storage_trie_structure/insert_leaf_into_empty_trie.json"
         },
         {
+          "case_count": 2,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_insert_pair_into_empty_branch_slot[fork_Amsterdam-blockchain_test_from_state_test-ext2]",
+            "tests/mpt/test_storage_trie_structure.py::test_insert_pair_into_empty_branch_slot[fork_Amsterdam-blockchain_test_from_state_test-ext4]"
+          ],
+          "case_names_sha256": "b4e1259e3e4d30664e544c362fcc541f8c8d84d48f850521dd9b31f94e9c0e00",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/storage_trie_structure/insert_pair_into_empty_branch_slot.json"
+        },
+        {
           "case_count": 1,
           "case_names": [
             "tests/mpt/test_storage_trie_structure.py::test_insert_pair_sharing_one_nibble[fork_Amsterdam-blockchain_test_from_state_test]"
@@ -23860,6 +24030,15 @@
           "case_names_sha256": "0751ac17ed35ad0a3167090e32a64cff1fb84e6ee3e27e8af8643d05c71cd4ba",
           "network": "Amsterdam",
           "path": "for_amsterdam/mpt/storage_trie_structure/insert_splits_below_root_branch.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_insert_splits_extension_above_deep_branch[fork_Amsterdam-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "2a4f716648823564e74917f430d307c27bf54a2335e938557b6b4e17acbbf1e6",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/storage_trie_structure/insert_splits_extension_above_deep_branch.json"
         },
         {
           "case_count": 4,
@@ -23910,6 +24089,15 @@
           "case_names_sha256": "9024c8e96278883c72c09100946bf98e531fd1719d57a2ae74590c47af177d3d",
           "network": "Amsterdam",
           "path": "for_amsterdam/mpt/storage_trie_structure/insert_then_delete_same_block.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_leaf_replaced_by_two_siblings[fork_Amsterdam-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "3c263dde2b484c78591fd230978011d8ba7dedcf3c5859c974c69503a0e6dcb6",
+          "network": "Amsterdam",
+          "path": "for_amsterdam/mpt/storage_trie_structure/leaf_replaced_by_two_siblings.json"
         },
         {
           "case_count": 1,
@@ -104268,8 +104456,8 @@
       "reason": "unsupported historical fork: Istanbul is not in the supported chain"
     },
     "London": {
-      "case_count": 4359,
-      "file_count": 224,
+      "case_count": 4361,
+      "file_count": 225,
       "files": [
         {
           "case_count": 1,
@@ -109268,6 +109456,16 @@
           "path": "for_london/ported_static/stEIP150singleCodeGasPrices/raw_create_gas/raw_create_gas.json"
         },
         {
+          "case_count": 2,
+          "case_names": [
+            "tests/ported_static/stEIP1559/test_low_gas_price_old_types.py::test_low_gas_price_old_types[fork_London-blockchain_test_from_state_test-d0]",
+            "tests/ported_static/stEIP1559/test_low_gas_price_old_types.py::test_low_gas_price_old_types[fork_London-blockchain_test_from_state_test-d1]"
+          ],
+          "case_names_sha256": "40004436900fefd09328061908b4e31d8c93a16ec8605ecb8a310740d093dd06",
+          "network": "London",
+          "path": "for_london/ported_static/stEIP1559/low_gas_price_old_types/low_gas_price_old_types.json"
+        },
+        {
           "case_count": 1,
           "case_names": [
             "tests/ported_static/stEIP1559/test_sender_balance.py::test_sender_balance[fork_London-blockchain_test_from_state_test]"
@@ -110426,8 +110624,8 @@
       "reason": "unsupported historical fork: London is not in the supported chain"
     },
     "Paris": {
-      "case_count": 4381,
-      "file_count": 228,
+      "case_count": 4383,
+      "file_count": 229,
       "files": [
         {
           "case_count": 1,
@@ -115480,6 +115678,16 @@
           "path": "for_paris/ported_static/stEIP150singleCodeGasPrices/raw_create_gas/raw_create_gas.json"
         },
         {
+          "case_count": 2,
+          "case_names": [
+            "tests/ported_static/stEIP1559/test_low_gas_price_old_types.py::test_low_gas_price_old_types[fork_Paris-blockchain_test_from_state_test-d0]",
+            "tests/ported_static/stEIP1559/test_low_gas_price_old_types.py::test_low_gas_price_old_types[fork_Paris-blockchain_test_from_state_test-d1]"
+          ],
+          "case_names_sha256": "0610197d0963765021919825c007684a4d283683545e6db508231e0d704f33d9",
+          "network": "Paris",
+          "path": "for_paris/ported_static/stEIP1559/low_gas_price_old_types/low_gas_price_old_types.json"
+        },
+        {
           "case_count": 1,
           "case_names": [
             "tests/ported_static/stEIP1559/test_sender_balance.py::test_sender_balance[fork_Paris-blockchain_test_from_state_test]"
@@ -116693,8 +116901,8 @@
       "reason": "unsupported transition: Paris, Shanghai are not in the supported chain"
     },
     "Shanghai": {
-      "case_count": 4626,
-      "file_count": 262,
+      "case_count": 4628,
+      "file_count": 263,
       "files": [
         {
           "case_count": 1,
@@ -121978,6 +122186,16 @@
           "path": "for_shanghai/ported_static/stEIP150singleCodeGasPrices/raw_create_gas/raw_create_gas.json"
         },
         {
+          "case_count": 2,
+          "case_names": [
+            "tests/ported_static/stEIP1559/test_low_gas_price_old_types.py::test_low_gas_price_old_types[fork_Shanghai-blockchain_test_from_state_test-d0]",
+            "tests/ported_static/stEIP1559/test_low_gas_price_old_types.py::test_low_gas_price_old_types[fork_Shanghai-blockchain_test_from_state_test-d1]"
+          ],
+          "case_names_sha256": "f51d7d4ad4d4393d9871436bd6adc07cfff5a7fb7662d0c41826c8d511e5d8c3",
+          "network": "Shanghai",
+          "path": "for_shanghai/ported_static/stEIP1559/low_gas_price_old_types/low_gas_price_old_types.json"
+        },
+        {
           "case_count": 1,
           "case_names": [
             "tests/ported_static/stEIP1559/test_sender_balance.py::test_sender_balance[fork_Shanghai-blockchain_test_from_state_test]"
@@ -127127,6 +127345,7 @@
   "fixture_root": "fixtures",
   "non_blockchain_fixture_families": [
     "blockchain_tests_engine",
+    "blockchain_tests_engine_reorg",
     "blockchain_tests_engine_x",
     "blockchain_tests_sync",
     "state_tests",
@@ -127134,14 +127353,14 @@
   ],
   "schema_version": 2,
   "source": {
-    "archive_sha256": "e2fa7ea2ea516459f9ab92284b2927892f318f4e1f78ca802cb05a6c3b479ed9",
+    "archive_sha256": "46bd48fb71a23da084218fe856fe442ab0c8d00c85c1c1aead0d2a965804fd24",
     "metadata_json_expected": {
-      "created_at": "2026-10-26T11:15:25.495069Z",
-      "root_hash": "0x84bfb6eb754557f49acb4f55ecbe72abc6ca495e20d3b18cabf74964c9207945",
-      "test_count": 356322
+      "created_at": "2026-11-20T08:48:50.662486Z",
+      "root_hash": "0xb48ee192e6a5ebc40a8ca0367d32f4b561e678811ae2fc257dc3628c0789c025",
+      "test_count": 357032
     },
-    "release_commit": "e27f097ec7b3e6e8ee9c2c1873c183e8f7da7a6e",
-    "release_tag": "tests@v21.0.2"
+    "release_commit": "391d8a05d5cb182542ac7e7330c858b6ee03f990",
+    "release_tag": "tests@v21.0.3"
   },
   "suites": {
     "bpo1": {
@@ -127715,7 +127934,7 @@
       "network": "BPO2"
     },
     "full": {
-      "case_count": 34474,
+      "case_count": 34498,
       "component_suites": [
         "prague",
         "osaka",
@@ -127723,7 +127942,7 @@
         "bpo2",
         "transitions"
       ],
-      "file_count": 4712,
+      "file_count": 4729,
       "networks": [
         "Prague",
         "Osaka",
@@ -127736,8 +127955,8 @@
       "selection_rule": "union of every supported static and transition suite"
     },
     "osaka": {
-      "case_count": 17441,
-      "file_count": 2333,
+      "case_count": 17463,
+      "file_count": 2349,
       "files": [
         {
           "case_count": 2,
@@ -135741,6 +135960,15 @@
         {
           "case_count": 1,
           "case_names": [
+            "tests/mpt/test_account_trie_structure.py::test_bulk_account_creations_under_full_root_branch[fork_Osaka-blockchain_test]"
+          ],
+          "case_names_sha256": "9c1bab0914fd803bcb4161ff8ef261ade5078cdec202d3cf10b3764e6d1c9e45",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/account_trie_structure/bulk_account_creations_under_full_root_branch.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
             "tests/mpt/test_account_trie_structure.py::test_code_hash_flip_with_account_shape_change[fork_Osaka-blockchain_test]"
           ],
           "case_names_sha256": "2327b01f9a834b70acbaec24b65c41993c27094b8fe702740b164bb47c5c23cb",
@@ -135759,23 +135987,23 @@
         {
           "case_count": 6,
           "case_names": [
-            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Osaka-blockchain_test_from_state_test-branch_under_branch]",
-            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Osaka-blockchain_test_from_state_test-branch_under_ext]",
-            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Osaka-blockchain_test_from_state_test-ext_under_branch]",
-            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Osaka-blockchain_test_from_state_test-ext_under_ext]",
-            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Osaka-blockchain_test_from_state_test-leaf_under_branch]",
-            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Osaka-blockchain_test_from_state_test-leaf_under_ext]"
+            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Osaka-blockchain_test-branch_under_branch]",
+            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Osaka-blockchain_test-branch_under_ext]",
+            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Osaka-blockchain_test-ext_under_branch]",
+            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Osaka-blockchain_test-ext_under_ext]",
+            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Osaka-blockchain_test-leaf_under_branch]",
+            "tests/mpt/test_account_trie_structure.py::test_delete_collapses_under_controlled_parent[fork_Osaka-blockchain_test-leaf_under_ext]"
           ],
-          "case_names_sha256": "1cdb13c96ac328a9e04280ef6e2e223e498958ca79d7e76684396b461c252be6",
+          "case_names_sha256": "a4335f3022a6d776e1f47e696ade27bc3836163423e00f35f8531caafb1ec8ed",
           "network": "Osaka",
           "path": "for_osaka/mpt/account_trie_structure/delete_collapses_under_controlled_parent.json"
         },
         {
           "case_count": 1,
           "case_names": [
-            "tests/mpt/test_account_trie_structure.py::test_delete_from_three_child_branch[fork_Osaka-blockchain_test_from_state_test]"
+            "tests/mpt/test_account_trie_structure.py::test_delete_from_three_child_branch[fork_Osaka-blockchain_test]"
           ],
-          "case_names_sha256": "14d96d79ac3dc089b536e593e3d1876582950a1ebb3dae59978903839ce49872",
+          "case_names_sha256": "b9b9f58898f34bd8f1ee04cbcc80c818b360d556dc0b560da8a1ff712f9df4b5",
           "network": "Osaka",
           "path": "for_osaka/mpt/account_trie_structure/delete_from_three_child_branch.json"
         },
@@ -135791,29 +136019,56 @@
         {
           "case_count": 1,
           "case_names": [
-            "tests/mpt/test_account_trie_structure.py::test_genesis_extension_and_branch[fork_Osaka-blockchain_test_from_state_test]"
+            "tests/mpt/test_account_trie_structure.py::test_genesis_extension_and_branch[fork_Osaka-blockchain_test]"
           ],
-          "case_names_sha256": "caee2cbdd546fc17fa13ff191734259f2d9f387941d9ebf6fda6e3911d6687bd",
+          "case_names_sha256": "3ae8fdab39f09d3654c9764bd0acf66485a85c0de049320e24e97941e25a1de4",
           "network": "Osaka",
           "path": "for_osaka/mpt/account_trie_structure/genesis_extension_and_branch.json"
         },
         {
           "case_count": 1,
           "case_names": [
-            "tests/mpt/test_account_trie_structure.py::test_genesis_full_branch_arity_sixteen[fork_Osaka-blockchain_test_from_state_test]"
+            "tests/mpt/test_account_trie_structure.py::test_genesis_full_branch_arity_sixteen[fork_Osaka-blockchain_test]"
           ],
-          "case_names_sha256": "062398e35418b161df56689a8e358ba5b2002460ea71f5444a759a0cb8f6415c",
+          "case_names_sha256": "4ef53e8d8ab8406937c4bcfd77de2a6d20e78a1e41de44811e9cae9afcd88816",
           "network": "Osaka",
           "path": "for_osaka/mpt/account_trie_structure/genesis_full_branch_arity_sixteen.json"
         },
         {
           "case_count": 1,
           "case_names": [
-            "tests/mpt/test_account_trie_structure.py::test_insert_full_branch_during_execution[fork_Osaka-blockchain_test_from_state_test]"
+            "tests/mpt/test_account_trie_structure.py::test_insert_before_deep_branch_below_extension[fork_Osaka-blockchain_test]"
           ],
-          "case_names_sha256": "fe035f1b04c88114e085fc326b428a124a420a0a7e8467cfd7eaa979160f615d",
+          "case_names_sha256": "b164a78e64acb7e6b3b9fabddefcdc5315b31819109ed51e1d04b8367985dc30",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/account_trie_structure/insert_before_deep_branch_below_extension.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_account_trie_structure.py::test_insert_full_branch_during_execution[fork_Osaka-blockchain_test]"
+          ],
+          "case_names_sha256": "12afc1994c18336ffce5dbf1e11aa4fd1ca653db9f4a4098d044085c86d27bd1",
           "network": "Osaka",
           "path": "for_osaka/mpt/account_trie_structure/insert_full_branch_during_execution.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_account_trie_structure.py::test_insert_splits_extension_above_deep_branch[fork_Osaka-blockchain_test]"
+          ],
+          "case_names_sha256": "ad870ba4433dd7244ccf30c45751e118c6fdfd6a083487498d28e3ba7becc2b2",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/account_trie_structure/insert_splits_extension_above_deep_branch.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_account_trie_structure.py::test_insert_splits_extension_above_deep_branch_across_blocks[fork_Osaka-blockchain_test]"
+          ],
+          "case_names_sha256": "f29024e8cc5a075f842958cdd6355b5ec9248f8e0d5d9f4e1059c4f3c650585f",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/account_trie_structure/insert_splits_extension_above_deep_branch_across_blocks.json"
         },
         {
           "case_count": 1,
@@ -135847,9 +136102,9 @@
         {
           "case_count": 1,
           "case_names": [
-            "tests/mpt/test_account_trie_structure.py::test_touched_empty_account_never_persists[fork_Osaka-blockchain_test_from_state_test]"
+            "tests/mpt/test_account_trie_structure.py::test_touched_empty_account_never_persists[fork_Osaka-blockchain_test]"
           ],
-          "case_names_sha256": "2d26f2af0e74599d9c09cbaf2a0ef66f3ad017bb68255be20bde97d7d462d97d",
+          "case_names_sha256": "f502f4b62d87b949f2bb7f715f69ffecea38a22542e4d8b87bb79e4005637faa",
           "network": "Osaka",
           "path": "for_osaka/mpt/account_trie_structure/touched_empty_account_never_persists.json"
         },
@@ -135867,6 +136122,33 @@
           "case_names_sha256": "c3c5d70b73bfd8169787d39ce6c54f82613109edaf229d56405ad12cb7ac018b",
           "network": "Osaka",
           "path": "for_osaka/mpt/index_trie_structure/index_trie_shapes.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_branch_rebuilt_with_other_child_across_blocks[fork_Osaka-blockchain_test]"
+          ],
+          "case_names_sha256": "c4ef7b95bdb959ed611ae904f8638ba9082069975557bf50d15e85f6a68c0bfa",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/storage_trie_structure/branch_rebuilt_with_other_child_across_blocks.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_bulk_changes_in_one_depth_two_subtree[fork_Osaka-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "bcd8628ab5252226ca9f4659b4eda83affc0507ee9fd63397d35fe23f96a6164",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/storage_trie_structure/bulk_changes_in_one_depth_two_subtree.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_bulk_changes_under_full_root_branch[fork_Osaka-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "250a623e17b17ab318b698bd969a4171a0a9e9f6805ef42358c4b8cfeb500086",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/storage_trie_structure/bulk_changes_under_full_root_branch.json"
         },
         {
           "case_count": 3,
@@ -135892,11 +136174,12 @@
           "path": "for_osaka/mpt/storage_trie_structure/delete_around_inline_leaves.json"
         },
         {
-          "case_count": 14,
+          "case_count": 15,
           "case_names": [
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Osaka-blockchain_test-branch_under_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Osaka-blockchain_test-collapse_onto_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Osaka-blockchain_test-collapse_to_leaf]",
+            "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Osaka-blockchain_test-ext_above_deep_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Osaka-blockchain_test-ext_under_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Osaka-blockchain_test-full_branch_minus_one]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Osaka-blockchain_test-leaf_under_branch]",
@@ -135909,16 +136192,17 @@
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Osaka-blockchain_test-root_to_leaf]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_block_built_trie[fork_Osaka-blockchain_test-three_to_two]"
           ],
-          "case_names_sha256": "e4fe7cec31d4ecf993ee2fd89ef997b715c082411f03abc57f065ea3781743f0",
+          "case_names_sha256": "57edbf14040422b6bd4e03c93e325b92f6430c10396b7f53645f6a33794491bc",
           "network": "Osaka",
           "path": "for_osaka/mpt/storage_trie_structure/delete_from_block_built_trie.json"
         },
         {
-          "case_count": 14,
+          "case_count": 15,
           "case_names": [
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Osaka-blockchain_test_from_state_test-branch_under_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Osaka-blockchain_test_from_state_test-collapse_onto_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Osaka-blockchain_test_from_state_test-collapse_to_leaf]",
+            "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Osaka-blockchain_test_from_state_test-ext_above_deep_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Osaka-blockchain_test_from_state_test-ext_under_branch]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Osaka-blockchain_test_from_state_test-full_branch_minus_one]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Osaka-blockchain_test_from_state_test-leaf_under_branch]",
@@ -135931,7 +136215,7 @@
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Osaka-blockchain_test_from_state_test-root_to_leaf]",
             "tests/mpt/test_storage_trie_structure.py::test_delete_from_genesis_trie[fork_Osaka-blockchain_test_from_state_test-three_to_two]"
           ],
-          "case_names_sha256": "9f018953a47ef3a7388cc9a58ce4156e9650bd1ce496a6cc2b8f7b15eb982965",
+          "case_names_sha256": "fbccbffbff3a73e27c69a2a8dcfe9cde53d8254cd2fa024711bbbf99a557d357",
           "network": "Osaka",
           "path": "for_osaka/mpt/storage_trie_structure/delete_from_genesis_trie.json"
         },
@@ -135998,6 +136282,53 @@
           "path": "for_osaka/mpt/storage_trie_structure/embedded_leaf_boundary.json"
         },
         {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_emptied_trie_refilled_across_blocks[fork_Osaka-blockchain_test]"
+          ],
+          "case_names_sha256": "2324a251003a2fce84698d7de88ab9f3fddc0ba76b83e18c60f447dce60ae867",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/storage_trie_structure/emptied_trie_refilled_across_blocks.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_extension_split_twice_same_transaction[fork_Osaka-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "35f6a4a97a9ee9ef2e4356ed88cdcf0a6e9d7c03ca01d8ce64dc4639dc9bbfd6",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/storage_trie_structure/extension_split_twice_same_transaction.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_insert_after_unchanged_subtree_two_nibbles_deep[fork_Osaka-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "6c54d18f47a1dc12d980eab7cf7e76016d42fa6b0770f3854434be97ea06bb7f",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/storage_trie_structure/insert_after_unchanged_subtree_two_nibbles_deep.json"
+        },
+        {
+          "case_count": 3,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_insert_before_deep_branch_across_blocks[fork_Osaka-blockchain_test-below_extension]",
+            "tests/mpt/test_storage_trie_structure.py::test_insert_before_deep_branch_across_blocks[fork_Osaka-blockchain_test-splits_extension]",
+            "tests/mpt/test_storage_trie_structure.py::test_insert_before_deep_branch_across_blocks[fork_Osaka-blockchain_test-two_nibbles_deep]"
+          ],
+          "case_names_sha256": "7b46339caef01b1e253ab22420037ec3abc5b4cf67435a4d67f2697715956acd",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/storage_trie_structure/insert_before_deep_branch_across_blocks.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_insert_before_deep_branch_below_extension[fork_Osaka-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "f2cca13bdaaddefb255d9b20c3dd1ffb26d1d340506d3dc92b220e2a6e15fca2",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/storage_trie_structure/insert_before_deep_branch_below_extension.json"
+        },
+        {
           "case_count": 2,
           "case_names": [
             "tests/mpt/test_storage_trie_structure.py::test_insert_diverges_at_extension_first_nibble[fork_Osaka-blockchain_test_from_state_test-ext1_vanishes]",
@@ -136045,6 +136376,16 @@
           "path": "for_osaka/mpt/storage_trie_structure/insert_leaf_into_empty_trie.json"
         },
         {
+          "case_count": 2,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_insert_pair_into_empty_branch_slot[fork_Osaka-blockchain_test_from_state_test-ext2]",
+            "tests/mpt/test_storage_trie_structure.py::test_insert_pair_into_empty_branch_slot[fork_Osaka-blockchain_test_from_state_test-ext4]"
+          ],
+          "case_names_sha256": "f7c864864b076aa2cac52d0e649549da835ac8250375c7d52aefdd427d5c9386",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/storage_trie_structure/insert_pair_into_empty_branch_slot.json"
+        },
+        {
           "case_count": 1,
           "case_names": [
             "tests/mpt/test_storage_trie_structure.py::test_insert_pair_sharing_one_nibble[fork_Osaka-blockchain_test_from_state_test]"
@@ -136062,6 +136403,15 @@
           "case_names_sha256": "351365e667243a76b6e5daa1172bbc51c05922aa9c9c43d56c5c0f4acf17688d",
           "network": "Osaka",
           "path": "for_osaka/mpt/storage_trie_structure/insert_splits_below_root_branch.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_insert_splits_extension_above_deep_branch[fork_Osaka-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "a42c0932a24efe3cc75cd388cca11ee0ec1b55ae0d6e5e9cdff29d51c18c6448",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/storage_trie_structure/insert_splits_extension_above_deep_branch.json"
         },
         {
           "case_count": 4,
@@ -136112,6 +136462,15 @@
           "case_names_sha256": "ce96d5187d65e2151c8dc489cfe40eb498eea8e2546cd2554339b52bad0846e5",
           "network": "Osaka",
           "path": "for_osaka/mpt/storage_trie_structure/insert_then_delete_same_block.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/mpt/test_storage_trie_structure.py::test_leaf_replaced_by_two_siblings[fork_Osaka-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "1e1a61b9fd0f6b591b8ee646e55d866052175f3ab2940f775ee80a5f217abe15",
+          "network": "Osaka",
+          "path": "for_osaka/mpt/storage_trie_structure/leaf_replaced_by_two_siblings.json"
         },
         {
           "case_count": 1,
@@ -161354,6 +161713,16 @@
           "path": "for_osaka/prague/eip7702_set_code_tx/gas/self_set_code_cost.json"
         },
         {
+          "case_count": 2,
+          "case_names": [
+            "tests/prague/eip7702_set_code_tx/test_gas.py::test_tx_gas_limit_after_existing_authority_refund[fork_Osaka-blockchain_test-exceeds_gas_used_after_refund]",
+            "tests/prague/eip7702_set_code_tx/test_gas.py::test_tx_gas_limit_after_existing_authority_refund[fork_Osaka-blockchain_test-fits_gas_used_after_refund]"
+          ],
+          "case_names_sha256": "433d041d4b56f4de085cdb066b6dde53c055b194cce2878006deaedc5c223b03",
+          "network": "Osaka",
+          "path": "for_osaka/prague/eip7702_set_code_tx/gas/tx_gas_limit_after_existing_authority_refund.json"
+        },
+        {
           "case_count": 1,
           "case_names": [
             "tests/prague/eip7702_set_code_tx/test_set_code_txs.py::test_address_from_set_code[fork_Osaka-blockchain_test_from_state_test]"
@@ -163848,8 +164217,8 @@
       "network": "Osaka"
     },
     "prague": {
-      "case_count": 16538,
-      "file_count": 2341,
+      "case_count": 16540,
+      "file_count": 2342,
       "files": [
         {
           "case_count": 1,
@@ -196678,6 +197047,16 @@
           "path": "for_prague/prague/eip7702_set_code_tx/gas/self_set_code_cost.json"
         },
         {
+          "case_count": 2,
+          "case_names": [
+            "tests/prague/eip7702_set_code_tx/test_gas.py::test_tx_gas_limit_after_existing_authority_refund[fork_Prague-blockchain_test-exceeds_gas_used_after_refund]",
+            "tests/prague/eip7702_set_code_tx/test_gas.py::test_tx_gas_limit_after_existing_authority_refund[fork_Prague-blockchain_test-fits_gas_used_after_refund]"
+          ],
+          "case_names_sha256": "0c278443004a0c7e3814aab5b13753fb80068bdfa85ca658b2f0b0e27287e613",
+          "network": "Prague",
+          "path": "for_prague/prague/eip7702_set_code_tx/gas/tx_gas_limit_after_existing_authority_refund.json"
+        },
+        {
           "case_count": 1,
           "case_names": [
             "tests/prague/eip7702_set_code_tx/test_set_code_txs.py::test_address_from_set_code[fork_Prague-blockchain_test_from_state_test]"
@@ -199121,170 +199500,161 @@
       "network": "Prague"
     },
     "smoke": {
-      "case_count": 34,
+      "case_count": 25,
       "file_count": 16,
       "files": [
         {
           "case_count": 1,
           "case_names": [
-            "tests/ported_static/stStaticCall/test_static_call_to_call_op_code_check.py::test_static_call_to_call_op_code_check[fork_Prague-blockchain_test_from_state_test]"
+            "tests/ported_static/stZeroCallsTest/test_zero_value_transaction_call.py::test_zero_value_transaction_call[fork_Prague-blockchain_test_from_state_test]"
           ],
-          "case_names_sha256": "1de14669e17e3c3951b3a37be16fa32499fba5adc444a5a1276e91d796d1f0ba",
+          "case_names_sha256": "66d063dc1c9888640eb8bc797f7f9590db3ff21457caf3c320db15fded16db92",
           "network": "Prague",
-          "path": "for_prague/ported_static/stStaticCall/static_call_to_call_op_code_check/static_call_to_call_op_code_check.json"
-        },
-        {
-          "case_count": 1,
-          "case_names": [
-            "tests/ported_static/stPreCompiledContracts2/test_callcode_sha256_3_prefix0.py::test_callcode_sha256_3_prefix0[fork_Prague-blockchain_test_from_state_test]"
-          ],
-          "case_names_sha256": "45d4947110616d585c8112b5df32532a000f46390abd9f64d33f9346e42c0b9e",
-          "network": "Prague",
-          "path": "for_prague/ported_static/stPreCompiledContracts2/callcode_sha256_3_prefix0/callcode_sha256_3_prefix0.json"
-        },
-        {
-          "case_count": 1,
-          "case_names": [
-            "tests/ported_static/stStaticCall/test_static_call_identity_4.py::test_static_call_identity_4[fork_Prague-blockchain_test_from_state_test]"
-          ],
-          "case_names_sha256": "f687990834c87b3809166b85527de333a71f3fcca48b96612d2f49f362ece80c",
-          "network": "Prague",
-          "path": "for_prague/ported_static/stStaticCall/static_call_identity_4/static_call_identity_4.json"
-        },
-        {
-          "case_count": 1,
-          "case_names": [
-            "tests/ported_static/stSystemOperationsTest/test_create_name_registrator_oog_mem_expansion_oov.py::test_create_name_registrator_oog_mem_expansion_oov[fork_Prague-blockchain_test_from_state_test]"
-          ],
-          "case_names_sha256": "e4e286ba538294b0bbf61368191bce75eb9928fac3d740edef55cba84e982073",
-          "network": "Prague",
-          "path": "for_prague/ported_static/stSystemOperationsTest/create_name_registrator_oog_mem_expansion_oov/create_name_registrator_oog_mem_expansion_oov.json"
-        },
-        {
-          "case_count": 1,
-          "case_names": [
-            "tests/ported_static/stRandom2/test_random_statetest582.py::test_random_statetest582[fork_Prague-blockchain_test_from_state_test]"
-          ],
-          "case_names_sha256": "b298ac014c42ba05cb9811527519b0d16f89a59ade6679aec7e9e267adb0f158",
-          "network": "Prague",
-          "path": "for_prague/ported_static/stRandom2/random_statetest582/random_statetest582.json"
-        },
-        {
-          "case_count": 1,
-          "case_names": [
-            "tests/prague/eip7702_set_code_tx/test_set_code_txs.py::test_delegation_clearing_and_set_preserves_storage[fork_Prague-blockchain_test_from_state_test]"
-          ],
-          "case_names_sha256": "3b23074225ffe89102db138a33103c647564a6bc08a2a01aeb5b39bebf62ac89",
-          "network": "Prague",
-          "path": "for_prague/prague/eip7702_set_code_tx/set_code_txs/delegation_clearing_and_set_preserves_storage.json"
-        },
-        {
-          "case_count": 1,
-          "case_names": [
-            "tests/ported_static/stPreCompiledContracts2/test_call_sha256_1_nonzero_value.py::test_call_sha256_1_nonzero_value[fork_Prague-blockchain_test_from_state_test]"
-          ],
-          "case_names_sha256": "21a5f375962ba776740df35c2d80cea3e625f7c420ee80e3e055f50ace7561ad",
-          "network": "Prague",
-          "path": "for_prague/ported_static/stPreCompiledContracts2/call_sha256_1_nonzero_value/call_sha256_1_nonzero_value.json"
+          "path": "for_prague/ported_static/stZeroCallsTest/zero_value_transaction_call/zero_value_transaction_call.json"
         },
         {
           "case_count": 2,
           "case_names": [
-            "tests/ported_static/stArgsZeroOneBalance/test_eq_non_const.py::test_eq_non_const[fork_Prague-blockchain_test_from_state_test--v0]",
-            "tests/ported_static/stArgsZeroOneBalance/test_eq_non_const.py::test_eq_non_const[fork_Prague-blockchain_test_from_state_test--v1]"
+            "tests/ported_static/stMemoryStressTest/test_mload32bit_bound_return.py::test_mload32bit_bound_return[fork_Prague-blockchain_test_from_state_test--g0]",
+            "tests/ported_static/stMemoryStressTest/test_mload32bit_bound_return.py::test_mload32bit_bound_return[fork_Prague-blockchain_test_from_state_test--g1]"
           ],
-          "case_names_sha256": "076e8c6117494d70078ca3a9baa19d03f5d4d7ab0670317838c65ab6dde45427",
+          "case_names_sha256": "0a1ce40711d8e9d8bea36442457332c43791d7590253d88fdfc5551f558e8f5c",
           "network": "Prague",
-          "path": "for_prague/ported_static/stArgsZeroOneBalance/eq_non_const/eq_non_const.json"
+          "path": "for_prague/ported_static/stMemoryStressTest/mload32bit_bound_return/mload32bit_bound_return.json"
         },
         {
           "case_count": 1,
           "case_names": [
-            "tests/ported_static/stRandom/test_random_statetest351.py::test_random_statetest351[fork_Prague-blockchain_test_from_state_test]"
+            "tests/ported_static/stZeroCallsTest/test_zero_value_call_to_non_zero_balance.py::test_zero_value_call_to_non_zero_balance[fork_Prague-blockchain_test_from_state_test]"
           ],
-          "case_names_sha256": "aa6fe8441f794aeaa80919a3ad0d379d2c65f4f97001421dc05296bc6e5a46e5",
+          "case_names_sha256": "bb9afb1f7ce9f09184e28ea23945a10d0f7c9ab1da5c41248955df8f2b70019e",
           "network": "Prague",
-          "path": "for_prague/ported_static/stRandom/random_statetest351/random_statetest351.json"
-        },
-        {
-          "case_count": 12,
-          "case_names": [
-            "tests/cancun/eip6780_selfdestruct/test_selfdestruct.py::test_self_destructing_initcode[fork_Prague-blockchain_test_from_state_test-selfdestruct_contract_initial_balance_0-call_times_0-create_opcode_CREATE2]",
-            "tests/cancun/eip6780_selfdestruct/test_selfdestruct.py::test_self_destructing_initcode[fork_Prague-blockchain_test_from_state_test-selfdestruct_contract_initial_balance_0-call_times_0-create_opcode_CREATE]",
-            "tests/cancun/eip6780_selfdestruct/test_selfdestruct.py::test_self_destructing_initcode[fork_Prague-blockchain_test_from_state_test-selfdestruct_contract_initial_balance_0-call_times_1-create_opcode_CREATE2]",
-            "tests/cancun/eip6780_selfdestruct/test_selfdestruct.py::test_self_destructing_initcode[fork_Prague-blockchain_test_from_state_test-selfdestruct_contract_initial_balance_0-call_times_1-create_opcode_CREATE]",
-            "tests/cancun/eip6780_selfdestruct/test_selfdestruct.py::test_self_destructing_initcode[fork_Prague-blockchain_test_from_state_test-selfdestruct_contract_initial_balance_0-call_times_2-create_opcode_CREATE2]",
-            "tests/cancun/eip6780_selfdestruct/test_selfdestruct.py::test_self_destructing_initcode[fork_Prague-blockchain_test_from_state_test-selfdestruct_contract_initial_balance_0-call_times_2-create_opcode_CREATE]",
-            "tests/cancun/eip6780_selfdestruct/test_selfdestruct.py::test_self_destructing_initcode[fork_Prague-blockchain_test_from_state_test-selfdestruct_contract_initial_balance_100000-call_times_0-create_opcode_CREATE2]",
-            "tests/cancun/eip6780_selfdestruct/test_selfdestruct.py::test_self_destructing_initcode[fork_Prague-blockchain_test_from_state_test-selfdestruct_contract_initial_balance_100000-call_times_0-create_opcode_CREATE]",
-            "tests/cancun/eip6780_selfdestruct/test_selfdestruct.py::test_self_destructing_initcode[fork_Prague-blockchain_test_from_state_test-selfdestruct_contract_initial_balance_100000-call_times_1-create_opcode_CREATE2]",
-            "tests/cancun/eip6780_selfdestruct/test_selfdestruct.py::test_self_destructing_initcode[fork_Prague-blockchain_test_from_state_test-selfdestruct_contract_initial_balance_100000-call_times_1-create_opcode_CREATE]",
-            "tests/cancun/eip6780_selfdestruct/test_selfdestruct.py::test_self_destructing_initcode[fork_Prague-blockchain_test_from_state_test-selfdestruct_contract_initial_balance_100000-call_times_2-create_opcode_CREATE2]",
-            "tests/cancun/eip6780_selfdestruct/test_selfdestruct.py::test_self_destructing_initcode[fork_Prague-blockchain_test_from_state_test-selfdestruct_contract_initial_balance_100000-call_times_2-create_opcode_CREATE]"
-          ],
-          "case_names_sha256": "64df02f64dd7a4fc7d0e885b7ce901aaa71862f3b471d212612fddf29ee21404",
-          "network": "Prague",
-          "path": "for_prague/cancun/eip6780_selfdestruct/selfdestruct/self_destructing_initcode.json"
-        },
-        {
-          "case_count": 1,
-          "case_names": [
-            "tests/ported_static/stNonZeroCallsTest/test_non_zero_value_suicide.py::test_non_zero_value_suicide[fork_Prague-blockchain_test_from_state_test]"
-          ],
-          "case_names_sha256": "966b41d26d8f4bceed628d1804173b9c4a8457953f7cece293ba1d441facade5",
-          "network": "Prague",
-          "path": "for_prague/ported_static/stNonZeroCallsTest/non_zero_value_suicide/non_zero_value_suicide.json"
-        },
-        {
-          "case_count": 1,
-          "case_names": [
-            "tests/ported_static/stBugs/test_random_statetest_default_minus_tue_07_58_41_minus_15153_minus_575192.py::test_random_statetest_default_minus_tue_07_58_41_minus_15153_minus_575192[fork_Prague-blockchain_test_from_state_test]"
-          ],
-          "case_names_sha256": "ecfbe3739cd35a9767b96ad672f99f99c4807ea7dd4276f948070ea4e3a4d15a",
-          "network": "Prague",
-          "path": "for_prague/ported_static/stBugs/random_statetest_default_minus_tue_07_58_41_minus_15153_minus_575192/random_statetest_default_minus_tue_07_58_41_minus_15153_minus_575192.json"
-        },
-        {
-          "case_count": 1,
-          "case_names": [
-            "tests/ported_static/stRandom/test_random_statetest62.py::test_random_statetest62[fork_Prague-blockchain_test_from_state_test]"
-          ],
-          "case_names_sha256": "4f2913dfd5b07b213b6bdf8f9662508b32f1aa356bd36e85c1f1b7d1f60371e0",
-          "network": "Prague",
-          "path": "for_prague/ported_static/stRandom/random_statetest62/random_statetest62.json"
+          "path": "for_prague/ported_static/stZeroCallsTest/zero_value_call_to_non_zero_balance/zero_value_call_to_non_zero_balance.json"
         },
         {
           "case_count": 2,
           "case_names": [
-            "tests/frontier/opcodes/test_data_copy_oog.py::test_calldatacopy_word_copy_oog[fork_Prague-blockchain_test_from_state_test-insufficient_gas_for_word_copy_cost]",
-            "tests/frontier/opcodes/test_data_copy_oog.py::test_calldatacopy_word_copy_oog[fork_Prague-blockchain_test_from_state_test-sufficient_gas]"
+            "tests/osaka/eip7883_modexp_gas_increase/test_modexp_thresholds.py::test_contract_initcode[fork_Prague-blockchain_test_from_state_test-opcode_CREATE-valid_input]",
+            "tests/osaka/eip7883_modexp_gas_increase/test_modexp_thresholds.py::test_contract_initcode[fork_Prague-blockchain_test_from_state_test-opcode_CREATE2-valid_input]"
           ],
-          "case_names_sha256": "7a228adadeee6f25aef9a56a207f0083a5f6b2279f4a441dbd0645f894032be7",
+          "case_names_sha256": "820dcc1fab69e1a376d000c4b7b9ee9fc8677dca6fddf95660aebb274f35c64f",
           "network": "Prague",
-          "path": "for_prague/frontier/opcodes/data_copy_oog/calldatacopy_word_copy_oog.json"
-        },
-        {
-          "case_count": 6,
-          "case_names": [
-            "tests/prague/eip2537_bls_12_381_precompiles/test_bls12_g2add.py::test_call_types[fork_Prague-blockchain_test_from_state_test-inf_plus_generator-call_opcode_CALLCODE-]",
-            "tests/prague/eip2537_bls_12_381_precompiles/test_bls12_g2add.py::test_call_types[fork_Prague-blockchain_test_from_state_test-inf_plus_generator-call_opcode_DELEGATECALL-]",
-            "tests/prague/eip2537_bls_12_381_precompiles/test_bls12_g2add.py::test_call_types[fork_Prague-blockchain_test_from_state_test-inf_plus_generator-call_opcode_STATICCALL-]",
-            "tests/prague/eip2537_bls_12_381_precompiles/test_bls12_g2add.py::test_call_types[fork_Prague-blockchain_test_from_state_test-inf_plus_inf-call_opcode_CALLCODE-]",
-            "tests/prague/eip2537_bls_12_381_precompiles/test_bls12_g2add.py::test_call_types[fork_Prague-blockchain_test_from_state_test-inf_plus_inf-call_opcode_DELEGATECALL-]",
-            "tests/prague/eip2537_bls_12_381_precompiles/test_bls12_g2add.py::test_call_types[fork_Prague-blockchain_test_from_state_test-inf_plus_inf-call_opcode_STATICCALL-]"
-          ],
-          "case_names_sha256": "8fffc5b424b9980e016e477d654d70a3193deccaebdd615e23dbc1f7baec42b7",
-          "network": "Prague",
-          "path": "for_prague/prague/eip2537_bls_12_381_precompiles/bls12_g2add/call_types.json"
+          "path": "for_prague/osaka/eip7883_modexp_gas_increase/modexp_thresholds/contract_initcode.json"
         },
         {
           "case_count": 1,
           "case_names": [
-            "tests/ported_static/stStaticCall/test_static_log0_non_empty_mem.py::test_static_log0_non_empty_mem[fork_Prague-blockchain_test_from_state_test]"
+            "tests/ported_static/stStaticCall/test_static_call_with_high_value.py::test_static_call_with_high_value[fork_Prague-blockchain_test_from_state_test]"
           ],
-          "case_names_sha256": "656586fefe0c6b04a3a996452303747ce85dcb0917e8ad2d01cf4544b92cf98b",
+          "case_names_sha256": "b1e0046d324f9402b3b2df0026d0efdb3a5679c7f587503767265664ac822968",
           "network": "Prague",
-          "path": "for_prague/ported_static/stStaticCall/static_log0_non_empty_mem/static_log0_non_empty_mem.json"
+          "path": "for_prague/ported_static/stStaticCall/static_call_with_high_value/static_call_with_high_value.json"
+        },
+        {
+          "case_count": 2,
+          "case_names": [
+            "tests/frontier/create/test_create_suicide_store.py::test_create_suicide_store[fork_Prague-create_opcode_CREATE-blockchain_test_from_state_test]",
+            "tests/frontier/create/test_create_suicide_store.py::test_create_suicide_store[fork_Prague-create_opcode_CREATE2-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "ef28cb13b6a576ba00e7ddb5b040630534476854f39dddcd6ba5e814fefcf307",
+          "network": "Prague",
+          "path": "for_prague/frontier/create/create_suicide_store/create_suicide_store.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/ported_static/stEIP4844_blobtransactions/test_wrong_blobhash_version.py::test_wrong_blobhash_version[fork_Prague-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "7b758cfad0d69ff5d6978de5868bfff10b1686c341095b91a398e390f62fd923",
+          "network": "Prague",
+          "path": "for_prague/ported_static/stEIP4844_blobtransactions/wrong_blobhash_version/wrong_blobhash_version.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/ported_static/stRandom/test_random_statetest83.py::test_random_statetest83[fork_Prague-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "d1fb703bacb161f7ba26ac2d97f6d093755c647284d67a47b04876f5f3e70ed9",
+          "network": "Prague",
+          "path": "for_prague/ported_static/stRandom/random_statetest83/random_statetest83.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/london/eip1559_fee_market_change/test_tx_type.py::test_eip1559_tx_validity[fork_Prague-valid-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "0227904742e5612a147c6063f23250ab05722b9fa010145184ec30664bdbf8c6",
+          "network": "Prague",
+          "path": "for_prague/london/eip1559_fee_market_change/tx_type/eip1559_tx_validity.json"
+        },
+        {
+          "case_count": 2,
+          "case_names": [
+            "tests/ported_static/stStaticCall/test_static_callcallcallcode_001_oogm_before2.py::test_static_callcallcallcode_001_oogm_before2[fork_Prague-blockchain_test_from_state_test-d0]",
+            "tests/ported_static/stStaticCall/test_static_callcallcallcode_001_oogm_before2.py::test_static_callcallcallcode_001_oogm_before2[fork_Prague-blockchain_test_from_state_test-d1]"
+          ],
+          "case_names_sha256": "e58a6e7d45a154e319dba11b6bf96cd09200dec62d2609213c01e15932842332",
+          "network": "Prague",
+          "path": "for_prague/ported_static/stStaticCall/static_callcallcallcode_001_oogm_before2/static_callcallcallcode_001_oogm_before2.json"
+        },
+        {
+          "case_count": 3,
+          "case_names": [
+            "tests/cancun/eip4844_blobs/test_excess_blob_gas.py::test_invalid_static_excess_blob_gas_from_zero_on_blobs_above_target[fork_Prague-parent_blobs_7-blockchain_test-new_blobs_1-parent_excess_blobs_0-header_excess_blob_gas_0]",
+            "tests/cancun/eip4844_blobs/test_excess_blob_gas.py::test_invalid_static_excess_blob_gas_from_zero_on_blobs_above_target[fork_Prague-parent_blobs_8-blockchain_test-new_blobs_1-parent_excess_blobs_0-header_excess_blob_gas_0]",
+            "tests/cancun/eip4844_blobs/test_excess_blob_gas.py::test_invalid_static_excess_blob_gas_from_zero_on_blobs_above_target[fork_Prague-parent_blobs_9-blockchain_test-new_blobs_1-parent_excess_blobs_0-header_excess_blob_gas_0]"
+          ],
+          "case_names_sha256": "38005f41782fc0869e11f1dc320b958845982fb17237ac1f09dfb666e28bc337",
+          "network": "Prague",
+          "path": "for_prague/cancun/eip4844_blobs/excess_blob_gas/invalid_static_excess_blob_gas_from_zero_on_blobs_above_target.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/ported_static/stCallCreateCallCodeTest/test_call_output3_fail.py::test_call_output3_fail[fork_Prague-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "3525073746db536effaebbb5ea85ef863d4c6b15509eab882848cfce1fcafbee",
+          "network": "Prague",
+          "path": "for_prague/ported_static/stCallCreateCallCodeTest/call_output3_fail/call_output3_fail.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/ported_static/stStaticCall/test_static_log0_non_empty_mem_log_mem_size1.py::test_static_log0_non_empty_mem_log_mem_size1[fork_Prague-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "ee30f62ecafe2f288076e32b3d5b3e3c3ef506d4b50b592398e649bb7f5f13e1",
+          "network": "Prague",
+          "path": "for_prague/ported_static/stStaticCall/static_log0_non_empty_mem_log_mem_size1/static_log0_non_empty_mem_log_mem_size1.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/ported_static/stRandom2/test_random_statetest477.py::test_random_statetest477[fork_Prague-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "6c2c85c44c3c124507fb69c440dacee1a5e810311866b03c4ce5af199ba18c5a",
+          "network": "Prague",
+          "path": "for_prague/ported_static/stRandom2/random_statetest477/random_statetest477.json"
+        },
+        {
+          "case_count": 4,
+          "case_names": [
+            "tests/constantinople/eip1052_extcodehash/test_extcodehash.py::test_extcodehash_via_call[fork_Prague-blockchain_test_from_state_test-opcode_CALLCODE]",
+            "tests/constantinople/eip1052_extcodehash/test_extcodehash.py::test_extcodehash_via_call[fork_Prague-blockchain_test_from_state_test-opcode_CALL]",
+            "tests/constantinople/eip1052_extcodehash/test_extcodehash.py::test_extcodehash_via_call[fork_Prague-blockchain_test_from_state_test-opcode_DELEGATECALL]",
+            "tests/constantinople/eip1052_extcodehash/test_extcodehash.py::test_extcodehash_via_call[fork_Prague-blockchain_test_from_state_test-opcode_STATICCALL]"
+          ],
+          "case_names_sha256": "a3c3c3beb836d2c3316c426018588b6a305c837fd6db8ffbe1c2093323738bff",
+          "network": "Prague",
+          "path": "for_prague/constantinople/eip1052_extcodehash/extcodehash/extcodehash_via_call.json"
+        },
+        {
+          "case_count": 1,
+          "case_names": [
+            "tests/ported_static/stRandom/test_random_statetest190.py::test_random_statetest190[fork_Prague-blockchain_test_from_state_test]"
+          ],
+          "case_names_sha256": "5b6b7e41c22f36a0d24de644c6992b83c730947aa0d11830e88f29e33f65da4b",
+          "network": "Prague",
+          "path": "for_prague/ported_static/stRandom/random_statetest190/random_statetest190.json"
         }
       ],
       "network": "Prague",

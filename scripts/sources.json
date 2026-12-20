@@ -48,18 +48,19 @@
     "_comment_metadata": "Release-identity fields recorded inside the archive's own .meta/fixtures.ini ([fixtures] section). Fast-mode verification confirms the extracted tree carries this exact provenance; the values are pinned here rather than derived from release_tag because the upstream git ref (tests-v5.4.0) differs from the release download tag (v5.4.0)."
   },
   "current_mainnet": {
-    "release_tag": "tests@v21.0.2",
-    "release_commit": "e27f097ec7b3e6e8ee9c2c1873c183e8f7da7a6e",
-    "release_url": "https://github.com/ethereum/execution-specs/releases/tag/tests%40v21.0.2",
-    "archive_url": "https://github.com/ethereum/execution-specs/releases/download/tests%40v21.0.2/fixtures.tar.gz",
+    "release_tag": "tests@v21.0.3",
+    "release_commit": "391d8a05d5cb182542ac7e7330c858b6ee03f990",
+    "release_url": "https://github.com/ethereum/execution-specs/releases/tag/tests%40v21.0.3",
+    "archive_url": "https://github.com/ethereum/execution-specs/releases/download/tests%40v21.0.3/fixtures.tar.gz",
     "archive_filename": "fixtures.tar.gz",
-    "archive_sha256": "e2fa7ea2ea516459f9ab92284b2927892f318f4e1f78ca802cb05a6c3b479ed9",
+    "archive_sha256": "46bd48fb71a23da084218fe856fe442ab0c8d00c85c1c1aead0d2a965804fd24",
     "default_env_var": "EEST_MAINNET_ROOT",
-    "default_subpath_from_home": "eest-mainnet-v21.0.2",
+    "default_subpath_from_home": "eest-mainnet-v21.0.3",
     "fixtures_subpath": "fixtures",
     "expected_top_level_dirs": [
       "blockchain_tests",
       "blockchain_tests_engine",
+      "blockchain_tests_engine_reorg",
       "blockchain_tests_engine_x",
       "blockchain_tests_sync",
       "state_tests",
@@ -67,21 +68,21 @@
     ],
     "metadata_json_file_subpath": ".meta/index.json",
     "metadata_json_expected": {
-      "root_hash": "0x84bfb6eb754557f49acb4f55ecbe72abc6ca495e20d3b18cabf74964c9207945",
-      "created_at": "2026-10-26T11:15:25.495069Z",
-      "test_count": 356322
+      "root_hash": "0xb48ee192e6a5ebc40a8ca0367d32f4b561e678811ae2fc257dc3628c0789c025",
+      "created_at": "2026-11-20T08:48:50.662486Z",
+      "test_count": 357032
     },
-    "_comment": "The v21.0.2 mainnet fixture release, adopted by user decision jaune-v21-0-2-adoption-20261106. All three lanes pin this release; the conformance target is this release's own commit (conformance_target.fixture_release_commit); suites and manifests remain separate. Identity from the official release API, the checksum-verified archive and its .meta/index.json.",
-    "archive_size_bytes": 939189561
+    "_comment": "The v21.0.3 mainnet fixture release (2026-11-20), prepared for goal lean-4-37-upgrade-v1 (user direction 2026-12-19: latest fixtures). All three lanes pin this release; the conformance target is this release's own commit (conformance_target.fixture_release_commit); suites and manifests remain separate. Identity from the official release API (asset digest), the downloaded archive's own SHA-256 and size, and its .meta/index.json. The release adds the top-level family blockchain_tests_engine_reorg, inventoried and not run, like every non-blockchain_tests family.",
+    "archive_size_bytes": 944748649
   },
   "conformance_target": {
     "repo_url": "https://github.com/ethereum/execution-specs.git",
     "branch": "forks/bogota",
-    "commit": "e27f097ec7b3e6e8ee9c2c1873c183e8f7da7a6e",
-    "fixture_release_commit": "e27f097ec7b3e6e8ee9c2c1873c183e8f7da7a6e",
+    "commit": "391d8a05d5cb182542ac7e7330c858b6ee03f990",
+    "fixture_release_commit": "391d8a05d5cb182542ac7e7330c858b6ee03f990",
     "uv_version": "0.13.4",
     "default_env_var": "JAUNE_T8N_TARGET",
-    "default_subpath_from_home": "execution-specs-t8n-e27f097e",
+    "default_subpath_from_home": "execution-specs-t8n-391d8a05",
     "venv_subpath": ".venv",
     "t8n_command": "ethereum-spec-evm",
     "fill_command": "fill",
@@ -104,7 +105,7 @@
       "Amsterdam"
     ],
     "_comment": "The transition-tool conformance anchor for `jaune t8n`, chosen 2026-08-03 because this checkout's `fill` defaults to the in-process ExecutionSpecsTransitionTool, which calls this same checkout's EELS in process (client_clis/__init__.py sets the default tool; clis/execution_specs.py runs T8N.run). It is a GATE ANCHOR, not a fork-scope commitment: `fork_lane` is the block-validation handshake of canonical static target names advertised by `jaune t8n --forks`, derived from the build's runnable general forks through T8n.targetForkName?: Petersburg is spelled ConstantinopleFix, and synthetic EIP-1283 Constantinople has no target name and is omitted. scripts/check-cli.sh pins that the binary and this list agree and that every advertised name resolves before input; every label on it resolves through the one resolver `Fork.rules?` (the separate transaction-metering vehicle that `--state.fork Amsterdam` once resolved, and whose omitted block semantics `--info` once named, was retired by goal C). No BPO3-5 path is selected. This checkout is SEPARATE from execution_specs above -- that one is the frozen oracle pin for check-fake-exp.sh and the vector generators, and is never repointed. This one has its own venv (`uv sync --no-default-groups --group test`), which scripts/gen-t8n-goldens.py and scripts/check-t8n.sh drive.",
-    "_comment_repin": "History: the predecessor used the devnet-8 release. Goal jaune-amsterdam-readiness-v1 moves both fixture lanes and this anchor to tests@v21.0.1 (1562e2f); the four framework-side wrapper paths are carried in commit 9fc6c99c1. The frozen execution_specs oracle above is unchanged. Goal devcon8-talk-v1 (user decision devcon8-t8n-pin-split-20261022) moves this anchor alone to forks/bogota 9154c29e, the merge of ethereum/execution-specs#3361, which also carries #3849: the tool now numbers its output by accepted transactions and its body lists only those. No fixture release carries both fixes, so the two fixture lanes stay at tests@v21.0.1 and the same-commit rule becomes descent: fixture_release_commit must be an ancestor of commit (both generators check it against the checkout, and scripts/tests/test_amsterdam_lane.py checks it names the lanes' release). The fork-constant extraction is taken at commit while the fixture lanes run at fixture_release_commit, so a constant that differed between the two would fail either check-fork-constants.sh or the fixture lanes. uv_version is this checkout's own uv requirement (it refuses uv < 0.13.4), separate from the frozen oracle's. Decision jaune-v21-0-2-adoption-20261106 re-unifies all three pins at tests@v21.0.2 (e27f097e), which contains both fixes; src/ethereum is identical to 9154c29e there, and the descent rule stays as it is. Historical ommer reward summaries use the separately registered ommer-reward-summary-cli-v1 projection before typed environment validation; its exact CLI bytes and actual checkout identity are recorded per generated case. This compatibility projection does not change the semantic target revision.",
+    "_comment_repin": "History: the predecessor used the devnet-8 release. Goal jaune-amsterdam-readiness-v1 moves both fixture lanes and this anchor to tests@v21.0.1 (1562e2f); the four framework-side wrapper paths are carried in commit 9fc6c99c1. The frozen execution_specs oracle above is unchanged. Goal devcon8-talk-v1 (user decision devcon8-t8n-pin-split-20261022) moves this anchor alone to forks/bogota 9154c29e, the merge of ethereum/execution-specs#3361, which also carries #3849: the tool now numbers its output by accepted transactions and its body lists only those. No fixture release carries both fixes, so the two fixture lanes stay at tests@v21.0.1 and the same-commit rule becomes descent: fixture_release_commit must be an ancestor of commit (both generators check it against the checkout, and scripts/tests/test_amsterdam_lane.py checks it names the lanes' release). The fork-constant extraction is taken at commit while the fixture lanes run at fixture_release_commit, so a constant that differed between the two would fail either check-fork-constants.sh or the fixture lanes. uv_version is this checkout's own uv requirement (it refuses uv < 0.13.4), separate from the frozen oracle's. Decision jaune-v21-0-2-adoption-20261106 re-unifies all three pins at tests@v21.0.2 (e27f097e), which contains both fixes; src/ethereum is identical to 9154c29e there, and the descent rule stays as it is. The tests@v21.0.3 move (goal lean-4-37-upgrade-v1, 2026-12-19) keeps the pins unified at that release's commit 391d8a05, a descendant of e27f097e; the registered CLI adapter's base blob 778cb916 is unchanged there. Historical ommer reward summaries use the separately registered ommer-reward-summary-cli-v1 projection before typed environment validation; its exact CLI bytes and actual checkout identity are recorded per generated case. This compatibility projection does not change the semantic target revision.",
     "cli_adapter": {
       "id": "ommer-reward-summary-cli-v1",
       "path": "packages/testing/src/execution_testing/evm_tools/t8n/cli.py",
@@ -132,19 +133,20 @@
     "_comment": "Python 3.11.9 is an exact requirement, not merely a 3.11-series preference: the oracle includes native extension wheels and its generated bytes are accepted only from the tested interpreter/package closure. The complete 18-package runtime closure is hash-locked in requirements_lock. execution-specs itself is intentionally absent from that lock; generators import from the separately manifest-pinned checkout, avoiding a machine-local path entry."
   },
   "amsterdam": {
-    "release_tag": "tests@v21.0.2",
-    "release_commit": "e27f097ec7b3e6e8ee9c2c1873c183e8f7da7a6e",
-    "release_url": "https://github.com/ethereum/execution-specs/releases/tag/tests%40v21.0.2",
-    "archive_url": "https://github.com/ethereum/execution-specs/releases/download/tests%40v21.0.2/fixtures.tar.gz",
+    "release_tag": "tests@v21.0.3",
+    "release_commit": "391d8a05d5cb182542ac7e7330c858b6ee03f990",
+    "release_url": "https://github.com/ethereum/execution-specs/releases/tag/tests%40v21.0.3",
+    "archive_url": "https://github.com/ethereum/execution-specs/releases/download/tests%40v21.0.3/fixtures.tar.gz",
     "archive_filename": "fixtures.tar.gz",
-    "archive_sha256": "e2fa7ea2ea516459f9ab92284b2927892f318f4e1f78ca802cb05a6c3b479ed9",
-    "archive_size_bytes": 939189561,
+    "archive_sha256": "46bd48fb71a23da084218fe856fe442ab0c8d00c85c1c1aead0d2a965804fd24",
+    "archive_size_bytes": 944748649,
     "default_env_var": "EEST_AMSTERDAM_ROOT",
-    "default_subpath_from_home": "eest-mainnet-v21.0.2",
+    "default_subpath_from_home": "eest-mainnet-v21.0.3",
     "fixtures_subpath": "fixtures",
     "expected_top_level_dirs": [
       "blockchain_tests",
       "blockchain_tests_engine",
+      "blockchain_tests_engine_reorg",
       "blockchain_tests_engine_x",
       "blockchain_tests_sync",
       "state_tests",
@@ -152,15 +154,15 @@
     ],
     "metadata_json_file_subpath": ".meta/index.json",
     "metadata_json_expected": {
-      "root_hash": "0x84bfb6eb754557f49acb4f55ecbe72abc6ca495e20d3b18cabf74964c9207945",
-      "created_at": "2026-10-26T11:15:25.495069Z",
-      "test_count": 356322
+      "root_hash": "0xb48ee192e6a5ebc40a8ca0367d32f4b561e678811ae2fc257dc3628c0789c025",
+      "created_at": "2026-11-20T08:48:50.662486Z",
+      "test_count": 357032
     },
-    "_comment": "The v21.0.2 mainnet fixture release, adopted by user decision jaune-v21-0-2-adoption-20261106. All three lanes pin this release; the conformance target is this release's own commit (conformance_target.fixture_release_commit); suites and manifests remain separate. Identity from the official release API, the checksum-verified archive and its .meta/index.json.",
+    "_comment": "The v21.0.3 mainnet fixture release (2026-11-20), prepared for goal lean-4-37-upgrade-v1 (user direction 2026-12-19: latest fixtures). All three lanes pin this release; the conformance target is this release's own commit (conformance_target.fixture_release_commit); suites and manifests remain separate. Identity from the official release API (asset digest), the downloaded archive's own SHA-256 and size, and its .meta/index.json. The release adds the top-level family blockchain_tests_engine_reorg, inventoried and not run, like every non-blockchain_tests family. The fixture_correction bal-header-format-v1 was derived again at 391d8a05, because the upstream test source is still blob e92eac80.",
     "fixture_correction": {
       "id": "bal-header-format-v1",
       "registration": "scripts/amsterdam/corrections/bal-header-format-v1/registration.json",
-      "registration_sha256": "44268377199e7aeff130081ec0964673e65050193f144ebe46bf0193aa4b461b"
+      "registration_sha256": "013595d3fa535cd3b03b9d633c638a405e12a2a22b400196bf972ade640064ca"
     }
   },
   "legacy_restoration": {
