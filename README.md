@@ -534,7 +534,7 @@ the four `ci.yml` jobs above; it does not attest to that number. [`scripts/GATES
 the authoritative catalogue of which gate checks what, and where each runs.
 
 The workflows intentionally use maintained major-version action tags
-(`actions/checkout@v6`, `actions/setup-python@v5`, and
+(`actions/checkout@v7`, `actions/setup-python@v7`, and
 `leanprover/lean-action@v1`) instead of immutable commit SHAs. Review the
 corresponding official action release notes before a tag update, and keep that
 policy consistent within Jaune.

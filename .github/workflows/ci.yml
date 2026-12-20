@@ -25,8 +25,8 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: Run portable-environment unit tests
@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       # Static checks cover library source and ambient consumer examples.
       - name: Source hygiene
         run: scripts/check-hygiene.sh
@@ -53,7 +53,7 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: leanprover/lean-action@v1
       # Two gates that need only the binary lean-action just built — no corpus,
       # no venv, no network — so they cost about a second between them and are
@@ -70,7 +70,7 @@ jobs:
     steps:
       # Only bootstrap files are checked out; Jaune source must arrive through
       # the disposable package's exact Git dependency.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           path: source-metadata
           sparse-checkout-cone-mode: false
