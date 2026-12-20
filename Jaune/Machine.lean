@@ -2799,10 +2799,10 @@ def jumpable (cd : ByteArray) (k : Nat) : Bool :=
 
 --------------- THE FORWARD INSTRUCTION-START SCAN ---------------
 
--- `jumpable` keeps its backward `noPushBefore` scan, which is exponential under
--- kernel reduction. `jumpdestOk` is the linear forward scan, and
--- `jumpable_eq_jumpdestOk` proves the two equal on every byte array, so a proof
--- may rewrite with it and evaluate the forward scan instead.
+-- The backward scan in `jumpable` can take exponential time. Proofs can rewrite
+-- with `jumpable_eq_jumpdestOk` to evaluate the linear forward scan. The cached
+-- driver and streaming tracer share its instruction-start flags within a frame
+-- (`JumpTable.get_eq` in Jaune.Implementation.CachedDriver).
 
 /-- One step of `ByteArray.toList`'s index loop, read through the checked
 index. The loop's own read is core's panicking one, reached here by `whnf`. -/
@@ -3326,8 +3326,8 @@ theorem jumpable_eq_jumpdestOk (cd : ByteArray) (k : Nat) :
 --------------- EIP-8024 AND THE JUMP-DESTINATION SET ---------------
 
 -- At the v21 conformance pin, Amsterdam uses the legacy forward walk.
--- The interpreter retains its backward `jumpable`/`noPushBefore` scan;
--- `scripts/check-jumpdest.sh` samples the bridge between those algorithms.
+-- `scripts/check-jumpdest.sh` samples the bridge from this walk to the table
+-- proved equivalent to `jumpable`.
 
 /-- The pre-Amsterdam walk: the same pass with no immediate-carrying opcode
 other than the pushes, which is the walk `noPushBefore` characterises. -/

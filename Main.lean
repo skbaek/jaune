@@ -509,11 +509,13 @@ def mainnetScheduleJson : Lean.Json :=
 random-blob control for the jump-destination analysis (goal C, G4).
 
 For each reproducible pseudo-random byte array, compare the pinned forward
-walk with the interpreter's backward scan `jumpable` at EIP-7954's 64 KiB
-code ceiling. The pinned walk is now the legacy walk by definition; their
-identity is proved by `pinnedJumpDestsFrom_eq_legacy` and needs no sampled
-comparison. This control covers only the remaining, unproved bridge to
-`jumpable`, and records its scan time for programme R3. -/
+walk with the jump table the compiled interpreter reads (`JumpTable.ofCode`,
+shared within each frame by both drivers) at EIP-7954's 64 KiB code
+ceiling. The pinned walk is the legacy walk by definition
+(`pinnedJumpDestinationsFrom_eq_legacy`), and the table's lookup is `jumpable`
+by theorem (`JumpTable.get_eq`, through `jumpable_eq_jumpdestOk`); neither
+needs a sampled comparison. This control covers only the remaining, unproved
+bridge from the walk to `jumpable`, and times table construction plus a lookup at every offset. -/
 def runJumpdestControl (seedStr blobsStr sizeStr : String) : IO Bool := do
   let some seed := seedStr.toNat?
     | .throw s!"error : --jumpdest-control seed is not a number: {repr seedStr}"
@@ -554,13 +556,14 @@ def runJumpdestControl (seedStr blobsStr sizeStr : String) : IO Bool := do
     IO.println s!"blob {i}: pinned walk: {pinned.length} destination(s)"
     (← IO.getStdout).flush
     let t0 ← IO.monoMsNow
-    let scanned := (List.range size).filter (jumpable cd)
-    IO.println s!"blob {i}: jumpable scan: {scanned.length} destination(s)"
+    let table := JumpTable.ofCode cd
+    let scanned := (List.range size).filter table.get
+    IO.println s!"blob {i}: jump table: {scanned.length} destination(s)"
     (← IO.getStdout).flush
     let t1 ← IO.monoMsNow
     IO.println
       s!"blob {i}: generate {tWalk - tGen} ms, pinned walk {t0 - tWalk} ms, \
-         jumpable scan {t1 - t0} ms"
+         jump table {t1 - t0} ms"
     if t0 - tWalk > slowestWalkMs then
       slowestWalkMs := t0 - tWalk
     if t1 - t0 > slowestMs then
@@ -568,14 +571,14 @@ def runJumpdestControl (seedStr blobsStr sizeStr : String) : IO Bool := do
       slowestBlob := i
     destinations := destinations + pinned.length
     if pinned ≠ scanned then
-      IO.println s!"RED — jumpdest-control: blob {i}: pinned walk ≠ jumpable scan"
+      IO.println s!"RED — jumpdest-control: blob {i}: pinned walk ≠ jump table"
       ok := false
   if ok then
     IO.println
       s!"OK — jumpdest-control: {blobs} blob(s) × {size} bytes (seed {seed}): \
-         pinned walk = jumpable on every blob; {destinations} \
+         pinned walk = jump table on every blob; {destinations} \
          destination(s), {stackAccessBytes} DUPN/SWAPN/EXCHANGE byte(s); slowest \
-         jumpable scan {slowestMs} ms (blob {slowestBlob}); slowest forward walk \
+         jump table {slowestMs} ms (blob {slowestBlob}); slowest forward walk \
          {slowestWalkMs} ms"
   else
     IO.println

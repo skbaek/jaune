@@ -88,30 +88,30 @@ structure Certified (expected : Fueled Fault Frame.Exit) where
 /-- Index by the checked driver's result, so that proof transport erases to runtime identity. -/
 abbrev CertifiedFueled (r : Frame.Running) (fuel : Nat) := Certified (Jaune.Frame.runFueled r fuel)
 
-/-- The checked driver with an arbitrary monadic streaming sink, over step, entry, settlement and
-resumption, for a running frame of the message `msg`. Fuel zero emits no instruction; child
-events precede the parent's next instruction. -/
-def runFrameFueled {m : Type → Type} [Monad m] (sink : Sink m) (msg : Message) :
-    (r : Frame.Running) → (fuel : Nat) → Context → Nat → m (CertifiedFueled r fuel)
-  | _, 0, context, nextFrame => do
+/-- Keep the caller's jump table across continuations. Only entering a running
+child needs another table. Each event still reports the ordinary step. -/
+private def runFrameFueledCore {m : Type → Type} [Monad m] (sink : Sink m) (msg : Message) :
+    (r : Frame.Running) → JumpTable r.context.code → (fuel : Nat) → Context → Nat →
+      m (CertifiedFueled r fuel)
+  | _, _, 0, context, nextFrame => do
     sink (.exited context none)
     pure ⟨Fueled.exhausted, nextFrame, by simp only [Jaune.Frame.runFueled]⟩
-  | r, fuel + 1, context, nextFrame => do
-    match hstep : step r with
-    | .error fault =>
+  | r, table, fuel + 1, context, nextFrame => do
+    match table.step r with
+    | ⟨.error fault, hstep⟩ =>
       sink (.instruction context msg r (.error fault))
       sink (.exited context (some (.error fault)))
       pure ⟨Fueled.ofExcept (.error fault), nextFrame, by simp only [Jaune.Frame.runFueled, hstep]⟩
-    | .ok (.exit e) =>
+    | ⟨.ok (.exit e), hstep⟩ =>
       sink (.instruction context msg r (.ok (.exit e)))
       sink (.exited context (some (.ok e)))
       pure ⟨Fueled.ofExcept (.ok e), nextFrame, by simp only [Jaune.Frame.runFueled, hstep]⟩
-    | .ok (.next pc s) =>
+    | ⟨.ok (.next pc s), hstep⟩ =>
       sink (.instruction context msg r (.ok (.next pc s)))
       cast (congrArg (fun expected => m (Certified expected)) (by
         simp only [Jaune.Frame.runFueled, hstep]))
-        (runFrameFueled sink msg ⟨pc, r.context, s⟩ fuel context nextFrame)
-    | .ok (.spawn child p pc) =>
+        (runFrameFueledCore sink msg ⟨pc, r.context, s⟩ table fuel context nextFrame)
+    | ⟨.ok (.spawn child p pc), hstep⟩ =>
       sink (.instruction context msg r (.ok (.spawn child p pc)))
       let childContext := { context with frame := nextFrame, depth := context.depth + 1 }
       let rules := r.context.block.rules
@@ -124,7 +124,7 @@ def runFrameFueled {m : Type → Type} [Monad m] (sink : Sink m) (msg : Message)
           sink (.resumed context nextFrame (.ok (.ok s)))
           cast (congrArg (fun expected => m (Certified expected)) (by
             rw [runFrameFueled_spawn hstep, hentry]; dsimp only; rw [hresume]; rfl))
-            (runFrameFueled sink msg ⟨pc, r.context, s⟩ fuel context (nextFrame + 1))
+            (runFrameFueledCore sink msg ⟨pc, r.context, s⟩ table fuel context (nextFrame + 1))
         | .ok (.error (reason, s)) =>
           sink (.resumed context nextFrame (.ok (.error (reason, s))))
           sink (.exited context (some (.ok (.halted reason s))))
@@ -137,7 +137,8 @@ def runFrameFueled {m : Type → Type} [Monad m] (sink : Sink m) (msg : Message)
             rw [runFrameFueled_spawn hstep, hentry]; dsimp only; rw [hresume]; rfl⟩
       | .run cr =>
         sink (.entered childContext child (.run cr))
-        let childResult ← runFrameFueled sink child.message cr fuel childContext (nextFrame + 1)
+        let childResult ← runFrameFueledCore sink child.message cr
+          (JumpTable.ofCode cr.context.code) fuel childContext (nextFrame + 1)
         match hchild : childResult.value.run with
         | none =>
           sink (.exited context none)
@@ -153,7 +154,7 @@ def runFrameFueled {m : Type → Type} [Monad m] (sink : Sink m) (msg : Message)
             cast (congrArg (fun expected => m (Certified expected)) (by
               rw [runFrameFueled_spawn hstep, hentry]; dsimp only
               rw [← childResult.erases, hchild]; dsimp only [Option.map]; rw [hresume]; rfl))
-              (runFrameFueled sink msg ⟨pc, r.context, s⟩ fuel context childResult.nextFrame)
+              (runFrameFueledCore sink msg ⟨pc, r.context, s⟩ table fuel context childResult.nextFrame)
           | .ok (.error (reason, s)) =>
             sink (.resumed context nextFrame (.ok (.error (reason, s))))
             sink (.exited context (some (.ok (.halted reason s))))
@@ -166,7 +167,15 @@ def runFrameFueled {m : Type → Type} [Monad m] (sink : Sink m) (msg : Message)
             pure ⟨Fueled.ofExcept (.error fault), childResult.nextFrame, by
               rw [runFrameFueled_spawn hstep, hentry]; dsimp only
               rw [← childResult.erases, hchild]; dsimp only [Option.map]; rw [hresume]; rfl⟩
-  termination_by _ fuel _ _ => fuel
+  termination_by _ _ fuel _ _ => fuel
+
+/-- The checked driver with an arbitrary monadic streaming sink, over step, entry, settlement and
+resumption, for a running frame of the message `msg`. Fuel zero emits no instruction; child
+events precede the parent's next instruction. -/
+def runFrameFueled {m : Type → Type} [Monad m] (sink : Sink m) (msg : Message)
+    (r : Frame.Running) (fuel : Nat) (context : Context) (nextFrame : Nat) :
+    m (CertifiedFueled r fuel) :=
+  runFrameFueledCore sink msg r (JumpTable.ofCode r.context.code) fuel context nextFrame
 
 /-- The exact execution projection of every successfully returned result. -/
 theorem runFrameFueled_erasure {r : Frame.Running} {fuel : Nat} (result : CertifiedFueled r fuel) :

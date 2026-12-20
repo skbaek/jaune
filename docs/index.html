@@ -487,7 +487,8 @@ footer a:hover{color:var(--ink)}
           a calldata-sharing <span class="mono">Frame.runFueledCached</span> replaces
           <span class="mono">Frame.runFueled</span> in compiled code, through an
           <span class="mono">@[csimp]</span> theorem proving the two equal; the sharing applies on
-          the pre-Amsterdam forks.
+          the pre-Amsterdam forks. On every fork, the compiled driver and the tracer cache
+          instruction starts within each frame when a jump first needs them.
         </p>
       </div>
       <div class="panel">
@@ -1452,7 +1453,8 @@ footer a:hover{color:var(--ink)}
             BPO2; the pre-Paris touched-account sweep and Amsterdam’s state-gas dimension keep them
             from applying unchanged, and no Amsterdam form is proved yet.</li>
           <li>Jump destinations: the Amsterdam walk is proved equal to the earlier one, but the bridge
-            from either walk to the interpreter’s own scan is sampled on 64 KiB blobs, not proved.</li>
+            from either walk to the interpreter’s table is sampled on 64 KiB blobs. Table lookup
+            is proved equal to the specification’s backward scan.</li>
           <li>There is no running-prefix interface: an <span class="mono">Exec</span> derivation always
             runs to an outcome.</li>
         </ul>
