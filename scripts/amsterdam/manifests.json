@@ -78752,9 +78752,15 @@
     "transaction_tests"
   ],
   "runnable": true,
-  "schema_version": 2,
+  "schema_version": 3,
   "source": {
     "archive_sha256": "46bd48fb71a23da084218fe856fe442ab0c8d00c85c1c1aead0d2a965804fd24",
+    "fixture_correction": {
+      "archive_sha256": "473b433a23c676c4b3466e42fe06041ea69036358fddd389414619de10d7f144",
+      "generation_receipt_sha256": "f724e5fbf7ce89e088f956aa7613d5897e98bc191532cf82546ca8a8c7ea7048",
+      "id": "bal-header-format-v1",
+      "index_sha256": "4df8477d609bf072eed87516d48fb60e523289831f60723156df7882917210de"
+    },
     "metadata_json_expected": {
       "created_at": "2026-11-20T08:48:50.662486Z",
       "root_hash": "0xb48ee192e6a5ebc40a8ca0367d32f4b561e678811ae2fc257dc3628c0789c025",
@@ -134324,6 +134330,10 @@
           ],
           "case_names_sha256": "0fa022651360bd554491882b72502f0ca60841e5bba9497bc9edd865040936c2",
           "content_sha256": "599f5e56ec41fbe4ece0a43bd427aa490b5d8190b792944494123633acfc9a8f",
+          "fixture_correction": {
+            "effective_content_sha256": "e378951562bca7e67ba28cd62a2692aba10517d2407c9894f0a2505afffe37bf",
+            "id": "bal-header-format-v1"
+          },
           "network": "BPO2ToAmsterdamAtTime15k",
           "path": "for_bpo2toamsterdamattime15k/amsterdam/eip7928_block_level_access_lists/fork_transition/invalid_post_fork_block_without_bal_hash_field.json"
         },
@@ -134334,6 +134344,10 @@
           ],
           "case_names_sha256": "262296de73283649a3341ee9e8578167304aae391290d27f6d717aa6d0de6c32",
           "content_sha256": "e744d4942d13a703bae9098bea90f2cd7c64011a865304ba3d1df1ad6ca484e9",
+          "fixture_correction": {
+            "effective_content_sha256": "24e4010d515266e7c8083798a9cf3cb874d916344cef02094b4abb577c74cb73",
+            "id": "bal-header-format-v1"
+          },
           "network": "BPO2ToAmsterdamAtTime15k",
           "path": "for_bpo2toamsterdamattime15k/amsterdam/eip7928_block_level_access_lists/fork_transition/invalid_pre_fork_block_with_bal_hash_field.json"
         },
@@ -135241,6 +135255,10 @@
           ],
           "case_names_sha256": "0fa022651360bd554491882b72502f0ca60841e5bba9497bc9edd865040936c2",
           "content_sha256": "599f5e56ec41fbe4ece0a43bd427aa490b5d8190b792944494123633acfc9a8f",
+          "fixture_correction": {
+            "effective_content_sha256": "e378951562bca7e67ba28cd62a2692aba10517d2407c9894f0a2505afffe37bf",
+            "id": "bal-header-format-v1"
+          },
           "network": "BPO2ToAmsterdamAtTime15k",
           "path": "for_bpo2toamsterdamattime15k/amsterdam/eip7928_block_level_access_lists/fork_transition/invalid_post_fork_block_without_bal_hash_field.json"
         },
@@ -135251,6 +135269,10 @@
           ],
           "case_names_sha256": "262296de73283649a3341ee9e8578167304aae391290d27f6d717aa6d0de6c32",
           "content_sha256": "e744d4942d13a703bae9098bea90f2cd7c64011a865304ba3d1df1ad6ca484e9",
+          "fixture_correction": {
+            "effective_content_sha256": "24e4010d515266e7c8083798a9cf3cb874d916344cef02094b4abb577c74cb73",
+            "id": "bal-header-format-v1"
+          },
           "network": "BPO2ToAmsterdamAtTime15k",
           "path": "for_bpo2toamsterdamattime15k/amsterdam/eip7928_block_level_access_lists/fork_transition/invalid_pre_fork_block_with_bal_hash_field.json"
         },

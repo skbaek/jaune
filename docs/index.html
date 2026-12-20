@@ -794,8 +794,8 @@ footer a:hover{color:var(--ink)}
         <tbody>
           <tr><td class="mono">--suite amsterdam-smoke</td><td class="num">16</td><td class="num">42</td><td class="passmark">all pass</td></tr>
           <tr><td class="mono">--suite amsterdam</td><td class="num">3,195</td><td class="num">26,417</td><td class="passmark">all pass</td></tr>
-          <tr><td class="mono">--suite amsterdam-transitions</td><td class="num">59</td><td class="num">193</td><td class="passmark">2 of 59 fail (correction not registered at this release)</td></tr>
-          <tr><td class="mono">--suite amsterdam-full</td><td class="num">3,254</td><td class="num">26,610</td><td class="passmark">2 of 3,254 fail (correction not registered at this release)</td></tr>
+          <tr><td class="mono">--suite amsterdam-transitions</td><td class="num">59</td><td class="num">193</td><td class="passmark">all pass (registered correction)</td></tr>
+          <tr><td class="mono">--suite amsterdam-full</td><td class="num">3,254</td><td class="num">26,610</td><td class="passmark">all pass (registered correction)</td></tr>
         </tbody>
       </table>
     </div>
@@ -803,14 +803,12 @@ footer a:hover{color:var(--ink)}
       (<span class="mono">scripts/check-mainnet.sh --lane amsterdam</span>), over the Amsterdam
       fixtures of the same <span class="mono">tests@v21.0.3</span> release, with zero exclusions inside
       the Amsterdam trees. Amsterdam is unscheduled upstream, so this is a snapshot, not final
-      Amsterdam. Run against the unmodified official archive, the union reports 3,252 pass and two
-      findings: two structurally invalid block-level-access-list headers that Jaune rejects as
-      invalid, as the fixtures do, under a different exception name. Same verdict, a different name
-      for it. At <span class="mono">tests@v21.0.2</span> the registered two-fixture correction
-      <span class="mono">bal-header-format-v1</span>, which changes only those two expected names
-      and generation metadata, never block bytes, payloads, prestate or poststate, made the
-      transition and union rows pass; it binds that release, and upstream has not changed the two
-      tests, so it awaits re-derivation against this one. Earlier
+      Amsterdam. The transition and union rows pass with the registered two-fixture correction
+      <span class="mono">bal-header-format-v1</span>. Run against the unmodified official archive,
+      the union reports 3,252 pass and two findings: two structurally invalid block-level-access-list
+      headers that Jaune rejects as invalid, as the fixtures do, under a different exception name.
+      Same verdict, a different name for it; the correction changes only those two expected names
+      and generation metadata, never block bytes, payloads, prestate or poststate. Earlier
       four-finding results on a devnet corpus are historical: Jaune’s header-width repair resolved
       two of them.</p>
 
@@ -1307,8 +1305,8 @@ footer a:hover{color:var(--ink)}
         <div class="meta"><span class="pill"><span class="d"></span>landed · 2026</span></div>
         <h3>The multi-fork architecture</h3>
         <p>Fork-parameterised rules, the complete Osaka execution delta, BPO1/BPO2 as schedule data,
-          configured transitions, and the strict-manifest current-mainnet lane, now 34,474/34,474 cases in 4,712 files at
-          <span class="mono">tests@v21.0.2</span>. The generic transition proof landed in the fork arc; configured reachability and raw-import
+          configured transitions, and the strict-manifest current-mainnet lane, now 34,498/34,498 cases in 4,729 files at
+          <span class="mono">tests@v21.0.3</span>. The generic transition proof landed in the fork arc; configured reachability and raw-import
           corollaries are now restored and protected by Blanc’s exact-axiom audit.</p>
       </div>
       <div class="stage done">
@@ -1434,7 +1432,7 @@ footer a:hover{color:var(--ink)}
         <div class="meta"><span class="pill"><span class="d"></span>landed · 2026-11</span></div>
         <h3>The <span class="mono">tests@v21.0.2</span> release</h3>
         <p>All three fixture lanes and the <span class="mono">t8n</span> target moved to one commit,
-          <span class="mono">e27f097</span>: 100% of the fixtures from Byzantium to BPO2, now 73,686 cases.
+          <span class="mono">e27f097</span>: 100% of the fixtures from Byzantium to BPO2, 73,686 cases.
           The release consolidated pre-allocation groups and call chains, so those cases sit in 8,262
           files, and it publishes the first static BPO1 and BPO2 fixtures.</p>
       </div>
@@ -1442,7 +1440,7 @@ footer a:hover{color:var(--ink)}
         <div class="meta"><span class="pill"><span class="d"></span>open · as the repository records it</span></div>
         <h3>What is stated as not yet done</h3>
         <ul>
-          <li>Amsterdam is a snapshot at <span class="mono">tests@v21.0.2</span> of a fork upstream has
+          <li>Amsterdam is a snapshot at <span class="mono">tests@v21.0.3</span> of a fork upstream has
             not scheduled; its pin, rules and lane move when upstream does, and its mainnet activation
             is written only once the pinned upstream revision schedules one — the constants gate turns
             red that day.</li>

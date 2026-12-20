@@ -94,10 +94,8 @@ inventoried. Never prune a verified release or hand-edit a generated manifest.
 | Amsterdam / full | 3,254 | 26,610 |
 
 These are the generated inventories. Every historical and mainnet suite is
-strict all-PASS. Amsterdam's transition/full gates passed at v21.0.2 with the
-registered two-fixture correction `bal-header-format-v1`, which binds that
-release and is not registered at v21.0.3; until it is re-derived the gates are
-RED on the two files it corrects. The unmodified official archive
+strict all-PASS. Amsterdam's transition/full gates pass with the registered
+two-fixture correction `bal-header-format-v1`; the unmodified official archive
 reports two BAL-header exception-name findings, structurally invalid headers
 that Jaune also rejects under a different exception name (see
 [`../GATES.md`](../GATES.md#the-amsterdam-lane)). Static BPO1 and BPO2 fixtures

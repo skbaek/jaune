@@ -332,7 +332,7 @@ Usage and the message-versus-transaction boundary are in
 | `scripts/check-mainnet.sh --suite full` | strict all-PASS, whole manifest; **supersedes `osaka`, `prague`, `bpo1`, `bpo2`, `transitions` and `smoke` in a closure bundle** | 4,729 | ~20.8 min | **618.9 s** (2026-09-21 catalogue) |
 | `scripts/check-mainnet.sh --lane historical --suite hist-full` | strict all-PASS over every historical suite and `hist-transitions`; **supersedes its declared `component_suites` (the eight nonempty fork suites and `hist-transitions`) in a closure bundle** | 3,553 | not measured | not measured |
 | `scripts/check-mainnet.sh --lane amsterdam --suite amsterdam` | strict all-PASS over the static Amsterdam corpus, zero exclusions inside `for_amsterdam` | 3,195 | not measured; run it parallel | **454.5 s** (2026-09-21 catalogue; 267 s at `--jobs 6`, 2026-09-06) |
-| `scripts/check-mainnet.sh --lane amsterdam --suite amsterdam-full` | the union of `amsterdam` and `amsterdam-transitions`; strict all-PASS with an exact registered fixture correction; at `tests@v21.0.3` none is registered and the gate is RED on exactly the two BAL-header files below; **supersedes both, and `amsterdam-smoke`, in a closure bundle** | 3,254 | not measured; run it parallel | **463.6 s** (2026-09-21 catalogue, a run RED on exactly DP-1's four files) |
+| `scripts/check-mainnet.sh --lane amsterdam --suite amsterdam-full` | the union of `amsterdam` and `amsterdam-transitions`; strict all-PASS with the exact registered `bal-header-format-v1` correction; **supersedes both, and `amsterdam-smoke`, in a closure bundle** | 3,254 | not measured; run it parallel | **463.6 s** (2026-09-21 catalogue, a run RED on exactly DP-1's four files) |
 | `scripts/check-legacy.sh --full` | every legacy fixture vs baseline; **supersedes `--smoke`, `--depth`, `--patch` and `--rlp4` in a closure bundle** | 2,983 | **≥ 19 min** | **501.3 s** at 4 jobs (2026-09-21 catalogue) |
 | `python3 scripts/check-bridge-ledger.py --closure --gate GATE --before OLD/snapshot.json --after TAG/snapshot.json [--map MAP.json] [--plan PLAN.json]` | Mode B of the bridge-ledger check, once per gate at its tag candidate (goal `jaune-shape-and-names-v1`, 3.1): from `naming-candidate.py capture` snapshots of the old revision and of the tag (reuse the N4 captures with `--reuse`), each theorem bridge's old roots' dependency closure in the old export and the old side's closure at the tag, each stopping at the entry's exempt names (at the tag: their `replacement` or image) and at constants no export holds, are compared by N4's `Comparison.run` under the entry's maps (composed in order, restricted to the rows concerning the closure): authored constants under the map, generated constants matched bijectively by graph, attributes, owners and holders; each old root must map to the old side the ledger names; captures must share configuration, capture tools and external import artifacts. Writes `scripts/bridge-ledger-receipts/GATE.json` binding the tag commit, both snapshots' and exports' digests (and whether each capture is the clean tree of its revision), the map digests and the verdict; Mode A then checks the receipt. Run it with the naming library the maps were made for (the tag's). Red tests: `scripts/tests/test_bridge_ledger.py` (a changed body or attribute of a closure member, a missing member, a new tag-side dependency, an exemption without a bridging entry, renumbered matchers with a changed body each fail; an out-of-closure change and a bridged exemption pass) | one capture pair per gate; G2a N4-0 captures (historical transaction runner, 24 modules each side): closure 2,311 (1,591 authored, 720 generated), OK | heavy: needs two N4 captures (cold ~3,278 s, reused ~168 s); the comparison itself 59.3 s wall, 4.8 GB peak RSS on WSL (2026-11-19, jsn-u76); hold `--memory-gib 8 --contention sensitive` under user-scope memory containment (run here at MemoryMax 12G) | — |
 | `python3 scripts/check-delete-preservation.py --before TAG/snapshot.json --after DELETE/snapshot.json --classification scripts/delete-preservation.json --guard-ledger scripts/delete-guard-ledger.json [--map MAP.json] --inventory scripts/naming-inventory.json --before-rev TAG --after-rev DELETE [--receipt OUT.json]` | Kernel preservation across the in-place delete after a gate tag (goal `jaune-shape-and-names-v1`, X1; Neon finding 3), from two `naming-candidate.py capture` snapshots (the tag's Mode B capture and the delete commit's, reused as the next N4 `before`). With N4's per-constant comparator and no rename map: every authored constant after is the same constant before (module, kernel type and payload, attribute record, equation provenance); generated constants are matched by graph per module and renamed ones carried to their users; kept `#guard` expressions, checked commands and attribute syntax are unchanged; a byte-identical export passes only if every generated constant it names is still that constant. `deleted = before - after` is computed per module, and each deleted declaration must be old-side by its kernel references (listed constants or namespaces, reached through deleted constants only), `replaced` by an existing counterpart, or `retired` with a reason; every deleted guard, and every deleted check or attribute command that names no deleted declaration, must be in the guard ledger; rows must be used. A matcher whose reducibility follows its new owner's visibility needs a `matcher_reducibility` row. The verdict needs both captures bound to their revisions and the input files to be those of the after capture; `--allow-unbound` is a rehearsal. Red tests: `scripts/tests/test_delete_preservation.py` (a changed kept body, type or attribute, a dropped kept theorem, guard, check or attribute command, a moved or added declaration, a vanished generated constant of a kept declaration, a renamed matcher still named downstream, a differing re-realized equation, an unclassified deletion, stale rows, unbound inputs each fail; a matcher reused from a deleted declaration, an on-demand auxiliary realized elsewhere and a classified delete pass) | one capture pair per delete; fixture delete (4→3 modules): 12 deleted declarations, OK bound; self-check of a 438-module capture: 15,391 authored constants, OK | light given the captures: 62 s wall, 0.52 GiB RSS with every module compared (WSL, 2026-11-20, jsn-u90); a module that loses all its guards needs `--full-elab-module` in the after capture | — |
@@ -437,8 +437,8 @@ bytes fail `--check`. Empty or miscounted `--dir` selections fail before a run.
 |---|---|---:|---|
 | `amsterdam` | static `Amsterdam` under `for_amsterdam` | 3,195 / 26,417 | all-PASS, zero exclusions; heavy lock |
 | `amsterdam-smoke` | 16 lowest SHA-256 ranks of `release_commit:path` in static | 16 / 42 | all-PASS; no lock |
-| `amsterdam-transitions` | `BPO2ToAmsterdamAtTime15k`, rules selected per block timestamp | 59 / 193 | strict all-PASS with a registered correction (none at v21.0.3, see below); zero exclusions; no lock when sequential |
-| `amsterdam-full` | union of static and transitions | 3,254 / 26,610 | strict all-PASS with a registered correction (none at v21.0.3, see below); heavy lock |
+| `amsterdam-transitions` | `BPO2ToAmsterdamAtTime15k`, rules selected per block timestamp | 59 / 193 | strict all-PASS with the registered correction below; zero exclusions; no lock when sequential |
+| `amsterdam-full` | union of static and transitions | 3,254 / 26,610 | strict all-PASS with the registered correction below; heavy lock |
 
 The official v21.0.3 archive is preserved unchanged. Its full run reports
 3,252 PASS and two FAIL, the same two found in v21.0.1 and v21.0.2: under
@@ -454,15 +454,13 @@ remain historical, not current four-file failures.
 The explicitly approved `bal-header-format-v1` package changes only the two
 BAL raw expectations to `INCORRECT_BLOCK_FORMAT` plus generation metadata.
 It preserves the raw block bytes, prestate/poststate, Engine payloads and
-Engine expectations. It was packaged against `tests@v21.0.2` (archive
-`e2fa7ea2…`), where the strict `amsterdam-full` gate passed all 26,542 cases
-(3,239 files) with it. Its registration binds that archive and index, so it is
-not registered at `tests@v21.0.3`: upstream still ships the test source as blob
-`e92eac80`, and both raw expectations are unchanged in v21.0.3 (only the
-`_info.url` commit differs), so the correction is still wanted and must be
-re-derived against the new base from a new accepted generation experiment
-before it can be registered again. Until then the strict `amsterdam-full` and
-`amsterdam-transitions` gates are RED on exactly these two files. Upstream's
+Engine expectations. The official base remains independently verified,
+including both replaced paths. Upstream did not change these two tests in
+v21.0.3 (the source is blob `e92eac80` at both releases, and only the
+`_info.url` commit of the two fixtures differs), so the package was re-derived
+against the new base from a new accepted generation experiment. With that exact
+separate overlay, the strict `amsterdam-full` gate passes all 26,610 cases
+(3,254 files), and the transition subset passes all 59. Upstream's
 ethereum/execution-specs#3929, new in v21.0.3, changes a different test (the
 empty-system-contract BAL of the EIP-8282 deployment fixtures, which pass) and
 does not touch these two. The package and its provenance remain in
@@ -477,10 +475,9 @@ Suite names remain disjoint, so a mistyped lane does not silently select the
 other lane's corpus. Historical devnet timings are retained in dated table
 cells above and must not be presented as current-release measurements.
 
-The explicit fixture-correction mechanism is active for Amsterdam only
-through an exact registration in `scripts/sources.json`. At `tests@v21.0.3`
-there is none (the `bal-header-format-v1` registration bound `tests@v21.0.2`),
-so the mechanism is inactive. Its verifier
+The explicit fixture-correction mechanism is active for Amsterdam through
+the approved `bal-header-format-v1` registration in `scripts/sources.json`.
+Without such an exact registration it is inactive. Its verifier
 is `scripts/fixture_corrections.py`; its bounded packager is
 `scripts/gen-amsterdam-fixture-correction.py`. Packaging accepted generated
 bytes is distinct from authorizing their adoption. Registration preserves the

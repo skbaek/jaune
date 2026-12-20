@@ -427,10 +427,8 @@ unchanged. The independently pinned historical PR18 restoration is unmerged
 and contains no Prague cases. The original official Amsterdam corpus still
 has two BAL-header exception-name failures after the slot-number identity
 repair. The separately approved `bal-header-format-v1` overlay changes those
-two raw expected names, preserves execution inputs and outcomes, and made the
-strict 3,239-file Amsterdam full gate of `tests@v21.0.2` pass; it binds that
-release, so at `tests@v21.0.3` the strict 3,254-file gate is RED on exactly
-those two files until the overlay is re-derived. Original failing results and the
+two raw expected names, preserves execution inputs and outcomes, and makes the
+strict 3,254-file Amsterdam full gate pass. Original failing results and the
 official archive remain unchanged; this local correction is not an official
 upstream release. Agreement on generated vectors or fixtures does not
 establish equivalence to every part of any Python revision, nor final

@@ -309,13 +309,10 @@ Not claimed:
   its suites run: the static `Amsterdam` suite and its smoke tier, and the
   `BPO2ToAmsterdamAtTime15k` transition suite together with the union of both.
   The static suite contains 3,195 files (26,417 cases), and transitions add
-  59 files (193 cases). At `tests@v21.0.2` the explicitly approved two-fixture
-  correction `bal-header-format-v1` made all 26,542 cases (3,239 files) pass
-  the strict full gate; it binds that release and is not registered at
-  `tests@v21.0.3`, where the strict full gate is RED until it is re-derived:
-  the official archive's full run reports 3,252 PASS and the same two
-  BAL-header exception-name failures, whose raw expectations upstream has not
-  changed. Earlier
+  59 files (193 cases). With the explicitly approved two-fixture correction
+  `bal-header-format-v1`, all 26,610 cases (3,254 files) pass the strict full
+  gate. The official archive remains unchanged: its uncorrected full run
+  reports 3,252 PASS and two BAL-header exception-name failures. Earlier
   four-failure results remain historical; Jaune's header-width identity repair
   resolved the two slot-number findings. The overlay changes only two raw
   expected exception names plus generation metadata; it preserves block wire
